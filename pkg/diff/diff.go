@@ -25,6 +25,7 @@ type InlineRow struct {
 
 // DiffResult holds the computed split and unified representations along with total stats.
 type DiffResult struct {
+	Notice      string
 	SplitRows   []SideBySideRow
 	UnifiedRows []InlineRow
 	Additions   int
@@ -43,10 +44,19 @@ func splitLines(content string) []string {
 
 // GenerateDiff computes a visual diff between two strings.
 func GenerateDiff(leftContent, rightContent string) DiffResult {
+	if len(leftContent) > 4*1024*1024 || len(rightContent) > 4*1024*1024 || strings.Count(leftContent, "\n") >= 20000 || strings.Count(rightContent, "\n") >= 20000 {
+		return DiffResult{Notice: "Comparison omitted: configuration exceeds the safe size or line limit."}
+	}
 	leftLines := splitLines(leftContent)
 	rightLines := splitLines(rightContent)
 
 	m, n := len(leftLines), len(rightLines)
+
+	// Bound the quadratic work before allocation. The fallback is a valid,
+	// linear edit script, though its changed region may not be minimal.
+	if (m + 1) > 2_000_000/(n+1) {
+		return coarseDiff(leftLines, rightLines)
+	}
 
 	// Standard dynamic programming table for LCS
 	dp := make([][]int, m+1)
@@ -197,4 +207,38 @@ func GenerateDiff(leftContent, rightContent string) DiffResult {
 		Additions:   additions,
 		Deletions:   deletions,
 	}
+}
+
+func coarseDiff(left, right []string) DiffResult {
+	result := DiffResult{Notice: "Large comparison: the changed region is shown as removed and added blocks."}
+	prefix := 0
+	for prefix < len(left) && prefix < len(right) && left[prefix] == right[prefix] {
+		prefix++
+	}
+	endLeft, endRight := len(left), len(right)
+	for endLeft > prefix && endRight > prefix && left[endLeft-1] == right[endRight-1] {
+		endLeft--
+		endRight--
+	}
+	equal := func(l, r int) {
+		result.SplitRows = append(result.SplitRows, SideBySideRow{LeftNum: fmt.Sprint(l + 1), RightNum: fmt.Sprint(r + 1), LeftLine: left[l], RightLine: right[r], LeftClass: "diff-equal", RightClass: "diff-equal"})
+		result.UnifiedRows = append(result.UnifiedRows, InlineRow{Num: fmt.Sprint(l + 1), Sign: " ", Line: left[l], Class: "diff-equal"})
+	}
+	for i := 0; i < prefix; i++ {
+		equal(i, i)
+	}
+	for i := prefix; i < endLeft; i++ {
+		result.SplitRows = append(result.SplitRows, SideBySideRow{LeftNum: fmt.Sprint(i + 1), LeftLine: left[i], LeftClass: "diff-delete", RightClass: "diff-empty"})
+		result.UnifiedRows = append(result.UnifiedRows, InlineRow{Num: fmt.Sprint(i + 1), Sign: "-", Line: left[i], Class: "diff-delete"})
+		result.Deletions++
+	}
+	for i := prefix; i < endRight; i++ {
+		result.SplitRows = append(result.SplitRows, SideBySideRow{RightNum: fmt.Sprint(i + 1), RightLine: right[i], LeftClass: "diff-empty", RightClass: "diff-insert"})
+		result.UnifiedRows = append(result.UnifiedRows, InlineRow{Num: fmt.Sprint(i + 1), Sign: "+", Line: right[i], Class: "diff-insert"})
+		result.Additions++
+	}
+	for l, r := endLeft, endRight; l < len(left); l, r = l+1, r+1 {
+		equal(l, r)
+	}
+	return result
 }

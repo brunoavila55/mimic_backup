@@ -25,11 +25,17 @@ func RequireAPIAuth(store *session.Store, db *gorm.DB) fiber.Handler {
 		}
 
 		var user models.User
-		if err := db.Select("id", "username", "email", "role", "avatar").First(&user, sess.Get("user_id")).Error; err != nil {
+		if err := db.Select("id", "username", "email", "role", "avatar", "session_version").First(&user, sess.Get("user_id")).Error; err != nil {
 			_ = sess.Destroy()
 			return apiError(c, fiber.StatusUnauthorized, "unauthenticated", "The session is no longer valid.")
 		}
 
+		if !validSessionVersion(sess.Get("session_version"), user.SessionVersion) {
+			_ = sess.Destroy()
+			return apiError(c, fiber.StatusUnauthorized, "unauthenticated", "The session is no longer valid.")
+		}
+
+		c.Locals("session_version", user.SessionVersion)
 		c.Locals("user_id", user.ID)
 		c.Locals("username", user.Username)
 		c.Locals("email", user.Email)

@@ -1,3 +1,4 @@
+{{ if .Notice }}<p role="status">{{ .Notice }}</p>{{ end }}
 <!-- Dynamic OOB Updates for Stats -->
 <span id="diff-addition-badge" class="badge badge-success" hx-swap-oob="true" style="padding: 4px 10px; font-size: 11px;">+{{ .Additions }} additions</span>
 <span id="diff-deletion-badge" class="badge badge-danger" hx-swap-oob="true" style="padding: 4px 10px; font-size: 11px;">-{{ .Deletions }} deletions</span>

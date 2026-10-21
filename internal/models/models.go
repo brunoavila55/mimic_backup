@@ -8,11 +8,12 @@ import (
 
 type User struct {
 	gorm.Model
-	Username string `gorm:"uniqueIndex"`
-	Password string
-	Email    string
-	Role     string // Administrator, Operator, Auditor, Viewer
-	Avatar   string
+	Username       string `gorm:"uniqueIndex"`
+	Password       string
+	Email          string
+	Role           string // Administrator, Operator, Auditor, Viewer
+	Avatar         string
+	SessionVersion uint64 `gorm:"not null;default:0"`
 }
 
 type Credential struct {

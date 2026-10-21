@@ -12,42 +12,33 @@
     <script src="https://unpkg.com/htmx.org@1.9.10"></script>
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <style>[x-cloak] { display: none !important; }</style>
+    <link rel="stylesheet" href="/static/css/workspace.css?v={{ AssetVersion "/static/css/workspace.css" }}" />
 </head>
 <body x-data="{ modalOpen: false, sidebarOpen: false }" @keydown.escape="modalOpen = false; sidebarOpen = false">
 
+    <a class="skip-link" href="#workspace-content">Skip to content</a>
     <div class="layout" :class="{ 'sidebar-open': sidebarOpen }">
 
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-logo">
                 <img src="/static/img/logo.svg" alt="Logo Mimic" style="height: 28px; width: auto;" />
-                <span class="sidebar-logo-text">Mimic</span>
+                <span class="sidebar-logo-text">mimic<span>BACKUP SYSTEMS</span></span>
             </div>
 
-            <nav class="sidebar-nav">
-                <div class="sidebar-section">Main</div>
+            <nav class="sidebar-nav" aria-label="Primary navigation">
+                <div class="sidebar-section">Workspace</div>
                 <a href="/" class="sidebar-link {{ if eq .CurrentRoute "dashboard" }}active{{ end }}">
-                    <i class="bx bx-grid-alt"></i>
-                    <span>Dashboard</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                    <span>Overview</span>
                 </a>
                 <a href="/nodes" class="sidebar-link {{ if eq .CurrentRoute "nodes" }}active{{ end }}">
-                    <i class="bx bx-server"></i>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="7" rx="2"/><path d="M8 6h1m-1 11h1"/></svg>
                     <span>Nodes</span>
                 </a>
-                {{ if or (eq .Role "Administrator") (eq .Role "Operator") }}
-                <a href="/settings/credentials" class="sidebar-link {{ if or (eq .CurrentRoute "credentials") (eq .ActiveTab "credentials") }}active{{ end }}">
-                    <i class="bx bx-key"></i>
-                    <span>Credentials</span>
-                </a>
-                <a href="/settings/routines" class="sidebar-link {{ if or (eq .CurrentRoute "routines") (eq .ActiveTab "routines") }}active{{ end }}">
-                    <i class="bx bx-time-five"></i>
-                    <span>Routines</span>
-                </a>
-                {{ end }}
-
                 <div class="sidebar-section">System</div>
-                <a href="{{ if eq .Role "Administrator" }}/settings{{ else if eq .Role "Auditor" }}/settings/logs{{ else }}/settings/profile{{ end }}" class="sidebar-link {{ if or (eq .CurrentRoute "settings") (eq .CurrentRoute "users") (eq .CurrentRoute "sftp") (eq .CurrentRoute "alerts") (eq .CurrentRoute "export") (eq .CurrentRoute "logs") (eq .CurrentRoute "profile") }}active{{ end }}">
-                    <i class="bx bx-cog"></i>
+                <a href="/settings" class="sidebar-link {{ if or (eq .CurrentRoute "settings") (eq .CurrentRoute "credentials") (eq .CurrentRoute "routines") (eq .CurrentRoute "users") (eq .CurrentRoute "sftp") (eq .CurrentRoute "alerts") (eq .CurrentRoute "export") (eq .CurrentRoute "logs") (eq .CurrentRoute "profile") }}active{{ end }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>
                     <span>Settings</span>
                 </a>
             </nav>
@@ -65,7 +56,7 @@
                 </div>
                 <form action="/logout" method="post">
                     <button type="submit" class="sidebar-logout">
-                        <i class="bx bx-log-out"></i>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5V3h4m7 4 5 5-5 5M21 12H9"/></svg>
                         <span>Log out</span>
                     </button>
                 </form>
@@ -82,7 +73,7 @@
         <main class="main">
             <header class="header">
                 <div class="header-left">
-                    <button type="button" class="mobile-menu-btn" @click="sidebarOpen = true">
+                    <button type="button" class="mobile-menu-btn" aria-label="Open navigation" :aria-expanded="sidebarOpen" @click="sidebarOpen = true">
                         <span>Menu</span>
                     </button>
                     <div class="breadcrumb">
@@ -98,7 +89,7 @@
                 </div>
             </header>
 
-            <div class="content page-enter">
+            <div class="content page-enter" id="workspace-content" tabindex="-1">
                 {{ embed }}
             </div>
 

@@ -63,6 +63,7 @@ func (h *AuthHandler) PostLogin(c *fiber.Ctx) error {
 	}
 
 	sess.Set("user_id", user.ID)
+	sess.Set("session_version", user.SessionVersion)
 	sess.Set("username", user.Username)
 	sess.Set("role", user.Role)
 	sess.Set("avatar", user.Avatar)

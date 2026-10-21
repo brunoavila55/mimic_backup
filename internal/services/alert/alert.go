@@ -2,7 +2,9 @@ package alert
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net"
@@ -67,7 +69,7 @@ func Dispatch(db *gorm.DB, rule models.AlertRule, message string) {
 		}
 
 		if err != nil {
-			msg := fmt.Sprintf("Failed to dispatch alert via %s: %v", rule.Provider, err)
+			msg := fmt.Sprintf("Failed to dispatch alert via %s: %v", rule.Provider, safeDeliveryError(err))
 			log.Printf("[Alert] %s", msg)
 			if db != nil {
 				db.Create(&models.SystemLog{Level: "error", Category: "system", Message: msg})
@@ -112,7 +114,7 @@ func isBlockedWebhookHost(host string) bool {
 		return true
 	}
 	for _, ip := range ips {
-		if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() {
+		if blockedIP(ip) {
 			return true
 		}
 	}
@@ -140,18 +142,19 @@ func SendWebhook(url string, message string) error {
 
 	req, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
 	if err != nil {
-		return err
+		return errors.New("invalid alert destination")
 	}
 	req.Header.Set("Content-Type", "application/json")
 
-	client := &http.Client{Timeout: 10 * time.Second}
+	client := webhookClient()
+	defer client.CloseIdleConnections()
 	resp, err := client.Do(req)
 	if err != nil {
-		return err
+		return safeDeliveryError(err)
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode >= 300 {
 		return fmt.Errorf("webhook returned status %d", resp.StatusCode)
 	}
 
@@ -174,20 +177,70 @@ func SendTelegram(token string, chatID string, message string) error {
 
 	req, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
 	if err != nil {
-		return err
+		return errors.New("invalid alert destination")
 	}
 	req.Header.Set("Content-Type", "application/json")
 
-	client := &http.Client{Timeout: 10 * time.Second}
+	client := &http.Client{Timeout: 10 * time.Second, CheckRedirect: noRedirect}
 	resp, err := client.Do(req)
 	if err != nil {
-		return err
+		return safeDeliveryError(err)
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode >= 300 {
 		return fmt.Errorf("telegram API returned status %d", resp.StatusCode)
 	}
 
 	return nil
+}
+
+// Never format a transport error: URL errors (and their nested causes) may
+// contain credentials in URL paths or query strings.
+func safeDeliveryError(err error) error {
+	var timeout net.Error
+	if errors.As(err, &timeout) && timeout.Timeout() {
+		return errors.New("alert delivery timed out")
+	}
+	return errors.New("alert delivery failed")
+}
+
+func blockedIP(ip net.IP) bool {
+	return !ip.IsGlobalUnicast() || ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast()
+}
+
+func noRedirect(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }
+
+// Check the exact address passed to the socket, not an earlier DNS answer.
+func publicDial(ctx context.Context, network, address string) (net.Conn, error) {
+	host, port, err := net.SplitHostPort(address)
+	if err != nil {
+		return nil, errors.New("invalid webhook address")
+	}
+	ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+	if err != nil || len(ips) == 0 {
+		return nil, errors.New("webhook destination unavailable")
+	}
+	for _, ip := range ips {
+		if blockedIP(ip.IP) {
+			return nil, errors.New("webhook destination is not public")
+		}
+	}
+	var lastErr error
+	for _, ip := range ips {
+		conn, err := (&net.Dialer{}).DialContext(ctx, network, net.JoinHostPort(ip.IP.String(), port))
+		if err == nil {
+			return conn, nil
+		}
+		lastErr = err
+	}
+	return nil, lastErr
+}
+
+func webhookClient() *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	// Environment proxies could resolve the original hostname outside our guard.
+	transport.Proxy = nil
+	transport.DialContext = publicDial
+	return &http.Client{Transport: transport, Timeout: 10 * time.Second, CheckRedirect: noRedirect}
 }

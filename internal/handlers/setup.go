@@ -189,6 +189,7 @@ func (h *SetupHandler) PostCreateSuperuser(c *fiber.Ctx) error {
 		return c.Redirect("/login")
 	}
 	sess.Set("user_id", user.ID)
+	sess.Set("session_version", user.SessionVersion)
 	sess.Set("username", user.Username)
 	sess.Set("role", user.Role)
 	if err := sess.Save(); err != nil {

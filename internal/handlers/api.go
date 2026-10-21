@@ -165,6 +165,7 @@ func (h *APIHandler) Login(c *fiber.Ctx) error {
 		return writeAPIError(c, fiber.StatusInternalServerError, "session_error", "Could not create the session.", nil)
 	}
 	sess.Set("user_id", user.ID)
+	sess.Set("session_version", user.SessionVersion)
 	sess.Set("username", user.Username)
 	sess.Set("role", user.Role)
 	sess.Set("avatar", user.Avatar)
@@ -317,7 +318,7 @@ func diffPayload(result diff.DiffResult, leftVersion, rightVersion string) fiber
 		unified = append(unified, fiber.Map{"num": row.Num, "sign": row.Sign, "line": row.Line, "class": row.Class})
 	}
 	return fiber.Map{
-		"left_version": leftVersion, "right_version": rightVersion,
+		"left_version": leftVersion, "right_version": rightVersion, "notice": result.Notice,
 		"split_rows": split, "unified_rows": unified,
 		"additions": result.Additions, "deletions": result.Deletions,
 	}

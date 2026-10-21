@@ -7,7 +7,15 @@ export function Modal({ open, onClose, title, children, wide = false }) {
   useEffect(() => {
     if (!open) return undefined
     const previous = document.activeElement
-    const onKeyDown = (event) => { if (event.key === 'Escape') onClose() }
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') onClose()
+      if (event.key !== 'Tab') return
+      const items = [...panelRef.current.querySelectorAll('button, a[href], input, select, textarea, [tabindex="0"]')].filter((item) => !item.disabled && item.getClientRects().length)
+      const first = items[0], last = items.at(-1)
+      if (!first) { event.preventDefault(); return }
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) { event.preventDefault(); last.focus() }
+      else if (!event.shiftKey && (document.activeElement === last || document.activeElement === panelRef.current)) { event.preventDefault(); first.focus() }
+    }
     document.addEventListener('keydown', onKeyDown)
     document.body.style.overflow = 'hidden'
     panelRef.current?.focus()

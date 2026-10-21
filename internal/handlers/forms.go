@@ -775,6 +775,7 @@ func (h *FormHandler) SaveUser(c *fiber.Ctx) error {
 		}
 	}
 
+	user.SessionVersion++
 	if err := h.DB.Save(&user).Error; err != nil {
 		log.Printf("[User] Failed to save user: %v", err)
 		return h.renderUserForm(c, user, "Could not save user.", fiber.StatusInternalServerError)
@@ -784,8 +785,14 @@ func (h *FormHandler) SaveUser(c *fiber.Ctx) error {
 	if isSelf {
 		sess, err := h.Store.Get(c)
 		if err == nil {
+			if rawPass != "" {
+				if err := sess.Regenerate(); err != nil {
+					return c.SendStatus(fiber.StatusInternalServerError)
+				}
+			}
 			sess.Set("username", user.Username)
 			sess.Set("role", user.Role)
+			sess.Set("session_version", user.SessionVersion)
 			sess.Set("avatar", user.Avatar)
 			if err := sess.Save(); err != nil {
 				return h.renderUserForm(c, user, "User saved, but the session could not be updated.", fiber.StatusInternalServerError)
@@ -1426,11 +1433,17 @@ func (h *FormHandler) renderProfileForm(c *fiber.Ctx, user models.User, errMsg s
 }
 
 func (h *FormHandler) SaveProfile(c *fiber.Ctx) error {
+	userMutationMu.Lock()
+	defer userMutationMu.Unlock()
 	userID := c.Locals("user_id")
 	var user models.User
 	if err := h.DB.First(&user, userID).Error; err != nil {
 		return c.Status(404).SendString("User not found")
 	}
+	if version, ok := c.Locals("session_version").(uint64); !ok || version != user.SessionVersion {
+		return c.SendStatus(fiber.StatusUnauthorized)
+	}
+	expectedVersion := user.SessionVersion
 	oldAvatar := user.Avatar
 	newAvatar := ""
 
@@ -1486,7 +1499,14 @@ func (h *FormHandler) SaveProfile(c *fiber.Ctx) error {
 		user.Password = string(hash)
 	}
 
-	if err := h.DB.Save(&user).Error; err != nil {
+	updates := map[string]any{"username": user.Username, "email": user.Email, "avatar": user.Avatar}
+	if rawPass != "" {
+		updates["password"] = user.Password
+		user.SessionVersion++
+		updates["session_version"] = user.SessionVersion
+	}
+	result := h.DB.Model(&models.User{}).Where("id = ? AND session_version = ?", user.ID, expectedVersion).Updates(updates)
+	if result.Error != nil || result.RowsAffected != 1 {
 		removeStoredAvatar(newAvatar)
 		return h.renderProfileForm(c, user, "Could not save the profile.", fiber.StatusInternalServerError)
 	}
@@ -1498,6 +1518,12 @@ func (h *FormHandler) SaveProfile(c *fiber.Ctx) error {
 	// Update session with new info
 	sess, err := h.Store.Get(c)
 	if err == nil {
+		if rawPass != "" {
+			if err := sess.Regenerate(); err != nil {
+				return c.SendStatus(fiber.StatusInternalServerError)
+			}
+		}
+		sess.Set("session_version", user.SessionVersion)
 		sess.Set("username", user.Username)
 		sess.Set("avatar", user.Avatar)
 		if err := sess.Save(); err != nil {
@@ -1881,11 +1907,14 @@ func (h *FormHandler) TestAlertRule(c *fiber.Ctx) error {
 }
 
 func (h *FormHandler) SnoozeNode(c *fiber.Ctx) error {
-	id := c.Params("id")
+	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
+	if err != nil || id == 0 {
+		return c.SendStatus(fiber.StatusBadRequest)
+	}
 	hours, _ := strconv.Atoi(c.Query("hours", "0"))
 
 	var node models.Node
-	if err := h.DB.First(&node, id).Error; err != nil {
+	if err := h.DB.Where("id = ?", id).First(&node).Error; err != nil {
 		setNotification(c, "Node not found", "error")
 		return c.SendStatus(404)
 	}

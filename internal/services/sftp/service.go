@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"mimic/internal/models"
 	"mimic/pkg/crypto"
+	"mimic/pkg/sshclient"
 	"net"
 	"os"
 	"path"
 	"regexp"
+	"strconv"
 	"time"
 
 	"github.com/pkg/sftp"
@@ -26,8 +28,8 @@ func (s *SftpService) ListDir(settings *models.SftpSettings, remotePath string) 
 		return nil, err
 	}
 
-	addr := fmt.Sprintf("%s:%d", settings.Host, settings.Port)
-	conn, err := ssh.Dial("tcp", addr, config)
+	addr := net.JoinHostPort(settings.Host, strconv.Itoa(settings.Port))
+	conn, err := sshclient.Dial(addr, config, time.Minute)
 	if err != nil {
 		return nil, fmt.Errorf("failed to dial: %v", err)
 	}
@@ -109,8 +111,8 @@ func (s *SftpService) TestConnection(settings *models.SftpSettings) error {
 		return err
 	}
 
-	addr := fmt.Sprintf("%s:%d", settings.Host, settings.Port)
-	conn, err := ssh.Dial("tcp", addr, config)
+	addr := net.JoinHostPort(settings.Host, strconv.Itoa(settings.Port))
+	conn, err := sshclient.Dial(addr, config, time.Minute)
 	if err != nil {
 		return fmt.Errorf("failed to connect to SFTP server: %v", err)
 	}
@@ -138,8 +140,8 @@ func (s *SftpService) Export(backup *models.NodeBackup, settings *models.SftpSet
 		return err
 	}
 
-	addr := fmt.Sprintf("%s:%d", settings.Host, settings.Port)
-	conn, err := ssh.Dial("tcp", addr, config)
+	addr := net.JoinHostPort(settings.Host, strconv.Itoa(settings.Port))
+	conn, err := sshclient.Dial(addr, config, time.Minute)
 	if err != nil {
 		return fmt.Errorf("failed to dial: %v", err)
 	}

@@ -227,6 +227,7 @@ func (h *NodeHandler) GetBackupDiff(c *fiber.Ctx) error {
 		"RightID":       backup.ID,
 		"SplitRows":     diffRes.SplitRows,
 		"UnifiedRows":   diffRes.UnifiedRows,
+		"Notice":        diffRes.Notice,
 		"Additions":     diffRes.Additions,
 		"Deletions":     diffRes.Deletions,
 	})
@@ -263,6 +264,7 @@ func (h *NodeHandler) CompareBackups(c *fiber.Ctx) error {
 		"RightVersion": fmt.Sprintf("v%d", rightBackup.Version),
 		"SplitRows":    diffRes.SplitRows,
 		"UnifiedRows":  diffRes.UnifiedRows,
+		"Notice":       diffRes.Notice,
 		"Additions":    diffRes.Additions,
 		"Deletions":    diffRes.Deletions,
 	})
@@ -472,11 +474,6 @@ func (h *SettingsHandler) renderTab(c *fiber.Ctx, tab string, data fiber.Map) er
 	if c.Get("HX-Request") == "true" {
 		c.Set("HX-Push-Url", "/settings/"+tab)
 		return c.Render("partials/settings_"+tab, data)
-	}
-
-	// Standalone rendering for sidebar-promoted tabs
-	if tab == "credentials" || tab == "routines" {
-		return c.Render(tab+"_list", data, "base")
 	}
 
 	return c.Render("settings", data, "base")

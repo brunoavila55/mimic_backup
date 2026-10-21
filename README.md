@@ -1,48 +1,163 @@
-# Mimic Backup Systems
+<p align="center">
+  <img src="docs/assets/mimic-logo.png" alt="Mimic — Backup Systems" width="460">
+</p>
 
-**Current interface version:** `0.8.1`
+<h1 align="center">Mimic Backup Systems</h1>
 
-Mimic is a platform for automating, versioning, auditing, and centralizing configuration backups for network equipment such as switches, routers, OLTs, and firewalls. It connects to devices over SSH, captures their configurations, compares versions, and keeps a searchable history for operational visibility, compliance, and disaster recovery.
+<p align="center">
+  Backup de configurações de rede, com histórico e visibilidade sobre cada mudança.
+</p>
 
-## Overview
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-605a8a" alt="Licença: AGPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Go-1.25-00ADD8?logo=go&amp;logoColor=white" alt="Go 1.25">
+  <img src="https://img.shields.io/badge/PostgreSQL-15-4169E1?logo=postgresql&amp;logoColor=white" alt="PostgreSQL 15">
+  <a href="https://github.com/brunoavila55/mimic_backup/releases"><img src="https://img.shields.io/badge/releases-ver%20vers%C3%B5es-80c451" alt="Ver releases"></a>
+</p>
 
-Modern network environments need reliable configuration history, clear change tracking, and quick visibility into backup failures. Mimic schedules configuration captures, stores meaningful backup versions, highlights drift, and helps teams understand which devices need action.
+<p align="center">
+  <a href="#instalação-com-docker">Instalação</a> ·
+  <a href="#primeiros-passos">Primeiros passos</a> ·
+  <a href="#equipamentos-suportados">Equipamentos</a> ·
+  <a href="#contribuindo">Contribuir</a>
+</p>
 
-The interface is designed around operational workflows: dashboard triage, node inventory, settings management, CSV import/export, backup history, alert routing, and SFTP synchronization.
+---
 
-## Key Features
+O **Mimic** centraliza e automatiza o backup das configurações de switches, roteadores, OLTs e firewalls acessíveis por SSH. Em vez de coletar arquivos manualmente e descobrir mudanças apenas quando algo falha, você acompanha o inventário, as execuções e o histórico de cada equipamento em uma interface web.
 
-- **Automated Backup Routines:** Schedule backups per node or through reusable routines.
-- **Node Inventory:** Manage vendors, groups, tags, credentials, access agents, health status, and schedules.
-- **CSV Import/Export:** Import nodes in bulk with validation, delimiter detection, normalized names/groups/tags, and clear row-level feedback.
-- **Visual Diff Viewer:** Compare configuration versions and inspect additions/removals.
-- **Centralized Dashboard:** Monitor active nodes, failed backups, silent nodes, SFTP sync pending items, upcoming executions, and recent configuration changes.
-- **Secure Credential Management:** Store SSH credentials encrypted at rest using AES-GCM.
-- **SFTP Synchronization:** Export successful backups to an external SFTP destination.
-- **Alerting Rules:** Route drift, failure, and recovery notifications to Webhook or Telegram destinations.
-- **Role-Based Access Control:** Administrators have full control, Operators manage network operations, Auditors review system logs, and Viewers have read-only access.
-- **Audit Logs:** Track operational activity and backup/export events.
+Desenvolvido para equipes de redes, provedores e administradores de infraestrutura que precisam saber **o que mudou, quando mudou e quais equipamentos precisam de atenção**. Você hospeda o Mimic na sua própria infraestrutura.
 
-## Supported Vendors
+## O que está incluído na primeira release
 
-The current UI and backend normalize the following vendor scopes:
+| Recurso | O que você pode fazer |
+| --- | --- |
+| **Backups por SSH** | Executar coletas manuais ou automáticas com comandos específicos por fabricante. |
+| **Agendamento** | Definir horários por equipamento ou reutilizar rotinas de backup. |
+| **Histórico e comparação** | Consultar versões e visualizar linhas adicionadas e removidas. |
+| **Inventário centralizado** | Organizar equipamentos por fabricante, grupo e tags, com importação e exportação CSV. |
+| **Dashboard operacional** | Acompanhar falhas, equipamentos sem backup recente, próximas execuções e mudanças de configuração. |
+| **Credenciais reutilizáveis** | Compartilhar credenciais SSH entre equipamentos, com criptografia AES-GCM em repouso. |
+| **Exportação SFTP** | Sincronizar backups com um destino externo. |
+| **Alertas** | Configurar notificações de mudança, falha e recuperação via Webhook ou Telegram. |
+| **Controle de acesso** | Distribuir permissões entre administradores, operadores, auditores e usuários de consulta. |
+| **Auditoria** | Consultar registros de atividades e eventos operacionais. |
 
-- Cisco
-- MikroTik
-- Huawei
-- Juniper
+### Como funciona
 
-## Prerequisites
+1. Você cadastra o equipamento, a credencial SSH e a rotina de backup.
+2. O Mimic conecta por SSH e coleta a configuração com o driver do fabricante.
+3. A saída é normalizada e comparada à última versão usando SHA-256.
+4. Quando a configuração muda, uma nova versão é salva no PostgreSQL e fica disponível para comparação.
+5. Conforme as regras configuradas, o sistema envia alertas e exporta os backups por SFTP.
 
-- PostgreSQL 15 or higher
-- Go runtime for local builds, or Docker for containerized deployment
-- Node.js 24+ and npm for React frontend development
+O backup é uma captura textual da configuração. A aplicação não executa restauração automática nos equipamentos; a reaplicação deve seguir o procedimento do fabricante.
 
-## React frontend
+## Equipamentos suportados
 
-The new React/Vite client lives in `frontend/` and uses the existing Fiber
-session cookie through `/api/v1`. To work on it locally, run the Go backend on
-port 3000 and then:
+A release inclui os seguintes drivers:
+
+| Fabricante | Comando de coleta |
+| --- | --- |
+| **Cisco** | `show running-config` |
+| **MikroTik / RouterOS** | `/export` |
+| **Huawei** | `display current-configuration` |
+| **Juniper / Junos** | `show configuration | no-more` |
+
+O equipamento deve aceitar conexões SSH e a conta utilizada precisa ter permissão para executar o comando de coleta. A compatibilidade depende do modelo e da versão do sistema operacional; valide a coleta no seu ambiente antes de expandir o inventário.
+
+## Instalação com Docker
+
+### Requisitos
+
+- Git, Docker e Docker Compose disponíveis no servidor.
+- Acesso de rede do servidor Mimic aos equipamentos por SSH.
+- Acesso ao destino SFTP e aos serviços de alerta, caso utilize essas integrações.
+
+O Compose inicia a aplicação e o PostgreSQL, com volumes persistentes para os dados e uploads. A imagem compila o backend e o frontend durante o build.
+
+### 1. Baixe o projeto
+
+```bash
+git clone https://github.com/brunoavila55/mimic_backup.git
+cd mimic_backup
+cp .env.example .env
+```
+
+### 2. Configure o ambiente
+
+Edite o arquivo `.env` e preencha os dois valores obrigatórios:
+
+| Variável | Uso | Padrão |
+| --- | --- | --- |
+| `POSTGRES_PASSWORD` | Senha forte e exclusiva para o PostgreSQL. | Obrigatória |
+| `SECRET_KEY` | Chave com pelo menos 32 caracteres aleatórios para criptografar credenciais. | Obrigatória |
+| `EXTERNAL_PORT` | Porta de acesso à aplicação no servidor. | `3000` |
+| `TZ` | Fuso horário da aplicação e do banco. | `America/Sao_Paulo` |
+| `COOKIE_SECURE` | Defina como `true` ao servir a aplicação por HTTPS. | `false` |
+| `APP_ORIGIN` | URL pública completa, como `https://mimic.exemplo.com`, ao usar proxy reverso. | Vazia |
+
+Para gerar um valor aleatório, execute `openssl rand -hex 32`. Execute novamente para gerar o outro segredo e copie cada resultado para o campo correspondente no `.env`.
+
+> Guarde uma cópia segura da `SECRET_KEY`. Alterar ou perder essa chave impede a leitura das credenciais SSH, SFTP e de alertas já criptografadas.
+
+### 3. Inicie a aplicação
+
+```bash
+docker compose up --build -d
+docker compose ps
+```
+
+Acesse **[http://localhost:3000](http://localhost:3000)**, ou utilize o endereço do servidor e a porta configurada. Para acompanhar a inicialização:
+
+```bash
+docker compose logs -f app
+```
+
+O endpoint `/health` é usado pelos healthchecks do container. Consulte também o [guia de instalação com Docker](DOCKER.md).
+
+## Primeiros passos
+
+1. **Crie o administrador.** No primeiro acesso, conclua o assistente de configuração para verificar o ambiente e criar a primeira conta.
+2. **Cadastre uma credencial SSH.** Ela poderá ser reutilizada por vários equipamentos.
+3. **Defina uma rotina.** Escolha a frequência e o horário das coletas.
+4. **Adicione os equipamentos.** Informe endereço, porta SSH, fabricante, credencial e agendamento. Para cadastros em lote, use a importação CSV.
+5. **Execute o primeiro backup manual.** Confira a conexão e o conteúdo coletado antes de depender da rotina automática.
+6. **Configure as integrações.** Adicione o destino SFTP e as regras de alerta conforme a sua operação.
+
+### Perfis de acesso
+
+| Perfil | Permissões principais |
+| --- | --- |
+| **Administrator** | Administração completa, incluindo usuários e configurações do sistema. |
+| **Operator** | Gestão de equipamentos e operações, execução e exportação de backups. |
+| **Auditor** | Consulta e acesso aos registros de auditoria. |
+| **Viewer** | Acesso de consulta, sem alterações operacionais. |
+
+## Operação e persistência
+
+- **HTTPS:** ao publicar a interface, configure HTTPS no proxy reverso, `COOKIE_SECURE=true` e `APP_ORIGIN` com a URL de acesso.
+- **Dados:** preserve os volumes `mimic_pgdata` e `mimic_uploads`. O primeiro contém o banco de dados; o segundo, os uploads da aplicação.
+- **Cópias de segurança:** mantenha backups do PostgreSQL, dos uploads e da chave de criptografia. A exportação SFTP das configurações dos equipamentos não substitui a cópia do banco da aplicação.
+- **Atualizações:** faça uma cópia dos dados antes de atualizar. O Mimic aplica migrações de esquema na inicialização.
+
+## Desenvolvimento local
+
+O projeto utiliza **Go 1.25**, **Fiber v2**, **PostgreSQL**, **React 19** e **Vite**. Para trabalhar no frontend, utilize **Node.js 24+** e npm.
+
+Com um PostgreSQL disponível e um banco criado, configure o backend no terminal:
+
+```bash
+export DATABASE_URL='host=localhost user=mimic password=SUA_SENHA dbname=mimic_db port=5432 sslmode=disable'
+export SECRET_KEY="$(openssl rand -hex 32)"
+export PORT=3000
+export TZ=America/Sao_Paulo
+go run ./cmd/mimic
+```
+
+No ambiente local, mantenha a mesma `SECRET_KEY` entre execuções para continuar acessando as credenciais salvas. O comando acima gera uma chave para iniciar o ambiente pela primeira vez. Os arquivos de templates e assets são carregados a partir da raiz do repositório.
+
+Em outro terminal, inicie o frontend:
 
 ```bash
 cd frontend
@@ -50,48 +165,34 @@ npm ci
 npm run dev
 ```
 
-Use `npm run lint`, `npm test`, and `npm run build` before shipping changes.
-Production Docker builds compile both Go and React and set `SPA_ENABLED=true`.
-For a local Go build, set the same variable after building `frontend/dist`.
-The legacy templates remain available during the staged migration; settings
-mutations and operational forms deliberately continue to use them for now.
+O Vite atende em **[http://localhost:5173](http://localhost:5173)** e encaminha as chamadas ao backend na porta 3000. Conclua o assistente inicial pelo backend em [http://localhost:3000](http://localhost:3000) antes de usar o frontend em desenvolvimento.
 
-## Installation
+Para servir o frontend compilado diretamente pelo Go, execute `npm run build` dentro de `frontend/` e inicie o backend com `SPA_ENABLED=true`. A imagem Docker já habilita esse modo. Alguns formulários ainda utilizam os templates Go durante a migração da interface.
 
-Mimic supports two installation paths:
+### Verificações
 
-1. **Docker Installation (Recommended):** Fastest path for running the app and database in containers. See [DOCKER.md](DOCKER.md).
-2. **Bare-Metal Installation:** Manual setup for environments that manage PostgreSQL, service files, and reverse proxies directly. See [TUTORIAL.md](TUTORIAL.md).
+Na raiz do repositório:
 
-## First Setup
+```bash
+go test ./...
+```
 
-On first run with an empty database, Mimic redirects to the setup wizard. The wizard verifies database readiness and creates the initial Administrator account. After setup, users authenticate through the login screen.
+Dentro de `frontend/`:
 
-## Recent Updates (v0.8.1)
+```bash
+npm run lint
+npm test
+npm run build
+```
 
-- **Backup Scheduling Fix:** The preferred backup time and weekday (individual nodes and routines) are now actually honored by the scheduler instead of being cosmetic; next-run times are anchored to the configured time of day.
-- **Node Form Reliability:** Saving a node with a validation error now redisplays the form with the entered data and an inline error message, instead of a blank error page.
-- **Login Hardening:** Failed logins take the same time whether the username exists or not, closing a timing side-channel.
-- **CSRF Hardening:** State-changing requests without an Origin or Referer header are now rejected instead of allowed through.
-- **Webhook SSRF Guard:** Alert webhook URLs are validated against loopback/private/link-local destinations before every dispatch.
-- **Container Hardening:** The Docker image now runs as a non-root user.
+## Contribuindo
 
-## Recent Updates (v0.8.0)
+Relatos de bugs, melhorias na documentação e novos drivers são bem-vindos.
 
-- **Clean B2B Interface:** Removed decorative icons and emoji-style messaging, reduced visual noise, and kept actions readable with text labels.
-- **Settings Rework:** Rebuilt Users, SSH Credentials, Backup Routines, SFTP, and Alerting Rules with cards, metrics, search/filter controls, clearer empty states, and focused edit forms.
-- **SFTP Backend Hardening:** Added stronger validation for server settings, path normalization, safer remote explorer output, manual export state updates, and clearer scheduled sync status handling.
-- **Alerting Rules Rework:** Added provider-aware validation, encrypted destination handling, safer test delivery, rule metrics, and clean routing for Webhook or Telegram notifications.
-- **User and Access Safety:** Includes duplicate checks, server-side permission enforcement, live role refresh, last-admin protection, self-delete protection, and validated profile-photo uploads.
-- **Credential and Routine Safety:** Added unique-name validation and blocked deletion when nodes still depend on a credential or routine.
-- **Template Reliability:** Added template parsing coverage to catch broken views before deployment.
+- [Abra uma issue](https://github.com/brunoavila55/mimic_backup/issues) descrevendo o problema, a versão utilizada e os passos para reproduzir. Para problemas de coleta, informe também fabricante, modelo e versão do equipamento, removendo informações sensíveis.
+- Para contribuir com código, abra um pull request com uma descrição da mudança e das verificações realizadas.
+- Para adicionar um fabricante, implemente a interface `Driver` em [`internal/services/ssh/vendors/`](internal/services/ssh/vendors/) e registre o driver. Inclua os comandos de preparação, coleta e normalização necessários.
 
-## Extensibility
+## Licença
 
-Mimic is built to support additional network vendors. New drivers can implement vendor-specific SSH commands and configuration normalization while preserving the same backup, diff, and dashboard workflows.
-
-## License
-
-Developed by Mimic Backup Systems.
-
-For bug reports and feature requests, use the project issue tracker.
+Distribuído sob a **GNU Affero General Public License v3.0 (AGPL-3.0)**. Consulte o arquivo [LICENSE](LICENSE) para os termos completos.

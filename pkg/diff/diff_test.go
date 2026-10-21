@@ -1,6 +1,7 @@
 package diff
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -77,5 +78,36 @@ func TestGenerateDiff_Empty(t *testing.T) {
 	}
 	if result.Additions != 2 {
 		t.Errorf("Expected 2 additions, got %d", result.Additions)
+	}
+}
+
+func TestLargeComparisonUsesBoundedEditScript(t *testing.T) {
+	left := strings.Repeat("old\n", 10000)
+	right := strings.Repeat("new\n", 10000)
+	result := GenerateDiff(left, right)
+	if result.Notice == "" {
+		t.Fatal("quadratic work was not bounded")
+	}
+	if result.Deletions != 10000 || result.Additions != 10000 {
+		t.Fatalf("incorrect edit script counts: %d %d", result.Deletions, result.Additions)
+	}
+	// Applying the returned edit script must reconstruct the complete new text.
+	var lines []string
+	for _, row := range result.UnifiedRows {
+		if row.Sign != "-" {
+			lines = append(lines, row.Line)
+		}
+	}
+	if strings.Join(lines, "\n") != right {
+		t.Fatal("fallback lost configuration content")
+	}
+}
+
+func TestOversizedDiffIsExplicitlyOmitted(t *testing.T) {
+	for _, input := range []string{strings.Repeat("x", 4*1024*1024+1), strings.Repeat("x\n", 20000)} {
+		result := GenerateDiff(input, "ok")
+		if result.Notice == "" || len(result.UnifiedRows) != 0 {
+			t.Fatal("oversized diff was not omitted safely")
+		}
 	}
 }

@@ -1,220 +1,53 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mimic | Login</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
-        rel="stylesheet" />
     <link rel="icon" type="image/x-icon" href="/static/img/favicon.ico" />
     <link rel="stylesheet" href="/static/css/style.css?v={{ AssetVersion "/static/css/style.css" }}" />
     <link rel="stylesheet" href="/static/css/login.css?v={{ AssetVersion "/static/css/login.css" }}" />
+    <link rel="stylesheet" href="/static/css/workspace.css?v={{ AssetVersion "/static/css/workspace.css" }}" />
 </head>
-
 <body>
-    <div class="login-split">
-
-        <!-- ===== Left Panel: Brand Showcase ===== -->
-        <div class="login-brand">
-            <div id="tsparticles"></div>
-
+    <main class="login-split">
+        <section class="login-brand">
             <div class="login-brand-content">
-                <img src="/static/img/logo_texto.svg" alt="Logo Mimic" class="login-logo" />
-
-                <div class="login-brand-features">
-                    <div class="login-feature">
-                        <div class="login-feature-icon">
-                            <i class="bx bx-shield-quarter"></i>
-                        </div>
-                        <div>
-                            <div class="login-feature-title">Automated Backup</div>
-                            <div class="login-feature-desc">Smart scheduling for your devices</div>
-                        </div>
-                    </div>
-                    <div class="login-feature">
-                        <div class="login-feature-icon">
-                            <i class="bx bx-network-chart"></i>
-                        </div>
-                        <div>
-                            <div class="login-feature-title">Multi-Vendor</div>
-                            <div class="login-feature-desc">Switches, routers, and firewalls</div>
-                        </div>
-                    </div>
-                    <div class="login-feature">
-                        <div class="login-feature-icon">
-                            <i class="bx bx-lock-alt"></i>
-                        </div>
-                        <div>
-                            <div class="login-feature-title">Secure Backup</div>
-                            <div class="login-feature-desc">Backups protected with AES 256 encryption</div>
-                        </div>
-                    </div>
-                </div>
+                <a href="/login" class="login-wordmark"><img src="/static/img/logo.svg" alt="" /><span>mimic</span></a>
+                <span class="login-eyebrow">CONFIGURATION INTELLIGENCE</span>
+                <h1>Know what changed.<br /><em>Recover with confidence.</em></h1>
+                <p class="login-brand-description">Continuous network configuration backups, versioned history and audit-ready visibility in one workspace.</p>
+                <div class="login-trust"><div><strong>SHA-256</strong><span>Integrity tracking</span></div><div><strong>AES-GCM</strong><span>Secret storage</span></div><div><strong>RBAC</strong><span>Scoped access</span></div></div>
             </div>
-
-            <div class="login-brand-footer">
-                &copy; 2026 Mimic Backup Systems
-            </div>
-        </div>
-
-        <!-- ===== Right Panel: Login Form ===== -->
-        <div class="login-form-panel">
+        </section>
+        <section class="login-form-panel">
             <div class="login-form-wrapper">
-
-                <div class="login-greeting">
-                    <h1 class="login-title">Welcome back</h1>
-                    <p class="login-subtitle">Enter your credentials to access the dashboard.</p>
-                </div>
-
-                {{ if .Error }}
-                <div class="login-error">
-                    <i class="bx bx-error-circle"></i>
-                    <span>{{ .Error }}</span>
-                </div>
-                {{ end }}
-
+                <div class="login-greeting"><span class="login-eyebrow">SECURE WORKSPACE</span><h2 class="login-title">Welcome back</h2><p class="login-subtitle">Sign in to open the operations console.</p></div>
+                {{ if .Error }}<div class="login-error" role="alert">{{ .Error }}</div>{{ end }}
                 <form action="/login" method="POST" class="login-form">
-                    <div class="login-field">
-                        <label for="login-user">
-                            <i class="bx bx-user"></i>
-                            Username
-                        </label>
-                        <input id="login-user" type="text" name="username" value="{{ .LoginUsername }}"
-                            placeholder="Enter your username" required autocomplete="username" />
-                    </div>
-
-                    <div class="login-field">
-                        <label for="login-pass">
-                            <i class="bx bx-lock-open-alt"></i>
-                            Password
-                        </label>
-                        <div class="login-password-wrap">
-                            <input id="login-pass" type="password" name="password" placeholder="Enter your password"
-                                required autocomplete="current-password" />
-                            <button type="button" class="login-eye" onclick="togglePassword()" tabindex="-1">
-                                <span id="password-toggle-label">Show</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <button type="submit" class="login-btn">
-                        <span>Sign In</span>
-                        <i class="bx bx-right-arrow-alt"></i>
-                    </button>
+                    <div class="login-field"><label for="login-user">Username</label><input id="login-user" type="text" name="username" value="{{ .LoginUsername }}" required autocomplete="username" autofocus /></div>
+                    <div class="login-field"><label for="login-pass">Password</label><div class="login-password-wrap"><input id="login-pass" type="password" name="password" required autocomplete="current-password" /><button type="button" class="login-eye" onclick="togglePassword(this)" aria-label="Show password" aria-pressed="false"><span id="password-toggle-label">Show</span></button></div></div>
+                    <button type="submit" class="login-btn"><span>Sign in to workspace</span></button>
                 </form>
-
-                <div class="auth-footer" style="text-align: center; margin-top: 32px; color: var(--text-muted); font-size: 13px;">
-                    Mimic Backup Systems <span>v{{ AppVersion }}</span>
-                </div>
+                <p class="login-access-note">Access is limited to authorized workspace members.</p>
+                <div class="auth-footer">Mimic Backup Systems · v{{ AppVersion }}</div>
             </div>
-        </div>
-    </div>
-
-    <!-- tsParticles Engine -->
-    <script src="https://cdn.jsdelivr.net/npm/tsparticles@2.12.0/tsparticles.bundle.min.js"></script>
+        </section>
+    </main>
     <script>
-        tsParticles.load("tsparticles", {
-            fullScreen: false,
-            fpsLimit: 60,
-            particles: {
-                number: {
-                    value: 50,
-                    density: { enable: true, area: 600 }
-                },
-                color: {
-                    value: ["#4FD6EF", "#38B9D1", "#7EE8F5", "#2DC4DE", "#5FE0F0", "#A0EEF7"]
-                },
-                shape: { type: "circle" },
-                opacity: {
-                    value: { min: 0.15, max: 0.5 },
-                    animation: {
-                        enable: true,
-                        speed: 0.8,
-                        minimumValue: 0.1,
-                        sync: false
-                    }
-                },
-                size: {
-                    value: { min: 1, max: 3 },
-                    animation: {
-                        enable: true,
-                        speed: 1.5,
-                        minimumValue: 0.5,
-                        sync: false
-                    }
-                },
-                links: {
-                    enable: true,
-                    distance: 140,
-                    color: "#4FD6EF",
-                    opacity: 0.1,
-                    width: 1,
-                    triangles: {
-                        enable: true,
-                        opacity: 0.015
-                    }
-                },
-                move: {
-                    enable: true,
-                    speed: 0.5,
-                    direction: "none",
-                    random: true,
-                    straight: false,
-                    outModes: { default: "out" }
-                }
-            },
-            interactivity: {
-                detectsOn: "canvas",
-                events: {
-                    onHover: {
-                        enable: true,
-                        mode: ["grab", "bubble"]
-                    },
-                    onClick: {
-                        enable: true,
-                        mode: "push"
-                    }
-                },
-                modes: {
-                    grab: {
-                        distance: 160,
-                        links: {
-                            opacity: 0.35,
-                            color: "#38B9D1"
-                        }
-                    },
-                    bubble: {
-                        distance: 180,
-                        size: 5,
-                        duration: 2,
-                        opacity: 0.6
-                    },
-                    push: {
-                        quantity: 2
-                    }
-                }
-            },
-            detectRetina: true,
-            background: {
-                color: "transparent"
-            }
-        });
-
-        function togglePassword() {
+        function togglePassword(button) {
             const input = document.getElementById('login-pass');
-            const label = document.getElementById('password-toggle-label');
-            if (input.type === 'password') {
-                input.type = 'text';
-                label.textContent = 'Hide';
-            } else {
-                input.type = 'password';
-                label.textContent = 'Show';
-            }
+            const shown = input.type === 'password';
+            input.type = shown ? 'text' : 'password';
+            document.getElementById('password-toggle-label').textContent = shown ? 'Hide' : 'Show';
+            button.setAttribute('aria-label', shown ? 'Hide password' : 'Show password');
+            button.setAttribute('aria-pressed', String(shown));
         }
+        document.querySelector('.login-form').addEventListener('submit', function () {
+            const button = this.querySelector('[type=submit]');
+            button.disabled = true;
+            button.textContent = 'Signing in…';
+        });
     </script>
 </body>
-
 </html>

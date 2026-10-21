@@ -43,7 +43,7 @@ func main() {
 	fmt.Println(`   /  |/  (_)___ ___  (_)____  `)
 	fmt.Println(`  / /|_/ / / __ ` + "`" + `__ \/ / ___/  `)
 	fmt.Println(` / /  / / / / / / / / / /__    `)
-	fmt.Println(`/_/  /_/_/_/ /_/ /_/_/\___/  Backup Systems v0.8.1`)
+	fmt.Println(`/_/  /_/_/_/ /_/ /_/_/\___/  Backup Systems v0.8.2`)
 	fmt.Println("===================================================")
 
 	// Database connection
@@ -119,7 +119,7 @@ func main() {
 	// Get Version from Git or Build Flags
 	appVersion := AppVersion
 	if appVersion == "" {
-		appVersion = "0.8.1"
+		appVersion = "0.8.2"
 	}
 
 	// Template Engine
@@ -156,7 +156,7 @@ func main() {
 
 	app := fiber.New(fiber.Config{
 		Views:     engine,
-		AppName:   "Mimic Backup Systems v0.8.1",
+		AppName:   "Mimic Backup Systems v0.8.2",
 		BodyLimit: 8 * 1024 * 1024,
 	})
 	app.Use(middleware.SecurityHeadersAndOrigin())

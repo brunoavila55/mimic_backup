@@ -76,7 +76,7 @@ func RequireAuth(store *session.Store, db *gorm.DB) fiber.Handler {
 		}
 
 		var user models.User
-		if err := db.Select("id", "username", "role", "avatar").First(&user, userId).Error; err != nil {
+		if err := db.Select("id", "username", "role", "avatar", "session_version").First(&user, userId).Error; err != nil {
 			_ = sess.Destroy()
 			if c.Get("HX-Request") == "true" {
 				c.Set("HX-Redirect", "/login")
@@ -85,6 +85,16 @@ func RequireAuth(store *session.Store, db *gorm.DB) fiber.Handler {
 			return c.Redirect("/login", fiber.StatusFound)
 		}
 
+		if !validSessionVersion(sess.Get("session_version"), user.SessionVersion) {
+			_ = sess.Destroy()
+			if c.Get("HX-Request") == "true" {
+				c.Set("HX-Redirect", "/login")
+				return c.SendStatus(fiber.StatusUnauthorized)
+			}
+			return c.Redirect("/login", fiber.StatusFound)
+		}
+
+		c.Locals("session_version", user.SessionVersion)
 		c.Locals("user_id", user.ID)
 		c.Locals("username", user.Username)
 		c.Locals("role", user.Role)
@@ -112,4 +122,11 @@ func RequirePermission(permission access.Permission) fiber.Handler {
 // It assumes RequireAuth has already run and populated c.Locals("role").
 func RequireAdmin() fiber.Handler {
 	return RequirePermission(access.ManageUsers)
+}
+
+// Missing versions belong to sessions issued before revocation was supported.
+// Fail closed so deployment also invalidates those sessions.
+func validSessionVersion(value any, current uint64) bool {
+	version, ok := value.(uint64)
+	return ok && version == current
 }

@@ -185,6 +185,11 @@ npm test
 npm run build
 ```
 
+## Development documentation
+
+- [Workspace design system](docs/development/design.md)
+- [Frontend migration inventory](docs/development/frontend-migration.md)
+
 ## Contributing
 
 Bug reports, documentation improvements, and new drivers are welcome.

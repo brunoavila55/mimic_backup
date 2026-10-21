@@ -1,7 +1,7 @@
 /* =========================================================
    MIMIC — Workspace Design System v6.0
    Shared semantic tokens for the Mimic operations workspace.
-   See DESIGN.md for the rationale behind these choices.
+   See docs/development/design.md for the rationale behind these choices.
    ========================================================= */
 
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');

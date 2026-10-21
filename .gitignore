@@ -1,6 +1,8 @@
 # Config & Secrets
 .mimic_secret
 .env
+.env.*
+!.env.example
 
 # Go Binaries
 /mimic
@@ -35,7 +37,22 @@ postgres_data/
 
 # Logs
 *.log
-Process Group PGID: 82015
 
-# Contextos detalhados locais
+# Local development notes
 DETAILED_CONTEXT.md
+
+# Runtime uploads
+/static/uploads/*
+!/static/uploads/avatars/
+/static/uploads/avatars/*
+!/static/uploads/avatars/.gitkeep
+
+# Local build output
+/mimic_bin
+node_modules/
+
+# Generated reports and caches
+/docs/security-audit/
+coverage/
+__pycache__/
+*.pyc

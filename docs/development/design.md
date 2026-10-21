@@ -1,7 +1,7 @@
 # Mimic — Workspace design system
 
 The complete interface uses a light operations workspace with dark navy navigation.
-This supersedes the previous Schematic dark theme and the color guidance in estilo.md.
+This is the current reference for interface colors, typography, and layout.
 The original Mimic logo remains the brand asset.
 
 ## Direction

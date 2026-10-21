@@ -1,6 +1,7 @@
 # Mimic — Workspace design system
 
-The complete interface uses a light operations workspace with dark navy navigation.
+The complete interface uses graphite surfaces, purple navigation and lavender actions,
+aligned with the Mimic website and the purple/green logo palette.
 This is the current reference for interface colors, typography, and layout.
 The original Mimic logo remains the brand asset.
 
@@ -23,23 +24,28 @@ recommendations were excluded because Mimic is an authenticated operations tool.
 
 | Role | Token | Value |
 | --- | --- | --- |
-| Canvas | `--bg` | #F6F7F9 |
-| Surface | `--bg-secondary` | #FFFFFF |
-| Raised/muted surface | `--bg-tertiary` | #F0F3F7 |
-| Navigation | `--sidebar-bg` | #182235 |
-| Primary text | `--text` | #1C2638 |
-| Supporting text | `--text-secondary` | #526077 |
-| Muted text | `--text-muted` | #647187 |
-| Brand/action | `--accent` | #315DDC |
-| Success | `--success` | #16815A |
-| Warning | `--warning` | #9B650B |
-| Error | `--danger` | #C13D42 |
+| Canvas | `--bg` | #101216 |
+| Surface | `--bg-secondary` | #181B21 |
+| Raised/muted surface | `--bg-tertiary` | #20232B |
+| Navigation | `--sidebar-bg` | #15131C |
+| Primary text | `--text` | #EFEFE8 |
+| Supporting text | `--text-secondary` | #C2BFCE |
+| Muted text | `--text-muted` | #9EA2AB |
+| Brand/action | `--accent` | #B5A5ED |
+| Success | `--success` | #B2EB88 |
+| Warning | `--warning` | #E3C687 |
+| Error | `--danger` | #EAA8AB |
 
 Inter handles headings and interface text. JetBrains Mono distinguishes IP addresses,
 configuration content, timestamps and version data. Use 12–16px for operational text;
 10–11px is reserved for supporting metadata and short uppercase labels.
 Use the existing 4px spacing scale, 8px control radii and 12px card radii.
-Do not use brand blue as a success indicator.
+Use lavender for navigation, links and primary actions; green is reserved for
+healthy status, successful backups and added configuration lines. Warnings remain
+amber and failures/deletions remain rose. Filled lavender controls use dark text
+(`--on-accent`) to retain readable contrast. Native inputs use `color-scheme: dark`.
+The website and app share canvas, lavender and green values; the app keeps its
+existing dense layouts and Inter typography.
 
 ## Workflows
 

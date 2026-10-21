@@ -1,5 +1,5 @@
 /* =========================================================
-   MIMIC — Workspace Design System v6.0
+   MIMIC — Workspace Design System v6.1
    Shared semantic tokens for the Mimic operations workspace.
    See docs/development/design.md for the rationale behind these choices.
    ========================================================= */
@@ -7,37 +7,41 @@
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 :root {
-    /* Light workspace surfaces; navigation has its own dark surface tokens. */
-    --bg:            #F6F7F9;
-    --bg-secondary:  #FFFFFF;
-    --bg-tertiary:   #F0F3F7;
-    --bg-hover:      #EDF1F7;
-    --bg-active:     #E6ECF8;
+    /* Graphite surfaces shared with the Mimic website and purple/green identity. */
+    color-scheme: dark;
+    --bg:            #101216;
+    --bg-secondary:  #181B21;
+    --bg-tertiary:   #20232B;
+    --bg-hover:      #292634;
+    --bg-active:     #332D46;
 
-    --border:        #DEE3EB;
-    --border-light:  #EBEEF3;
-    --border-focus:  #315DDC;
+    --border:        #3D414D;
+    --border-light:  #2C3038;
+    --border-input:  #767181;
+    --border-focus:  #B5A5ED;
 
-    --text:          #1C2638;
-    --text-secondary:#526077;
-    --text-muted:    #647187;
-    --text-dim:      #748095;
+    --text:          #EFEFE8;
+    --text-secondary:#C2BFCE;
+    --text-muted:    #9EA2AB;
+    --text-dim:      #9095A0;
 
-    /* Brand blue is reserved for actions and links.
+    /* Brand purple is reserved for actions and links.
        Never reused for status: success/warning/danger carry their own hues
        so the diff/audit vocabulary never competes with the brand color. */
-    --accent:        #315DDC;
-    --accent-hover:  #2449BB;
-    --accent-soft:   #EDF2FF;
+    --accent:        #B5A5ED;
+    --on-accent:     #17131F;
+    --on-status:     #171A16;
+    --accent-hover:  #C9BCF7;
+    --accent-soft:   #2C263C;
 
-    --success:       #16815A;
-    --success-soft:  #EAF6EF;
-    --warning:       #9B650B;
-    --warning-soft:  #FFF5E4;
-    --danger:        #C13D42;
-    --danger-soft:   #FDEFF0;
-    --info:          #526AA3;
-    --info-soft:     #EEF1FA;
+    --success:       #B2EB88;
+    --success-soft:  #253323;
+    --warning:       #E3C687;
+    --warning-soft:  #342E23;
+    --danger:        #EAA8AB;
+    --danger-soft:   #38272E;
+    --info:          #C3B5E9;
+    --info-soft:     #2A2639;
 
     --radius-sm:     4px;
     --radius:        8px;
@@ -175,7 +179,7 @@ button { font-family: inherit; }
     align-items: center;
     justify-content: center;
     font-size: 15px;
-    color: #fff;
+    color: var(--on-accent);
     flex-shrink: 0;
 }
 
@@ -486,7 +490,7 @@ button { font-family: inherit; }
 
 .btn-primary {
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     border-color: var(--accent);
 }
 
@@ -506,7 +510,7 @@ button { font-family: inherit; }
     border-color: transparent;
 }
 
-.btn-danger:hover { background: var(--danger); color: #fff; }
+.btn-danger:hover { background: var(--danger); color: var(--on-status); }
 
 .btn-ghost {
     background: transparent;
@@ -795,11 +799,11 @@ tbody tr:hover { background: var(--bg-hover); }
     align-items: center;
     gap: 16px;
     padding: 20px;
-    border: 1px solid rgba(240, 85, 61, .3);
+    border: 1px solid rgba(234,168,171, .3);
     border-radius: var(--radius-lg);
     background: var(--danger-soft);
 }
-.dashboard-load-error-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: var(--radius); background: rgba(240, 85, 61, .14); color: var(--danger); font-size: 22px; }
+.dashboard-load-error-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: var(--radius); background: rgba(234,168,171, .14); color: var(--danger); font-size: 22px; }
 .dashboard-load-error h1 { margin-top: 4px; font-size: 17px; }
 .dashboard-load-error p { margin-top: 3px; color: var(--text-secondary); font-size: 12px; }
 
@@ -810,9 +814,9 @@ tbody tr:hover { background: var(--bg-hover); }
     gap: 42px;
     overflow: hidden;
     padding: 32px;
-    border: 1px solid rgba(79, 214, 239, .24);
+    border: 1px solid rgba(181,165,237, .24);
     border-radius: var(--radius-xl);
-    background: linear-gradient(130deg, rgba(79, 214, 239, .08), var(--bg-secondary) 46%, var(--bg-secondary));
+    background: linear-gradient(130deg, rgba(181,165,237, .08), var(--bg-secondary) 46%, var(--bg-secondary));
 }
 
 .dashboard-onboarding::after {
@@ -821,7 +825,7 @@ tbody tr:hover { background: var(--bg-hover); }
     right: -80px;
     width: 260px;
     height: 260px;
-    border: 1px solid rgba(79, 214, 239, .12);
+    border: 1px solid rgba(181,165,237, .12);
     border-radius: 50%;
     content: '';
 }
@@ -862,8 +866,8 @@ tbody tr:hover { background: var(--bg-hover); }
     border-radius: var(--radius-lg);
 }
 
-.dashboard-status-card.is-healthy { border-color: rgba(53, 199, 120, .28); background: linear-gradient(135deg, rgba(53, 199, 120, .09), var(--bg-secondary) 60%); }
-.dashboard-status-card.is-warning { border-color: rgba(242, 169, 60, .28); background: linear-gradient(135deg, rgba(242, 169, 60, .08), var(--bg-secondary) 60%); }
+.dashboard-status-card.is-healthy { border-color: rgba(178,235,136, .28); background: linear-gradient(135deg, rgba(178,235,136, .09), var(--bg-secondary) 60%); }
+.dashboard-status-card.is-warning { border-color: rgba(227,198,135, .28); background: linear-gradient(135deg, rgba(227,198,135, .08), var(--bg-secondary) 60%); }
 
 .dashboard-status-ring {
     position: relative;
@@ -904,10 +908,10 @@ tbody tr:hover { background: var(--bg-hover); }
 }
 a.dashboard-metric-card:hover { border-color: var(--border-focus); background: var(--bg-tertiary); transform: translateY(-1px); }
 .dashboard-metric-icon { width: 31px; height: 31px; display: grid; place-items: center; flex: 0 0 auto; border-radius: var(--radius); background: var(--bg-hover); border: 1px solid var(--border); color: var(--text-secondary); font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: .04em; }
-.metric-success .dashboard-metric-icon { background: var(--success-soft); border-color: rgba(53, 199, 120, .3); color: var(--success); }
-.metric-warning .dashboard-metric-icon { background: var(--warning-soft); border-color: rgba(242, 169, 60, .3); color: var(--warning); }
-.metric-danger .dashboard-metric-icon { background: var(--danger-soft); border-color: rgba(240, 85, 61, .3); color: var(--danger); }
-.metric-info .dashboard-metric-icon { background: var(--info-soft); border-color: rgba(124, 147, 184, .3); color: var(--info); }
+.metric-success .dashboard-metric-icon { background: var(--success-soft); border-color: rgba(178,235,136, .3); color: var(--success); }
+.metric-warning .dashboard-metric-icon { background: var(--warning-soft); border-color: rgba(227,198,135, .3); color: var(--warning); }
+.metric-danger .dashboard-metric-icon { background: var(--danger-soft); border-color: rgba(234,168,171, .3); color: var(--danger); }
+.metric-info .dashboard-metric-icon { background: var(--info-soft); border-color: rgba(195,181,233, .3); color: var(--info); }
 .dashboard-metric-card > div { min-width: 0; }
 .dashboard-metric-card div > span,
 .dashboard-metric-card div > strong,
@@ -950,7 +954,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
 .dashboard-attention-title a { overflow: hidden; color: var(--text); font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .dashboard-attention-title a:hover { color: var(--accent); }
 .dashboard-inline-badge { padding: 2px 7px; flex: 0 0 auto; border-radius: 999px; background: var(--warning-soft); color: var(--warning); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; border: 1px solid transparent; }
-.dashboard-inline-badge.is-danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(240, 85, 61, .35); }
+.dashboard-inline-badge.is-danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(234,168,171, .35); }
 .dashboard-attention-main > strong { display: block; margin-top: 4px; font-size: 12px; }
 .dashboard-attention-main p { overflow: hidden; margin-top: 2px; color: var(--text-secondary); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .dashboard-attention-main small { display: block; overflow: hidden; margin-top: 4px; color: var(--text-muted); font-family: var(--font-mono); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
@@ -991,9 +995,9 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
 .dashboard-risk-row:last-child { border-bottom: 0; }
 .dashboard-risk-row:hover { background: var(--bg-tertiary); }
 .dashboard-risk-icon { width: 29px; height: 29px; display: grid; place-items: center; border-radius: var(--radius); background: var(--bg-hover); border: 1px solid var(--border); color: var(--text-muted); font-family: var(--font-mono); font-size: 11px; font-weight: 700; }
-.dashboard-risk-icon.is-warning { background: var(--warning-soft); border-color: rgba(242, 169, 60, .3); color: var(--warning); }
-.dashboard-risk-icon.is-danger { background: var(--danger-soft); border-color: rgba(240, 85, 61, .3); color: var(--danger); }
-.dashboard-risk-icon.is-success { background: var(--success-soft); border-color: rgba(53, 199, 120, .3); color: var(--success); }
+.dashboard-risk-icon.is-warning { background: var(--warning-soft); border-color: rgba(227,198,135, .3); color: var(--warning); }
+.dashboard-risk-icon.is-danger { background: var(--danger-soft); border-color: rgba(234,168,171, .3); color: var(--danger); }
+.dashboard-risk-icon.is-success { background: var(--success-soft); border-color: rgba(178,235,136, .3); color: var(--success); }
 .dashboard-risk-row div strong,
 .dashboard-risk-row div small { display: block; }
 .dashboard-risk-row div strong { font-size: 12px; }
@@ -1487,7 +1491,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
     margin-bottom: 14px;
     padding: 12px 14px;
     background: var(--danger-soft);
-    border: 1px solid rgba(239, 68, 68, 0.24);
+    border: 1px solid rgba(234,168,171, 0.24);
     border-radius: var(--radius-lg);
     color: var(--danger);
     font-size: 13px;
@@ -1612,7 +1616,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
     margin-top: 2px;
     padding: 12px;
     background: var(--success-soft);
-    border: 1px solid rgba(107, 203, 119, 0.22);
+    border: 1px solid rgba(178,235,136, 0.22);
     border-radius: var(--radius);
     color: var(--success);
     font-size: 13px;
@@ -1630,7 +1634,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
     margin-top: 8px;
     padding: 10px 12px;
     background: var(--accent-soft);
-    border: 1px solid rgba(79, 214, 239, 0.18);
+    border: 1px solid rgba(181,165,237, 0.18);
     border-radius: var(--radius);
     color: var(--accent);
     font-size: 12px;
@@ -1760,7 +1764,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
     background: var(--accent);
     border: 1px solid var(--accent);
     border-radius: var(--radius);
-    color: #fff;
+    color: var(--on-accent);
     font-family: inherit;
     font-size: 12px;
     font-weight: 600;
@@ -1945,7 +1949,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
 
 .node-import-alert.danger {
     background: var(--danger-soft);
-    border: 1px solid rgba(239, 68, 68, 0.22);
+    border: 1px solid rgba(234,168,171, 0.22);
     color: var(--danger);
 }
 
@@ -1955,7 +1959,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
 
 .node-import-result.success {
     background: var(--success-soft);
-    border: 1px solid rgba(107, 203, 119, 0.22);
+    border: 1px solid rgba(178,235,136, 0.22);
 }
 
 .node-import-result-icon {
@@ -1965,7 +1969,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
     place-items: center;
     flex: 0 0 auto;
     border-radius: var(--radius-lg);
-    background: rgba(107, 203, 119, 0.14);
+    background: rgba(178,235,136, 0.14);
     color: var(--success);
     font-size: 26px;
 }
@@ -2374,7 +2378,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
     margin-bottom: 14px;
     padding: 12px 14px;
     background: var(--danger-soft);
-    border: 1px solid rgba(239, 68, 68, 0.24);
+    border: 1px solid rgba(234,168,171, 0.24);
     border-radius: var(--radius-lg);
     color: var(--danger);
     font-size: 13px;
@@ -2916,7 +2920,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
     margin-bottom: 14px;
     padding: 12px 14px;
     background: var(--danger-soft);
-    border: 1px solid rgba(239, 68, 68, 0.24);
+    border: 1px solid rgba(234,168,171, 0.24);
     border-radius: var(--radius-lg);
     color: var(--danger);
     font-size: 13px;
@@ -3432,7 +3436,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
     margin-bottom: 14px;
     padding: 12px 14px;
     background: var(--danger-soft);
-    border: 1px solid rgba(239, 68, 68, 0.24);
+    border: 1px solid rgba(234,168,171, 0.24);
     border-radius: var(--radius-lg);
     color: var(--danger);
     font-size: 13px;
@@ -3993,7 +3997,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
     margin-bottom: 14px;
     padding: 12px 14px;
     background: var(--danger-soft);
-    border: 1px solid rgba(239, 68, 68, 0.24);
+    border: 1px solid rgba(234,168,171, 0.24);
     border-radius: var(--radius-lg);
     color: var(--danger);
     font-size: 13px;
@@ -4437,7 +4441,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
     margin-bottom: 14px;
     padding: 12px 14px;
     background: var(--danger-soft);
-    border: 1px solid rgba(239, 68, 68, 0.24);
+    border: 1px solid rgba(234,168,171, 0.24);
     border-radius: var(--radius-lg);
     color: var(--danger);
     font-size: 13px;
@@ -4904,7 +4908,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
     align-items: center;
     justify-content: center;
     font-size: 18px;
-    color: #fff;
+    color: var(--on-accent);
 }
 
 .auth-logo-text {
@@ -4992,7 +4996,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
 .auth-form .btn-primary {
     background: linear-gradient(135deg, var(--accent), var(--accent-hover));
     border: none;
-    box-shadow: 0 4px 16px rgba(79, 214, 239, 0.25);
+    box-shadow: 0 4px 16px rgba(181,165,237, 0.25);
     transition: all 0.3s ease;
     position: relative;
     overflow: hidden;
@@ -5009,7 +5013,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
 
 .auth-form .btn-primary:hover {
     transform: translateY(-1px);
-    box-shadow: 0 6px 24px rgba(79, 214, 239, 0.35), 0 0 40px rgba(79, 214, 239, 0.1);
+    box-shadow: 0 6px 24px rgba(181,165,237, 0.35), 0 0 40px rgba(181,165,237, 0.1);
 }
 
 .auth-form .btn-primary:hover::before {
@@ -5022,8 +5026,8 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
 
 .auth-error {
     padding: 10px 14px;
-    background: rgba(239, 68, 68, 0.08);
-    border: 1px solid rgba(239, 68, 68, 0.2);
+    background: rgba(234,168,171, 0.08);
+    border: 1px solid rgba(234,168,171, 0.2);
     border-radius: var(--radius);
     display: flex;
     align-items: center;
@@ -5079,13 +5083,13 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
 .setup-step.active .setup-step-num {
     background: var(--accent);
     border-color: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
 }
 
 .setup-step.done .setup-step-num {
     background: var(--success);
     border-color: var(--success);
-    color: #fff;
+    color: var(--on-status);
 }
 
 .setup-divider {
@@ -5851,12 +5855,12 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
 }
 
 .diff-row-delete td, .diff-split-row-inner.diff-row-delete {
-    background: rgba(240, 85, 61, 0.15) !important;
+    background: rgba(234,168,171, 0.15) !important;
     color: #f3a69a !important;
 }
 
 .diff-row-insert td, .diff-split-row-inner.diff-row-insert {
-    background: rgba(53, 199, 120, 0.15) !important;
+    background: rgba(178,235,136, 0.15) !important;
     color: #8fe8b6 !important;
 }
 
@@ -5865,12 +5869,12 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
 }
 
 .diff-row-delete .diff-col-num {
-    background: rgba(240, 85, 61, 0.25) !important;
+    background: rgba(234,168,171, 0.25) !important;
     color: rgba(243, 166, 154, 0.8) !important;
 }
 
 .diff-row-insert .diff-col-num {
-    background: rgba(53, 199, 120, 0.25) !important;
+    background: rgba(178,235,136, 0.25) !important;
     color: rgba(143, 232, 182, 0.8) !important;
 }
 
@@ -5988,7 +5992,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
     margin-bottom: 12px;
     padding: 16px;
     background: linear-gradient(135deg, var(--bg-secondary), var(--bg-hover));
-    border: 1px solid rgba(53, 199, 120, .3);
+    border: 1px solid rgba(178,235,136, .3);
     border-radius: var(--radius-lg);
 }
 
@@ -6033,7 +6037,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
     gap: 10px;
     margin-bottom: 12px;
     padding: 11px 13px;
-    border: 1px solid rgba(239, 68, 68, .25);
+    border: 1px solid rgba(234,168,171, .25);
     border-radius: var(--radius-lg);
     background: var(--danger-soft);
     color: var(--danger);
@@ -6426,7 +6430,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
     gap: 9px;
     margin-bottom: 14px;
     padding: 12px 14px;
-    border: 1px solid rgba(239, 68, 68, .25);
+    border: 1px solid rgba(234,168,171, .25);
     border-radius: var(--radius-lg);
     background: var(--danger-soft);
     color: var(--danger);
@@ -6448,7 +6452,7 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
 }
 
 .profile-avatar-large img { width: 100%; height: 100%; object-fit: cover; border: 3px solid var(--bg-hover); border-radius: 50%; box-shadow: 0 0 0 1px var(--border); }
-.profile-avatar-large > span { position: absolute; right: 1px; bottom: 3px; width: 30px; height: 30px; display: grid; place-items: center; border: 3px solid var(--bg-secondary); border-radius: 50%; background: var(--accent); color: #071009; font-size: 14px; }
+.profile-avatar-large > span { position: absolute; right: 1px; bottom: 3px; width: 30px; height: 30px; display: grid; place-items: center; border: 3px solid var(--bg-secondary); border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 14px; }
 .profile-summary-card h3 { font-size: 17px; }
 .profile-summary-card > p { overflow: hidden; margin-top: 4px; color: var(--text-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 

@@ -389,6 +389,7 @@ func (s *SchedulerService) runBackup(node *models.Node) {
 	if err := s.db.Model(&models.Node{}).Where("id = ?", node.ID).Updates(map[string]any{
 		"last_status": status, "last_error": errorMessage,
 		"last_backup_at": node.LastBackupAt, "next_backup_at": node.NextBackupAt,
+		"device_model": node.DeviceModel, "os_version": node.OSVersion, "serial": node.Serial,
 	}).Error; err != nil {
 		log.Printf("[Scheduler] Failed to update node %s after backup: %v", node.Name, err)
 		s.recordLog("error", "backup", fmt.Sprintf("Failed to update node %s after backup", node.Name), err.Error())

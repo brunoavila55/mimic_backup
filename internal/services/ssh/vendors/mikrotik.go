@@ -30,3 +30,20 @@ func (d *MikroTikDriver) NormalizeConfig(raw string) string {
 func (d *MikroTikDriver) RequiresPTY() bool {
 	return false
 }
+
+var (
+	mikrotikVersion = regexp.MustCompile(`(?m)^#.*by RouterOS ([0-9][0-9A-Za-z.]*)`)
+	mikrotikModel   = regexp.MustCompile(`(?m)^# model = (.+?)\s*$`)
+	mikrotikSerial  = regexp.MustCompile(`(?m)^# serial number = (\S+)`)
+)
+
+// ReadFacts reads the header that /export writes and NormalizeConfig drops.
+func (d *MikroTikDriver) ReadFacts(raw string) Facts {
+	first := func(re *regexp.Regexp) string {
+		if m := re.FindStringSubmatch(raw); m != nil {
+			return m[1]
+		}
+		return ""
+	}
+	return Facts{Model: first(mikrotikModel), OSVersion: first(mikrotikVersion), Serial: first(mikrotikSerial)}
+}

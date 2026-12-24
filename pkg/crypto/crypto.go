@@ -3,7 +3,9 @@ package crypto
 import (
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/hkdf"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"errors"
 	"io"
@@ -65,6 +67,15 @@ func loadSecretKey() ([]byte, error) {
 func ValidateSecretKey() error {
 	_, err := getSecretKey()
 	return err
+}
+
+// DeriveKey returns 32 bytes that depend on SECRET_KEY and on the purpose, so each use has its own key.
+func DeriveKey(purpose string) ([]byte, error) {
+	key, err := getSecretKey()
+	if err != nil {
+		return nil, err
+	}
+	return hkdf.Key(sha256.New, key, nil, purpose, 32)
 }
 
 // Encrypt string using AES-GCM

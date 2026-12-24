@@ -8,7 +8,7 @@ import (
 
 type User struct {
 	gorm.Model
-	Username       string `gorm:"uniqueIndex"`
+	Username       string // unique among active users, see cmd/mimic
 	Password       string
 	Email          string
 	Role           string // Administrator, Operator, Auditor, Viewer
@@ -32,7 +32,7 @@ type BackupRoutine struct {
 	Frequency   string // "1", "6", "12", "24", "168"
 	BackupHour  string // "HH:MM"
 	BackupDay   string // "0"-"6" (Monday-Sunday)
-	Enabled     bool   `gorm:"default:true"`
+	Enabled     bool   // no gorm default: it would replace an explicit false
 	Nodes       []Node `gorm:"foreignKey:RoutineID"`
 }
 
@@ -56,7 +56,7 @@ type Node struct {
 	Username             string
 	Password             string
 	Port                 int    `gorm:"default:22"`
-	Enabled              bool   `gorm:"default:true"`
+	Enabled              bool   // no gorm default: it would replace an explicit false
 	Group                string `gorm:"default:'General'"`
 	Tags                 string
 	ScheduleType         string `gorm:"default:'individual'"` // 'individual', 'routine'
@@ -126,7 +126,7 @@ type AlertRule struct {
 	gorm.Model
 	Name           string `json:"name"`
 	TargetGroup    string `json:"target_group" gorm:"default:'Global'"` // 'Global' matches all
-	Enabled        bool   `json:"enabled" gorm:"default:true"`
+	Enabled        bool   `json:"enabled"`
 	Provider       string `json:"provider"` // "webhook" or "telegram"
 	WebhookURL     string `json:"webhook_url"`
 	TelegramToken  string `json:"telegram_token"`

@@ -25,7 +25,7 @@ var formats = []format{
 
 	// Huawei VRP
 	{regexp.MustCompile(`(?i)\bmd5-password\s+(?:(?:cipher|plain)\s+)?\d+\.\d+\.\d+\.\d+\s+()\S`), "chave"},
-	{regexp.MustCompile(`(?i)\bauthentication-mode\s+(?:md5|sha[0-9-]*|hmac-\S+)\s+(?:\d+\s+)?(?:(?:cipher|simple)\s+)?()\S`), "chave"},
+	{regexp.MustCompile(`(?i)\bauthentication-mode\s+(?:md5|sha[0-9-]*|hmac-\S+)\s+(?:\d+\s+)?(?:(?:cipher|simple|plain)\s+)?()\S`), "chave"},
 	{regexp.MustCompile(`(?i)\bprivacy-mode\s+\S+\s+(?:(?:cipher|simple)\s+)?()\S`), "chave"},
 	// Huawei OLT
 	{regexp.MustCompile(`(?i)\b(?:loid|checkcode|password)-auth\s+()\S`), "senha"},
@@ -35,6 +35,9 @@ var formats = []format{
 
 	// Other brands
 	{regexp.MustCompile(`(?i)\bsnmp-server host\s+\S+\s+(?:(?:traps|informs)\s+)?(?:version\s+(?:1|2c|3\s+\S+)\s+)?()\S`), "community"},
+	{regexp.MustCompile(`(?i)\bsnmp-server user\s.*?\sauth\s+(?:md5|sha(?:[ -]?(?:1|2|224|256|384|512))?(?:-(?:224|256|384|512))?)\s+()\S`), "chave"},
+	{regexp.MustCompile(`(?i)\bsnmp-server user\s.*?\spriv\s+(?:(?:des|3des|aes)(?:[ -]?\d{3})?\s+)?()\S`), "chave"},
+	{regexp.MustCompile(`(?i)\b(?:standby(?:\s+\d+)?|vrrp\s+\d+)\s+authentication\s+(?:text\s+|md5\s+key-(?:string|chain)\s+(?:[07]\s+)?)?()\S`), "chave"},
 	{regexp.MustCompile(`(?i)\br[ow]community6?\s+()\S`), "community"},
 	{regexp.MustCompile(`\bENC\s+()\S`), "hash"},
 }

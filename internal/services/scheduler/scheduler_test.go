@@ -592,3 +592,40 @@ func TestSchedulerRejectsCiscoUnprivilegedErrorWithoutSavingVersion(t *testing.T
 		}
 	}
 }
+
+func TestAccentsAreStoredAndSaveFailureWaitsForTheNextRun(t *testing.T) {
+	t.Setenv("SECRET_KEY", "0123456789abcdef0123456789abcdef")
+	db := testutil.Database(t, &models.Credential{}, &models.AccessAgent{}, &models.BackupRoutine{}, &models.Node{}, &models.NodeBackup{}, &models.AlertRule{}, &models.SystemLog{})
+	encPass, err := crypto.Encrypt("pass123")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var calls atomic.Int32
+	ip, port := startSchedulerSSHServer(t, func(_ string, ch gossh.Channel) {
+		n := calls.Add(1)
+		fmt.Fprintf(ch, "/interface ethernet\nset ether%d comment=\"S\xe3o Paulo\"\n", n)
+		ch.SendRequest("exit-status", false, gossh.Marshal(struct{ Status uint32 }{0}))
+	})
+	node := models.Node{Name: "n", Vendor: "mikrotik", IP: ip, Port: port, Username: "u", Password: encPass, Enabled: true}
+	if err := db.Create(&node).Error; err != nil {
+		t.Fatal(err)
+	}
+	s := NewScheduler(db)
+	s.CheckBackups()
+	var saved models.NodeBackup
+	if err := db.Where("status = 'success'").First(&saved).Error; err != nil || !strings.Contains(saved.Config, "São Paulo") {
+		t.Fatalf("backup not stored: %v %q", err, saved.Config)
+	}
+
+	// The database now refuses new versions.
+	if err := db.Exec("ALTER TABLE node_backups ADD CONSTRAINT refuse CHECK (status <> 'success') NOT VALID").Error; err != nil {
+		t.Fatal(err)
+	}
+	db.Model(&models.Node{}).Where("id = ?", node.ID).Update("next_backup_at", time.Now().Add(-time.Hour))
+	s.CheckBackups()
+	s.CheckBackups()
+	db.First(&node, node.ID)
+	if calls.Load() != 2 || node.LastStatus != "error" || node.LastError == "" || !node.NextBackupAt.After(time.Now()) {
+		t.Fatalf("calls=%d status=%q error=%q next=%v", calls.Load(), node.LastStatus, node.LastError, node.NextBackupAt)
+	}
+}

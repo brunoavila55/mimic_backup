@@ -7,7 +7,7 @@ import (
 
 type CiscoDriver struct{}
 
-var ciscoVolatileRe = regexp.MustCompile(`(?m)^! (?:Last configuration change at|NVRAM config last updated at).*\r?\n?`)
+var ciscoVolatileRe = regexp.MustCompile(`(?m)^!(?:!? (?:Last configuration change at|NVRAM config last updated at)|Time:|Running configuration last done at:).*\r?\n?`)
 
 func init() {
 	Register("cisco", &CiscoDriver{})

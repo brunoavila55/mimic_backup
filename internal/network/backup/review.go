@@ -249,6 +249,46 @@ func (s *Service) reprocess(ctx context.Context, c change, id int64, rules ruleS
 	return err
 }
 
+// Remask applies the current masking to files stored by an older Mimic, whose
+// masks may have been weaker. It returns how many changed.
+func (s *Service) Remask(ctx context.Context) (int, error) {
+	ids, err := store.New(s.db).BackupIDsForReview(ctx)
+	if err != nil {
+		return 0, err
+	}
+	changed := 0
+	var errs []error
+	for _, id := range ids {
+		if ctx.Err() != nil {
+			break
+		}
+		// One transaction per file, so uploads and reviews do not wait for all of them.
+		err := s.mutate(ctx, 0, func(c change) error {
+			b, err := c.LoadBackupForReview(ctx, id)
+			if err != nil {
+				return err
+			}
+			lines, err := c.original(b)
+			if err != nil {
+				return err
+			}
+			rules, err := c.rules(ctx)
+			if err != nil {
+				return err
+			}
+			if strings.Join(s.engine.Apply(lines, rules.forBackup(id)).Lines, "\n") == b.MaskedText {
+				return nil
+			}
+			changed++
+			return s.reprocess(ctx, c, id, rules)
+		})
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			errs = append(errs, fmt.Errorf("backup %d: %w", id, err))
+		}
+	}
+	return changed, errors.Join(errs...)
+}
+
 // Dismiss records only an existing warning. Recompute all occurrences from
 // the original so a second dismissal on the same line keeps its identity.
 func (s *Service) Dismiss(ctx context.Context, user, id int64, sel Selection) (Summary, error) {

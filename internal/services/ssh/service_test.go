@@ -732,3 +732,23 @@ func itoa(n int) string {
 	}
 	return string(digits[i:])
 }
+
+func TestValidText(t *testing.T) {
+	got := validText("caf\xc3\xa9\nS\xe3o\x00 Paulo\n")
+	if got != "café\nSão Paulo\n" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestNegotiationFailureIsNotAWrongPassword(t *testing.T) {
+	for raw, want := range map[string]string{
+		"ssh: handshake failed: ssh: no common algorithm for key exchange":                 "algoritmos",
+		"ssh: handshake failed: read tcp: connection reset by peer":                        "antes do login",
+		"ssh: handshake failed: ssh: unable to authenticate, attempted methods [password]": "senha incorretos",
+		"ssh: handshake failed: read tcp: i/o timeout":                                     "não respondeu",
+	} {
+		if got := translateSSHError(errors.New(raw)).Error(); !strings.Contains(got, want) {
+			t.Errorf("%s -> %s", raw, got)
+		}
+	}
+}

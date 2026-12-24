@@ -23,6 +23,17 @@
 - Grupos e etiquetas aceitam acentos.
 - Sessão encerrada leva ao login em todas as telas.
 - As atividades recentes só aparecem para quem pode ver os registros.
+- Senhas com `;` ou aspas no meio e chaves de NTP, SNMPv3, HSRP e VRRP não aparecem mais em parte para a IA. Os arquivos já guardados são mascarados de novo ao iniciar.
+- Configuração com acentos em Windows-1252 é salva. Quando não dá para salvar, o backup aparece como falha em vez de repetir a cada minuto.
+- O registro do servidor não mostra mais o conteúdo das configurações.
+- Equipamento, rotina e regra de alerta criados como desativados continuam desativados.
+- A hora que o Cisco NX-OS escreve no começo da configuração não gera mais versão nem alerta falso.
+- Falha na negociação do SSH não aparece mais como senha errada.
+- O nome de um usuário apagado pode ser usado de novo.
+- Alertas do Telegram com `_` no nome do equipamento são entregues.
+- O arquivo enviado por SFTP tem o número do backup no nome, para um não substituir o outro. Mudar o SFTP durante um envio não desfaz mais a mudança.
+- A senha dos usuários tem limite de 72 caracteres, e a tela explica.
+- A credencial não pede mais a porta, que nunca foi usada. Vale a porta do equipamento.
 - Os nomes de usuário não são mais enviados a um site externo de avatares, e HTMX e Alpine vêm do próprio Mimic.
 
 ## 0.10.0 — 2026-12-24

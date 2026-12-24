@@ -865,6 +865,9 @@ func (h *FormHandler) SaveUser(c *fiber.Ctx) error {
 		if len(rawPass) < 8 {
 			return h.renderUserForm(c, user, "A senha precisa ter pelo menos 8 caracteres.", fiber.StatusBadRequest)
 		}
+		if len(rawPass) > maxPasswordBytes {
+			return h.renderUserForm(c, user, passwordTooLong, fiber.StatusBadRequest)
+		}
 		hash, err := bcrypt.GenerateFromPassword([]byte(rawPass), bcrypt.DefaultCost)
 		if err != nil {
 			return h.renderUserForm(c, user, "Erro ao proteger a senha.", fiber.StatusInternalServerError)
@@ -1004,7 +1007,7 @@ func (h *FormHandler) renderCredentialForm(c *fiber.Ctx, credential models.Crede
 }
 
 func (h *FormHandler) NewCredential(c *fiber.Ctx) error {
-	return h.renderCredentialForm(c, models.Credential{Port: 22}, "", 0)
+	return h.renderCredentialForm(c, models.Credential{}, "", 0)
 }
 
 func (h *FormHandler) EditCredential(c *fiber.Ctx) error {
@@ -1060,17 +1063,6 @@ func (h *FormHandler) SaveCredential(c *fiber.Ctx) error {
 		}
 		credential.Password = encPass
 	}
-
-	port := 22
-	rawPort := strings.TrimSpace(c.FormValue("port"))
-	if rawPort != "" {
-		parsedPort, err := strconv.Atoi(rawPort)
-		if err != nil || parsedPort < 1 || parsedPort > 65535 {
-			return h.renderCredentialForm(c, credential, "A porta SSH precisa ser um número de 1 a 65535.", fiber.StatusBadRequest)
-		}
-		port = parsedPort
-	}
-	credential.Port = port
 
 	if err := h.DB.Save(&credential).Error; err != nil {
 		log.Printf("[Credential] Failed to save credential: %v", err)
@@ -1634,6 +1626,10 @@ func (h *FormHandler) SaveProfile(c *fiber.Ctx) error {
 			removeStoredAvatar(newAvatar)
 			return h.renderProfileForm(c, user, "A nova senha precisa ter pelo menos 8 caracteres.", fiber.StatusBadRequest)
 		}
+		if len(rawPass) > maxPasswordBytes {
+			removeStoredAvatar(newAvatar)
+			return h.renderProfileForm(c, user, passwordTooLong, fiber.StatusBadRequest)
+		}
 		hash, err := bcrypt.GenerateFromPassword([]byte(rawPass), bcrypt.DefaultCost)
 		if err != nil {
 			removeStoredAvatar(newAvatar)
@@ -1765,7 +1761,7 @@ func (h *FormHandler) PostSync(c *fiber.Ctx) error {
 		settings.LastExportStatus = "error"
 		settings.LastExportError = lastErr
 	}
-	if err := h.DB.Save(&settings).Error; err != nil {
+	if err := h.Sftp.SaveStatus(&settings); err != nil {
 		return c.Status(fiber.StatusInternalServerError).SendString("Envio concluído, mas a situação não foi salva")
 	}
 	writeAuditLog(h.DB, c, "success", "export", "Envio manual por SFTP concluído", fmt.Sprintf("exported=%d failed=%d", successCount, failureCount))

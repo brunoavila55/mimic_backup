@@ -20,6 +20,7 @@ import (
 	"mimic/pkg/sshclient"
 
 	"golang.org/x/crypto/ssh"
+	"golang.org/x/text/encoding/charmap"
 	"gorm.io/gorm"
 )
 
@@ -509,6 +510,7 @@ func (s *SSHService) PerformBackup(node *models.Node) (string, error) {
 		return "", translateSSHError(err)
 	}
 
+	raw = validText(raw)
 	normalized := driver.NormalizeConfig(raw)
 	if strings.TrimSpace(normalized) == "" {
 		return "", translateSSHError(ErrEmptyConfig)
@@ -523,6 +525,27 @@ func (s *SSHService) PerformBackup(node *models.Node) (string, error) {
 		}
 	}
 	return normalized, nil
+}
+
+// validText makes the output safe for PostgreSQL, which only takes UTF-8 without NUL.
+// Older devices send accents in Windows-1252, sometimes in a few lines only.
+func validText(raw string) string {
+	raw = strings.ReplaceAll(raw, "\x00", "")
+	if utf8.ValidString(raw) {
+		return raw
+	}
+	lines := strings.SplitAfter(raw, "\n")
+	for i, line := range lines {
+		if utf8.ValidString(line) {
+			continue
+		}
+		decoded, err := charmap.Windows1252.NewDecoder().String(line)
+		if err != nil {
+			decoded = strings.ToValidUTF8(line, "\uFFFD")
+		}
+		lines[i] = decoded
+	}
+	return strings.Join(lines, "")
 }
 
 func (s *SSHService) RunExecCommand(client *ssh.Client, prepCommands []string, mainCommand string) (string, error) {
@@ -588,7 +611,10 @@ func translateSSHError(err error) error {
 
 	errStr := err.Error()
 
-	if strings.Contains(errStr, "unable to authenticate") || strings.Contains(errStr, "handshake failed") {
+	if strings.Contains(errStr, "no common algorithm") {
+		return fmt.Errorf("O equipamento só oferece algoritmos de SSH antigos, que o Mimic não aceita. Atualize o sistema dele ou habilite algoritmos atuais.")
+	}
+	if strings.Contains(errStr, "unable to authenticate") {
 		return fmt.Errorf("Usuário ou senha incorretos neste equipamento.")
 	}
 	if strings.Contains(errStr, "connection refused") {
@@ -596,6 +622,9 @@ func translateSSHError(err error) error {
 	}
 	if strings.Contains(errStr, "i/o timeout") || strings.Contains(errStr, "timed out") {
 		return fmt.Errorf("O equipamento não respondeu a tempo. Pode estar fora do ar.")
+	}
+	if strings.Contains(errStr, "handshake failed") {
+		return fmt.Errorf("O equipamento encerrou a conexão SSH antes do login. Confira a porta, o limite de sessões e os IPs que ele aceita.")
 	}
 	if strings.Contains(errStr, "no route to host") {
 		return fmt.Errorf("Sem rota: o IP está errado ou não é alcançado.")

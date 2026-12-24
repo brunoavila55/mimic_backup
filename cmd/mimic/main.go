@@ -58,7 +58,7 @@ func main() {
 		log.Fatalf("invalid encryption key configuration: %v", err)
 	}
 
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: models.NewLogger(log.Default())})
 	if err != nil {
 		log.Fatalf("failed to connect database: %v", err)
 	}
@@ -78,6 +78,8 @@ func main() {
 		log.Fatalf("failed to migrate database schema: %v", err)
 	}
 	for _, statement := range []string{
+		// It also counted deleted users, so their names could not be used again.
+		"DROP INDEX IF EXISTS idx_users_username",
 		"CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users (LOWER(username)) WHERE deleted_at IS NULL",
 		"CREATE UNIQUE INDEX IF NOT EXISTS idx_node_backups_success_version ON node_backups (node_id, version) WHERE deleted_at IS NULL AND status = 'success'",
 		"CREATE INDEX IF NOT EXISTS idx_node_backups_lookup ON node_backups (node_id, status, created_at DESC)",

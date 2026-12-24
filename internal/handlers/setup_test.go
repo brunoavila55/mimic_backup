@@ -24,6 +24,8 @@ func TestValidateInitialAdmin(t *testing.T) {
 		{name: "username spaces", username: "system admin", password: "secure-pass-123", confirm: "secure-pass-123", wantErr: true},
 		{name: "invalid email", username: "admin", email: "invalid", password: "secure-pass-123", confirm: "secure-pass-123", wantErr: true},
 		{name: "short password", username: "admin", password: "short", confirm: "short", wantErr: true},
+		{name: "longest password", username: "admin", password: strings.Repeat("a", 72), confirm: strings.Repeat("a", 72)},
+		{name: "password over the bcrypt limit", username: "admin", password: strings.Repeat("é", 37), confirm: strings.Repeat("é", 37), wantErr: true},
 		{name: "password mismatch", username: "admin", password: "secure-pass-123", confirm: "secure-pass-456", wantErr: true},
 	}
 

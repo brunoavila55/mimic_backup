@@ -613,6 +613,17 @@ func TestPerformBackupRejectsDeviceErrorsAndAcceptsValidConfigsWithErrorWords(t 
 			validOutput:  "!Software Version V200R019\r\n#\r\nsysname LAB-huawei\r\n#\r\ninterface Gi0/0/1\r\n description Error: Unrecognized command\r\n#\r\nreturn\r\n",
 		},
 		{
+			name:         "hillstone",
+			vendor:       "hillstone",
+			interactive:  true,
+			prompt:       "cgnat-lab# ",
+			prep:         "terminal length 0",
+			mainCmd:      "show configuration running",
+			errorOutput:  "              ^-----unrecognized keyword running\r\n",
+			leakedNeedle: "unrecognized keyword",
+			validOutput:  "Building configuration.\r\nRunning configuration:\r\n!\r\nVersion 5.5R10\r\n\r\ninterface ethernet0/0\r\n  description \"unrecognized keyword\"\r\nexit\r\n\r\nEnd\r\n",
+		},
+		{
 			name:         "mikrotik",
 			vendor:       "mikrotik",
 			interactive:  false,
@@ -643,7 +654,7 @@ func TestPerformBackupRejectsDeviceErrorsAndAcceptsValidConfigsWithErrorWords(t 
 				for scanner.Scan() {
 					cmd := strings.TrimSpace(scanner.Text())
 					switch cmd {
-					case tc.prep:
+					case tc.prep, "terminal width 512":
 						ch.Write([]byte(cmd + "\r\n" + tc.prompt))
 					case tc.mainCmd:
 						ch.Write([]byte(cmd + "\r\n" + tc.errorOutput + tc.prompt))
@@ -689,7 +700,7 @@ func TestPerformBackupRejectsDeviceErrorsAndAcceptsValidConfigsWithErrorWords(t 
 				for scanner.Scan() {
 					cmd := strings.TrimSpace(scanner.Text())
 					switch cmd {
-					case tc.prep:
+					case tc.prep, "terminal width 512":
 						ch.Write([]byte(cmd + "\r\n" + tc.prompt))
 					case tc.mainCmd:
 						ch.Write([]byte(cmd + "\r\n" + tc.validOutput + tc.prompt))

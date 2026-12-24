@@ -50,6 +50,7 @@ const vendors = {
   huawei_olt: 'Huawei OLT',
   cisco: 'Cisco',
   juniper: 'Juniper',
+  hillstone: 'Hillstone',
   zte: 'ZTE',
   fiberhome: 'FiberHome',
   datacom: 'Datacom',

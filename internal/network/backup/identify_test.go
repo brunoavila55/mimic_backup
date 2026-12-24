@@ -17,6 +17,7 @@ func TestIdentity(t *testing.T) {
 		{"[MA5800V100R021: 6800]\nsysname olt", identity{"huawei_olt", "olt", "", "MA5800", "V100R021"}},
 		{"version 15.2\nhostname edge", identity{"cisco", "edge", "", "", "15.2"}},
 		{"set system host-name jun", identity{"juniper", "jun", "", "", ""}},
+		{"!\nVersion 5.5R10\n\nip vrouter \"trust-vr\"\nexit\nhostname \"cgnat-lab\"\n", identity{"hillstone", "cgnat-lab", "", "", "5.5R10"}},
 		{"# unknown\nhostname abc", identity{"", "abc", "", "", ""}},
 	} {
 		if got := identify(tc.input); got != tc.want {

@@ -70,6 +70,7 @@ Mimic includes the following drivers for SSH collection:
 | **MikroTik / RouterOS** | `/export` |
 | **Huawei** | `display current-configuration` |
 | **Juniper / Junos** | `show configuration \| no-more` |
+| **Hillstone / StoneOS** | `show configuration running` |
 
 Devices of any other vendor, such as OLTs without a driver, can enter the map with an uploaded or pasted configuration.
 

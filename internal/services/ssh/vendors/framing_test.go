@@ -244,3 +244,23 @@ func TestNXOSClockIsNotAChange(t *testing.T) {
 		t.Fatalf("%q\n%q", a, b)
 	}
 }
+
+func TestHillstoneNormalizeConfig(t *testing.T) {
+	d := &HillstoneDriver{}
+	capture := func(counter string) string {
+		return "cgnat-lab# terminal length 0\r\ncgnat-lab# terminal width 512\r\ncgnat-lab# show configuration running\r\n" +
+			"Building configuration.\r\nRunning configuration:\r\n# global configuration version: " + counter + "\r\n# configuration sequence number: " + counter + "\r\n" +
+			"!\r\nVersion 5.5R10\r\n\r\nhostname \"cgnat-lab\"\r\n  snatrule id 1 from \x08\x08  \x08\x08address-book \"POOL\"\r\n\r\nEnd\r\ncgnat-lab# "
+	}
+	got := d.NormalizeConfig(capture("83"))
+	want := "!\nVersion 5.5R10\n\nhostname \"cgnat-lab\"\n  snatrule id 1 from address-book \"POOL\"\n\nEnd"
+	if strings.ReplaceAll(got, "\r", "") != want {
+		t.Fatalf("got %q", got)
+	}
+	if d.NormalizeConfig(capture("84")) != got || d.NormalizeConfig(got) != got {
+		t.Fatal("counters changed the configuration, or it is not idempotent")
+	}
+	if d.IsErrorOutput(got) || !d.IsErrorOutput("              ^-----unrecognized keyword running") {
+		t.Fatal("error output not told apart from a configuration")
+	}
+}

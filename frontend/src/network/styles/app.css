@@ -1,0 +1,155 @@
+/* Utilities for the network screens. They are generated only from this folder and win over the
+   element rules of static/css, so both can live in the same page. */
+@layer theme, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source('..') important;
+@import './tokens.css';
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-brand: var(--brand);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-on-action: var(--on-action);
+  --color-selected: var(--selected);
+  --color-focus: var(--focus);
+  --color-critica: var(--sev-critica);
+  --color-critica-bg: var(--sev-critica-bg);
+  --color-alta: var(--sev-alta);
+  --color-alta-bg: var(--sev-alta-bg);
+  --color-media: var(--sev-media);
+  --color-media-bg: var(--sev-media-bg);
+  --color-baixa: var(--sev-baixa);
+  --color-baixa-bg: var(--sev-baixa-bg);
+  --color-info: var(--sev-info);
+  --color-info-bg: var(--sev-info-bg);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-danger: var(--bad);
+  --color-danger-bg: var(--bad-bg);
+  --color-code: var(--code-bg);
+  --color-gutter: var(--code-gutter);
+  --color-mark: var(--code-mark);
+  --color-mask: var(--code-mask);
+  --color-add: var(--add-bg);
+  --color-del: var(--del-bg);
+  --color-scrim: var(--scrim);
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --radius-control: var(--radius-control);
+  --radius-panel: var(--radius-panel);
+  --shadow-pop: var(--shadow-pop);
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.45rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.7rem;
+}
+
+/* The reset the utilities expect, only inside .net. */
+.net {
+  color: var(--ink);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.45rem;
+}
+.net :is(*, ::before, ::after, ::backdrop) {
+  border: 0 solid;
+}
+.net :is(h1, h2, h3, h4) {
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  text-wrap: balance;
+}
+.net :is(ul, ol) {
+  list-style: none;
+}
+.net :is(button, input, select, textarea) {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.net select option {
+  background: var(--surface);
+}
+.net :is(svg, img) {
+  display: block;
+  vertical-align: middle;
+}
+.net :is(th, td) {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: normal;
+  padding: 0;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+}
+.net :is(thead tr, tbody tr, tbody tr:hover) {
+  background: transparent;
+}
+.net dialog {
+  color: inherit;
+}
+.net :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The network screens use the whole area next to the menu and scroll by themselves. */
+.main.is-network {
+  height: 100dvh;
+  min-height: 0;
+}
+.main.is-network .network-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  outline: none;
+}
+.is-network .react-live {
+  display: none;
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes panel-in {
+  from {
+    transform: translateX(16px);
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@utility anim-panel {
+  animation: panel-in 160ms ease-out;
+}
+@utility anim-fade {
+  animation: fade-in 120ms ease-out;
+}

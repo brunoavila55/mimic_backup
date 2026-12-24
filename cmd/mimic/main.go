@@ -252,7 +252,6 @@ func main() {
 	app.Post("/setup/superuser", setupLimiter, setupHandler.PostCreateSuperuser)
 
 	// The network screens. The page itself is public: it asks for the login when needed.
-	app.Static("/network/assets", "./frontend-network/dist/assets", fiber.Static{MaxAge: 31536000})
 	app.Get("/network", networkHandler.Page)
 	app.Get("/network/*", networkHandler.Page)
 

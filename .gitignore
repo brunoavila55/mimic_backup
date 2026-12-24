@@ -19,8 +19,6 @@ bin/
 dist/
 frontend/node_modules/
 frontend/dist/
-frontend-network/node_modules/
-frontend-network/dist/
 
 # IDEs and Tools
 .idea/

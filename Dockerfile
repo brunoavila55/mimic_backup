@@ -1,19 +1,10 @@
 # Frontend build
-FROM node:24-alpine AS frontend-builder
+FROM node:26-alpine AS frontend-builder
 
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
-RUN npm run build
-
-# Network screens build
-FROM node:26-alpine AS network-builder
-
-WORKDIR /app/frontend-network
-COPY frontend-network/package.json frontend-network/package-lock.json ./
-RUN npm ci
-COPY frontend-network/ ./
 RUN npm run build
 
 # Go build
@@ -45,7 +36,6 @@ COPY --from=builder /app/mimic_bin .
 COPY --from=builder /app/static ./static
 COPY --from=builder /app/templates ./templates
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
-COPY --from=network-builder /app/frontend-network/dist ./frontend-network/dist
 
 # Use the React routes while keeping every legacy handler in the binary.
 ENV SPA_ENABLED=true

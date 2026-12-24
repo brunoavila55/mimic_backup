@@ -5,30 +5,31 @@
 <h1 align="center">Mimic Backup Systems</h1>
 
 <p align="center">
-  Network configuration backups, with version history and visibility into every change.
+  Network configuration backups, version history, a network map, and problem analysis with your own AI.
 </p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-605a8a" alt="License: AGPL-3.0"></a>
   <img src="https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&amp;logoColor=white" alt="Go 1.27">
   <img src="https://img.shields.io/badge/PostgreSQL-19-4169E1?logo=postgresql&amp;logoColor=white" alt="PostgreSQL 19">
-  <a href="https://github.com/brunoavila55/mimic_backup/releases"><img src="https://img.shields.io/badge/releases-view%20releases-80c451" alt="View releases"></a>
+  <a href="https://github.com/brunoavila55/mimic_backup/releases"><img src="https://img.shields.io/github/v/release/brunoavila55/mimic_backup?label=release&amp;color=80c451" alt="Latest release"></a>
 </p>
 
 <p align="center">
   <a href="#docker-installation">Installation</a> ·
   <a href="#getting-started">Getting started</a> ·
+  <a href="#network-map-and-ai-analysis">Network map and AI</a> ·
   <a href="#supported-devices">Supported devices</a> ·
   <a href="#contributing">Contributing</a>
 </p>
 
 ---
 
-**Mimic** centralizes and automates configuration backups for switches, routers, OLTs, and firewalls accessible over SSH. Track your inventory, backup runs, and device history through a web interface, without collecting files manually or waiting for a failure to discover configuration changes.
+**Mimic** centralizes and automates configuration backups for switches, routers, OLTs, and firewalls accessible over SSH. Track your inventory, backup runs, and device history through a web interface, without collecting files manually or waiting for a failure to discover configuration changes. The same backups draw your network map and let Claude or ChatGPT look for problems, with every password masked.
 
 Built for network teams, ISPs, and infrastructure administrators who need to know **what changed, when it changed, and which devices need attention**. Host Mimic on your own infrastructure.
 
-## What's included in the first release
+## What's included
 
 | Feature | What you can do |
 | --- | --- |
@@ -38,6 +39,9 @@ Built for network teams, ISPs, and infrastructure administrators who need to kno
 | **Centralized inventory** | Organize devices by vendor, group, and tags, with CSV import and export. |
 | **Operations dashboard** | Track failures, devices without recent backups, upcoming runs, and configuration changes. |
 | **Reusable credentials** | Share SSH credentials across devices, with AES-GCM encryption at rest. |
+| **Network map** | Draw links and main paths between devices, collected over SSH or added by hand. |
+| **AI analysis** | Connect your own Claude or ChatGPT account on the web to read the configurations and record findings, with the lines that prove them. |
+| **Secret masking** | Passwords, keys, and communities are masked before any AI reads a configuration. |
 | **SFTP export** | Synchronize backups with an external destination. |
 | **Alerts** | Configure change, failure, and recovery notifications through Webhook or Telegram. |
 | **Access control** | Assign permissions to administrators, operators, auditors, and viewers. |
@@ -50,12 +54,13 @@ Built for network teams, ISPs, and infrastructure administrators who need to kno
 3. The output is normalized and compared with the latest version using SHA-256.
 4. When the configuration changes, a new version is saved in PostgreSQL and becomes available for comparison.
 5. Based on your settings, the system sends alerts and exports backups over SFTP.
+6. The newest version of each device goes to the network map, masked, ready for AI analysis.
 
 Backups are text snapshots of device configurations. The application does not automatically restore configurations to devices; follow the vendor's procedure to reapply them.
 
 ## Supported devices
 
-The release includes the following drivers:
+Mimic includes the following drivers for SSH collection:
 
 | Vendor | Capture command |
 | --- | --- |
@@ -63,6 +68,8 @@ The release includes the following drivers:
 | **MikroTik / RouterOS** | `/export` |
 | **Huawei** | `display current-configuration` |
 | **Juniper / Junos** | `show configuration \| no-more` |
+
+Devices of any other vendor, such as OLTs without a driver, can enter the map with an uploaded or pasted configuration.
 
 Devices must accept SSH connections, and the account used must have permission to run the capture command. Compatibility depends on the device model and operating system version; validate captures in your environment before expanding your inventory.
 
@@ -118,14 +125,14 @@ The `/health` endpoint is used by the container healthchecks. See also the [Dock
 
 ## Network map and AI analysis
 
-Mimic turns the backups it already collects into a network map that your own AI can read to find problems. The screens are in Portuguese, at `/network`.
+Mimic turns the backups it already collects into a network map that your own AI can read to find problems. The screens are in the **Network** section of the menu, in Portuguese.
 
 - **Automatic:** the newest successful backup of each node enters the map within seconds. Nothing else to configure.
 - **Manual:** you can also add devices without SSH, upload `.txt` files, or paste a configuration.
 - **Masked:** passwords, keys, and communities are masked before any AI reads the text. The first file of each vendor, and any suspicious one, waits until someone reviews it and releases it. IP addresses, names, and descriptions are not masked.
 - **Read only for devices:** this module never connects to a device. Fixes are suggestions for a person to review.
 
-Each person connects their own Claude or ChatGPT account in **Connect your AI**, signing in with their Mimic user. There is nothing to install.
+Each person connects their own Claude or ChatGPT account in **AI connections**, signing in with their Mimic user. There is nothing to install.
 
 ### Publishing for the AI apps
 
@@ -167,7 +174,7 @@ A person approves the connection once, from the internal network or VPN. After t
 
 ## Local development
 
-The project uses **Go 1.27**, **Fiber v2**, **PostgreSQL 19**, **React 19**, and **Vite**. To work on the frontend, use **Node.js 24+** and npm.
+The project uses **Go 1.27**, **Fiber v2**, **PostgreSQL 19**, **React 19**, and **Vite**. To work on the frontend, use **Node.js 26** and npm.
 
 With PostgreSQL available and a database created, configure the backend in your terminal:
 
@@ -203,7 +210,7 @@ go test ./...
 
 Set `TEST_DATABASE_URL` and `MIMIC_TEST_DATABASE_URL` to a disposable PostgreSQL 19 to include the integration tests. Queries of the network module live in `internal/network/queries`; after changing them, run `sqlc generate`.
 
-Inside `frontend/` and `frontend-network/`:
+Inside `frontend/`:
 
 ```bash
 npm run lint

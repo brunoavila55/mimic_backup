@@ -87,4 +87,3 @@ button, select, summary { cursor: pointer; }
 @media (max-width: 600px) { .react-dashboard-side { align-items: stretch; }.react-dashboard-side > .react-panel { width: 100%; } }
 /* User identity is informational; Settings is the single configuration entry. */
 div.sidebar-user-inner:hover { background: transparent; }
-@media (min-width: 1051px) and (max-height: 1020px) { .sidebar-note { display: none; } }

@@ -46,13 +46,14 @@ func (h *NetworkHandler) API(c *fiber.Ctx) error {
 	return serveNetwork(c, h.Module.API, &httpapi.User{UserID: int64(id), Username: name, Role: role}) //nolint:gosec // database id
 }
 
-// Page serves the network screens for every client side route.
+// Page serves the interface for the network routes, which exist only in React. It is stricter than the
+// other pages because one of them approves the access of AI apps.
 func (h *NetworkHandler) Page(c *fiber.Ctx) error {
-	const index = "./frontend-network/dist/index.html"
+	const index = "./frontend/dist/index.html"
 	if _, err := os.Stat(index); err != nil {
-		return c.Status(fiber.StatusServiceUnavailable).SendString("The network screens are not built")
+		return c.Status(fiber.StatusServiceUnavailable).SendString("The interface is not built")
 	}
-	c.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+	c.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 	c.Set(fiber.HeaderCacheControl, "no-cache")
 	return c.SendFile(index)
 }

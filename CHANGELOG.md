@@ -4,12 +4,13 @@
 
 ### Mapa da rede e análise por IA
 
-- Novas telas em `/network`: mapa com ligações e caminhos, achados, equipamentos, conferência de senhas e conexões de IA.
+- Nova seção **Network** no menu: análise, mapa com ligações e caminhos, achados, equipamentos, conferência de senhas e conexões de IA.
 - Os backups coletados entram no mapa sozinhos. Continua possível cadastrar equipamentos à mão e enviar ou colar configurações.
 - Cada pessoa conecta a própria conta do Claude ou ChatGPT pela web, com o usuário do Mimic.
 - Senhas, chaves e communities são mascaradas antes de a IA ler. O primeiro arquivo de cada marca espera uma pessoa liberar.
 - Viewer e Auditor só consultam; Operator e Administrator também gravam. A IA segue o perfil de quem a conectou.
 - Modelo, versão e número de série do MikroTik são guardados a cada backup.
+- Tudo no mesmo app: um menu, um login e um projeto de telas. Os filtros de Nodes ficam lado a lado.
 
 ### Atualização
 

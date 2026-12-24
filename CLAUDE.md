@@ -14,14 +14,17 @@ Backup de configuração de equipamentos de rede (SSH), com mapa da rede e leitu
 
 ## Estrutura
 
-- `cmd/mimic`, `internal/{handlers,services,models,middleware}`, `frontend/`: backups. Fiber, gorm, tabelas em `public`, interface em inglês.
-- `internal/network`, `frontend-network/`: mapa, mascaramento, fila, achados, MCP e OAuth. chi, pgx, sqlc, goose, tabelas no schema `network`, interface em português do Brasil, servida em `/network`.
+O Mimic é um app só: um servidor, um login, um menu e um projeto de telas.
+
+- `cmd/mimic`, `internal/{handlers,services,models,middleware}`: backups. Fiber, gorm, tabelas em `public`.
+- `internal/network`: mapa, mascaramento, fila, achados, MCP e OAuth. chi, pgx, sqlc, goose, tabelas no schema `network`.
+- `frontend/`: todas as telas em React. As da rede ficam em `src/network`, dentro do mesmo menu, em português do Brasil e com utilitários do Tailwind. As outras são em inglês, com o CSS de `static/css`.
 - `internal/network/nodes` traz o último backup de cada node para o mapa. Equipamento manual não tem `node_id`.
 - Login, sessão e perfis são sempre os do Mimic (`internal/access`).
 
 ## Trabalho
 
 - PostgreSQL 19, Go 1.27. SQL do módulo só em `internal/network/queries`; depois, `sqlc generate`. Migração já publicada não é editada.
-- Antes de concluir: `go test ./...` com `TEST_DATABASE_URL` e `MIMIC_TEST_DATABASE_URL`, `golangci-lint run`, e `npm run lint && npm test && npm run build` nos dois frontends.
-- Telas conferidas em 1440 px e 360 px, nos temas claro e escuro. Cores do módulo só em `frontend-network/src/styles/tokens.css`.
+- Antes de concluir: `go test ./...` com `TEST_DATABASE_URL` e `MIMIC_TEST_DATABASE_URL`, `golangci-lint run`, e `npm run lint && npm test && npm run build` em `frontend/`.
+- Telas conferidas em 1440 px e 360 px. Cores da rede só em `frontend/src/network/styles/tokens.css`.
 - Commits em inglês, Conventional Commits, sem `push --force` na `main`.

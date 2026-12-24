@@ -1,8 +1,16 @@
-import { createContext, useContext, useMemo } from 'react'
+import { createContext, useContext, useEffect, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api/client'
+import { sessionChanged } from '../network/lib/api'
 
 const AuthContext = createContext(null)
+
+// Nothing read by one person stays in memory for the next one.
+function endSession(queryClient) {
+  sessionChanged()
+  queryClient.setQueryData(['auth', 'me'], null)
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'auth' })
+}
 
 export function AuthProvider({ children }) {
   const queryClient = useQueryClient()
@@ -14,15 +22,21 @@ export function AuthProvider({ children }) {
   })
   const loginMutation = useMutation({
     mutationFn: api.login,
-    onSuccess: (user) => queryClient.setQueryData(['auth', 'me'], user),
+    onSuccess: (user) => {
+      sessionChanged()
+      queryClient.setQueryData(['auth', 'me'], user)
+    },
   })
   const logoutMutation = useMutation({
     mutationFn: api.logout,
-    onSuccess: () => {
-      queryClient.setQueryData(['auth', 'me'], null)
-      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'auth' })
-    },
+    onSuccess: () => endSession(queryClient),
   })
+  // A network request found that the session is over.
+  useEffect(() => {
+    const ended = () => endSession(queryClient)
+    window.addEventListener('session-ended', ended)
+    return () => window.removeEventListener('session-ended', ended)
+  }, [queryClient])
 
   const value = useMemo(() => ({
     user: authQuery.data || null,

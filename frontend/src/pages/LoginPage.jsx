@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../hooks/useAuth'
 
 export function LoginPage() {
@@ -8,8 +8,9 @@ export function LoginPage() {
   const [error, setError] = useState('')
   const { isAuthenticated, isLoading, login, loginPending } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
-  const destination = location.state?.from?.pathname || '/'
+  const { state } = useLocation()
+  const from = state?.from
+  const destination = from ? from.pathname + from.search : '/'
 
   useEffect(() => { document.title = 'Mimic | Login' }, [])
   if (!isLoading && isAuthenticated) return <Navigate to={destination} replace />

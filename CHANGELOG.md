@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.9.0 — 2026-12-24
+
+### Mapa da rede e análise por IA
+
+- Novas telas em `/network`: mapa com ligações e caminhos, achados, equipamentos, conferência de senhas e conexões de IA.
+- Os backups coletados entram no mapa sozinhos. Continua possível cadastrar equipamentos à mão e enviar ou colar configurações.
+- Cada pessoa conecta a própria conta do Claude, ChatGPT ou Gemini pela web, com o usuário do Mimic.
+- Senhas, chaves e communities são mascaradas antes de a IA ler. O primeiro arquivo de cada marca espera uma pessoa liberar.
+- Viewer e Auditor só consultam; Operator e Administrator também gravam. A IA segue o perfil de quem a conectou.
+- Modelo, versão e número de série do MikroTik são guardados a cada backup.
+
+### Atualização
+
+- **Banco no PostgreSQL 19.** Quem vem da 0.8 ou anterior deve rodar `sh scripts/upgrade-postgres.sh` depois do `git pull`. O volume antigo não é alterado nem apagado.
+- A verificação de saúde do contêiner usa IPv4 e deixa de marcar o app como "unhealthy" sem motivo.
+- Para conectar as IAs, defina `APP_ORIGIN` com o endereço HTTPS.
+
 ## 0.8.2 — 2026-10-21
 
 ### Segurança

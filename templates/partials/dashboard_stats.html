@@ -2,22 +2,22 @@
 <section class="dashboard-load-error" role="alert">
     <span class="dashboard-load-error-icon">!</span>
     <div>
-        <span class="dashboard-eyebrow">Data unavailable</span>
-        <h1>Dashboard could not be loaded</h1>
+        <span class="dashboard-eyebrow">Dados indisponíveis</span>
+        <h1>Não foi possível carregar o painel</h1>
         <p>{{ .LoadError }}</p>
     </div>
-    <button class="btn btn-secondary" type="button" onclick="window.location.reload()">Try again</button>
+    <button class="btn btn-secondary" type="button" onclick="window.location.reload()">Tentar de novo</button>
 </section>
 {{ else }}
 <section class="dashboard-topbar">
     <div class="dashboard-topbar-copy">
-        <span class="dashboard-eyebrow"><span class="dashboard-live-dot"></span>Operations overview</span>
-        <h1>Your network, in view.</h1>
-        <p>A clear picture of your backups, configuration changes and next steps.</p>
+        <span class="dashboard-eyebrow"><span class="dashboard-live-dot"></span>Visão geral</span>
+        <h1>Sua rede, à vista.</h1>
+        <p>Backups, mudanças de configuração e próximos passos.</p>
     </div>
     <div class="dashboard-topbar-actions">
         <div class="dashboard-refresh-meta">
-            <span>Updated</span>
+            <span>Atualizado</span>
             <strong>{{ .Dashboard.UpdatedAt.Format "15:04:05" }}</strong>
         </div>
         <button type="button"
@@ -26,12 +26,12 @@
                 hx-target="#dashboard-content"
                 hx-swap="innerHTML"
                 hx-indicator="#dashboard-refresh-indicator">
-            <span id="dashboard-refresh-indicator" class="htmx-indicator">Refreshing</span>
-            <span class="dashboard-refresh-label">Refresh</span>
+            <span id="dashboard-refresh-indicator" class="htmx-indicator">Atualizando</span>
+            <span class="dashboard-refresh-label">Atualizar</span>
         </button>
         {{ if or (eq .Role "Administrator") (eq .Role "Operator") }}
         <button type="button" class="btn btn-primary" hx-post="/trigger-backups" hx-swap="none">
-            Run all backups
+            Fazer todos os backups
         </button>
         {{ end }}
     </div>
@@ -40,24 +40,24 @@
 {{ if eq .Dashboard.Stats.TotalNodes 0 }}
 <section class="dashboard-onboarding">
     <div class="dashboard-onboarding-copy">
-        <span class="dashboard-eyebrow">Workspace setup</span>
-        <h2>Build your first protected network</h2>
-        <p>Add access credentials, register a node and attach a backup routine. Mimic will start building configuration history automatically.</p>
+        <span class="dashboard-eyebrow">Primeiros passos</span>
+        <h2>Comece a proteger a sua rede</h2>
+        <p>Cadastre uma credencial, um node e uma rotina de backup. O Mimic começa a guardar o histórico sozinho.</p>
         {{ if or (eq .Role "Administrator") (eq .Role "Operator") }}
         <div class="dashboard-onboarding-actions">
-            <a href="/settings/credentials" class="btn btn-secondary">Configure credentials</a>
-            <a href="/nodes/new" class="btn btn-primary">Add first node</a>
+            <a href="/settings/credentials" class="btn btn-secondary">Cadastrar credenciais</a>
+            <a href="/nodes/new" class="btn btn-primary">Cadastrar o primeiro node</a>
         </div>
         {{ else }}
         <div class="dashboard-onboarding-actions">
-            <a href="/nodes" class="btn btn-secondary">View node inventory</a>
+            <a href="/nodes" class="btn btn-secondary">Ver nodes</a>
         </div>
         {{ end }}
     </div>
     <ol class="dashboard-onboarding-steps">
-        <li><span>01</span><div><strong>Secure access</strong><small>Store reusable SSH credentials.</small></div></li>
-        <li><span>02</span><div><strong>Add inventory</strong><small>Register routers, switches, OLTs and firewalls.</small></div></li>
-        <li><span>03</span><div><strong>Automate recovery</strong><small>Assign routines and verify the first snapshot.</small></div></li>
+        <li><span>01</span><div><strong>Acesso seguro</strong><small>Guarde as credenciais SSH.</small></div></li>
+        <li><span>02</span><div><strong>Equipamentos</strong><small>Cadastre roteadores, switches, OLTs e firewalls.</small></div></li>
+        <li><span>03</span><div><strong>Backup automático</strong><small>Escolha uma rotina e confira o primeiro backup.</small></div></li>
     </ol>
 </section>
 {{ else }}
@@ -65,18 +65,18 @@
     <article class="dashboard-status-card {{ if gt .Dashboard.Stats.AttentionNodes 0 }}is-warning{{ else }}is-healthy{{ end }}">
         <div class="dashboard-status-ring" style="--dashboard-progress: {{ .Dashboard.Stats.HealthRate }}%;">
             <strong>{{ .Dashboard.Stats.HealthRate }}%</strong>
-            <span>healthy</span>
+            <span>em dia</span>
         </div>
         <div class="dashboard-status-copy">
-            <span class="dashboard-eyebrow">Fleet readiness</span>
+            <span class="dashboard-eyebrow">Situação da rede</span>
             {{ if gt .Dashboard.Stats.AttentionNodes 0 }}
-            <h2>{{ .Dashboard.Stats.AttentionNodes }} nodes require action</h2>
-            <p>{{ .Dashboard.Stats.FailedNodes }} failed and {{ .Dashboard.Stats.SilentNodes }} without a recent successful backup.</p>
-            <a href="#attention-queue">Review action queue</a>
+            <h2>{{ .Dashboard.Stats.AttentionNodes }} nodes precisam de ação</h2>
+            <p>{{ .Dashboard.Stats.FailedNodes }} com falha e {{ .Dashboard.Stats.SilentNodes }} sem backup recente.</p>
+            <a href="#attention-queue">Ver o que fazer</a>
             {{ else }}
-            <h2>Recovery coverage is stable</h2>
-            <p>Every active node has a successful backup within the last 48 hours.</p>
-            <a href="/nodes">Review protected nodes</a>
+            <h2>Está tudo em dia</h2>
+            <p>Todos os nodes ativos têm backup nas últimas 48 horas.</p>
+            <a href="/nodes">Ver os nodes</a>
             {{ end }}
         </div>
     </article>
@@ -84,19 +84,19 @@
     <div class="dashboard-metric-grid">
         <a href="/nodes?status=active" class="dashboard-metric-card">
             <span class="dashboard-metric-icon">FL</span>
-            <div><span>Active fleet</span><strong>{{ .Dashboard.Stats.ActiveNodes }}</strong><small>of {{ .Dashboard.Stats.TotalNodes }} registered</small></div>
+            <div><span>Nodes ativos</span><strong>{{ .Dashboard.Stats.ActiveNodes }}</strong><small>de {{ .Dashboard.Stats.TotalNodes }} cadastrados</small></div>
         </a>
         <article class="dashboard-metric-card {{ if gt .Dashboard.Stats.Failed24h 0 }}metric-warning{{ else }}metric-success{{ end }}">
             <span class="dashboard-metric-icon">OK</span>
-            <div><span>Success · 24h</span>{{ if gt .Dashboard.Stats.Backups24h 0 }}<strong>{{ .Dashboard.Stats.SuccessRate24h }}%</strong><small>{{ .Dashboard.Stats.Successful24h }} of {{ .Dashboard.Stats.Backups24h }} runs</small>{{ else }}<strong>—</strong><small>No runs in this period</small>{{ end }}</div>
+            <div><span>Sucesso · 24h</span>{{ if gt .Dashboard.Stats.Backups24h 0 }}<strong>{{ .Dashboard.Stats.SuccessRate24h }}%</strong><small>{{ .Dashboard.Stats.Successful24h }} de {{ .Dashboard.Stats.Backups24h }} execuções</small>{{ else }}<strong>—</strong><small>Nenhuma execução no período</small>{{ end }}</div>
         </article>
         <a href="/nodes?status=error" class="dashboard-metric-card {{ if gt .Dashboard.Stats.AttentionNodes 0 }}metric-danger{{ end }}">
             <span class="dashboard-metric-icon">AT</span>
-            <div><span>Needs attention</span><strong>{{ .Dashboard.Stats.AttentionNodes }}</strong><small>failed or stale nodes</small></div>
+            <div><span>Precisam de atenção</span><strong>{{ .Dashboard.Stats.AttentionNodes }}</strong><small>nodes com falha ou desatualizados</small></div>
         </a>
         <article class="dashboard-metric-card {{ if gt .Dashboard.Stats.Changes24h 0 }}metric-info{{ end }}">
             <span class="dashboard-metric-icon">DF</span>
-            <div><span>Config changes · 24h</span><strong>{{ .Dashboard.Stats.Changes24h }}</strong><small>successful runs with drift</small></div>
+            <div><span>Mudanças · 24h</span><strong>{{ .Dashboard.Stats.Changes24h }}</strong><small>backups com mudança</small></div>
         </article>
     </div>
 </section>
@@ -106,11 +106,11 @@
         <article id="attention-queue" class="dashboard-section-card dashboard-attention-card {{ if gt .Dashboard.Stats.AttentionNodes 0 }}is-alert{{ else }}is-clear{{ end }}">
             <header class="dashboard-section-header">
                 <div>
-                    <span class="dashboard-eyebrow">Priority queue</span>
-                    <h2>Action required</h2>
-                    <p>Failures and stale coverage, ordered by operational urgency.</p>
+                    <span class="dashboard-eyebrow">Prioridades</span>
+                    <h2>Precisa de ação</h2>
+                    <p>Falhas e backups atrasados, por ordem de urgência.</p>
                 </div>
-                <span class="dashboard-count-pill {{ if gt .Dashboard.Stats.AttentionNodes 0 }}is-danger{{ else }}is-success{{ end }}">{{ .Dashboard.Stats.AttentionNodes }} open</span>
+                <span class="dashboard-count-pill {{ if gt .Dashboard.Stats.AttentionNodes 0 }}is-danger{{ else }}is-success{{ end }}">{{ .Dashboard.Stats.AttentionNodes }} em aberto</span>
             </header>
             {{ if .Dashboard.Attention }}
             <div class="dashboard-attention-list">
@@ -127,7 +127,7 @@
                         <small>{{ .Node.IP }} · {{ .Context }}</small>
                     </div>
                     {{ if or (eq $.Role "Administrator") (eq $.Role "Operator") }}
-                    <button type="button" class="btn btn-sm btn-secondary" hx-post="/nodes/{{ .Node.ID }}/trigger" hx-swap="none">Run now</button>
+                    <button type="button" class="btn btn-sm btn-secondary" hx-post="/nodes/{{ .Node.ID }}/trigger" hx-swap="none">Fazer agora</button>
                     {{ end }}
                 </div>
                 {{ end }}
@@ -135,7 +135,7 @@
             {{ else }}
             <div class="dashboard-empty-state is-positive">
                 <span>OK</span>
-                <div><strong>Queue is clear</strong><p>No failed or stale nodes require action.</p></div>
+                <div><strong>Nada pendente</strong><p>Nenhum node com falha ou atrasado.</p></div>
             </div>
             {{ end }}
         </article>
@@ -143,15 +143,15 @@
         <article class="dashboard-section-card dashboard-trend-card">
             <header class="dashboard-section-header">
                 <div>
-                    <span class="dashboard-eyebrow">Reliability</span>
-                    <h2>Backup outcomes · 7 days</h2>
-                    <p>Successful and failed executions by day.</p>
+                    <span class="dashboard-eyebrow">Confiabilidade</span>
+                    <h2>Resultado dos backups · 7 dias</h2>
+                    <p>Sucessos e falhas por dia.</p>
                 </div>
-                <div class="dashboard-chart-legend"><span class="is-success">Success</span><span class="is-danger">Failed</span></div>
+                <div class="dashboard-chart-legend"><span class="is-success">Sucesso</span><span class="is-danger">Falha</span></div>
             </header>
-            <div class="dashboard-trend-chart" aria-label="Seven day backup outcome chart">
+            <div class="dashboard-trend-chart" aria-label="Gráfico dos backups de sete dias">
                 {{ range .Dashboard.Trend }}
-                <div class="dashboard-trend-day" title="{{ .Date }}: {{ .Successful }} successful, {{ .Failed }} failed">
+                <div class="dashboard-trend-day" title="{{ .Date }}: {{ .Successful }} com sucesso, {{ .Failed }} com falha">
                     <div class="dashboard-trend-value">{{ .Total }}</div>
                     <div class="dashboard-trend-bars">
                         <span class="is-success" style="height: {{ .SuccessHeight }}%;"></span>
@@ -163,8 +163,8 @@
                 {{ end }}
             </div>
             <footer class="dashboard-trend-footer">
-                <span>{{ .Dashboard.Stats.Backups24h }} executions in the last 24 hours</span>
-                {{ if .Dashboard.LastSuccessfulAt }}<span>Latest success {{ .Dashboard.LastSuccessfulAt.Format "02 Jan 15:04" }}</span>{{ end }}
+                <span>{{ .Dashboard.Stats.Backups24h }} execuções nas últimas 24 horas</span>
+                {{ if .Dashboard.LastSuccessfulAt }}<span>Último sucesso {{ .Dashboard.LastSuccessfulAt.Format "02/01 15:04" }}</span>{{ end }}
             </footer>
         </article>
     </div>
@@ -172,25 +172,25 @@
     <aside class="dashboard-secondary-column">
         <article class="dashboard-section-card dashboard-coverage-card">
             <header class="dashboard-section-header">
-                <div><span class="dashboard-eyebrow">Controls</span><h2>Coverage &amp; risk</h2><p>Readiness across the active fleet.</p></div>
-                <a href="/nodes" class="dashboard-text-link">View fleet</a>
+                <div><span class="dashboard-eyebrow">Controles</span><h2>Cobertura e risco</h2><p>Situação dos nodes ativos.</p></div>
+                <a href="/nodes" class="dashboard-text-link">Ver nodes</a>
             </header>
             <div class="dashboard-coverage-list">
                 <div class="dashboard-coverage-row">
-                    <div><span>Recent backup coverage</span><strong>{{ .Dashboard.Stats.HealthyNodes }}/{{ .Dashboard.Stats.ActiveNodes }}</strong></div>
+                    <div><span>Backups recentes</span><strong>{{ .Dashboard.Stats.HealthyNodes }}/{{ .Dashboard.Stats.ActiveNodes }}</strong></div>
                     <div class="dashboard-progress"><span class="is-success" style="width: {{ .Dashboard.Stats.HealthRate }}%;"></span></div>
-                    <small>{{ .Dashboard.Stats.HealthRate }}% backed up within 48h</small>
+                    <small>{{ .Dashboard.Stats.HealthRate }}% com backup nas últimas 48h</small>
                 </div>
                 <div class="dashboard-coverage-row">
-                    <div><span>Schedule coverage</span><strong>{{ .Dashboard.Stats.ScheduledNodes }}/{{ .Dashboard.Stats.ActiveNodes }}</strong></div>
+                    <div><span>Agendamento</span><strong>{{ .Dashboard.Stats.ScheduledNodes }}/{{ .Dashboard.Stats.ActiveNodes }}</strong></div>
                     <div class="dashboard-progress"><span class="is-info" style="width: {{ .Dashboard.Stats.ScheduleCoverage }}%;"></span></div>
-                    <small>{{ .Dashboard.Stats.ScheduleCoverage }}% have a next execution</small>
+                    <small>{{ .Dashboard.Stats.ScheduleCoverage }}% com próxima execução marcada</small>
                 </div>
             </div>
             <div class="dashboard-risk-list">
                 {{ if or (eq .Role "Administrator") (eq .Role "Operator") }}<a href="/settings/export" class="dashboard-risk-row">{{ else }}<div class="dashboard-risk-row">{{ end }}
                     <span class="dashboard-risk-icon is-warning">EX</span>
-                    <div><strong>{{ .Dashboard.Stats.PendingExportNodes }} pending exports</strong><small>{{ .Dashboard.SFTP.Detail }}</small></div>
+                    <div><strong>{{ .Dashboard.Stats.PendingExportNodes }} envios pendentes</strong><small>{{ .Dashboard.SFTP.Detail }}</small></div>
                     <span class="dashboard-state is-{{ .Dashboard.SFTP.Tone }}">{{ .Dashboard.SFTP.State }}</span>
                 {{ if or (eq .Role "Administrator") (eq .Role "Operator") }}</a>{{ else }}</div>{{ end }}
             </div>
@@ -198,14 +198,14 @@
 
         <article class="dashboard-section-card dashboard-upcoming-card">
             <header class="dashboard-section-header">
-                <div><span class="dashboard-eyebrow">Schedule</span><h2>Next executions</h2><p>Upcoming automated backup window.</p></div>
-                {{ if or (eq .Role "Administrator") (eq .Role "Operator") }}<a href="/settings/routines" class="dashboard-text-link">Manage</a>{{ end }}
+                <div><span class="dashboard-eyebrow">Agenda</span><h2>Próximas execuções</h2><p>Próximos backups automáticos.</p></div>
+                {{ if or (eq .Role "Administrator") (eq .Role "Operator") }}<a href="/settings/routines" class="dashboard-text-link">Gerenciar</a>{{ end }}
             </header>
             {{ if .Dashboard.Upcoming }}
             <div class="dashboard-upcoming-list">
                 {{ range .Dashboard.Upcoming }}
                 <a href="/nodes/{{ .ID }}" class="dashboard-upcoming-row">
-                    <time><strong>{{ .NextBackupAt.Format "15:04" }}</strong><small>{{ .NextBackupAt.Format "02 Jan" }}</small></time>
+                    <time><strong>{{ .NextBackupAt.Format "15:04" }}</strong><small>{{ .NextBackupAt.Format "02/01" }}</small></time>
                     <div><strong>{{ .Name }}</strong><small>{{ .Vendor }} · {{ .IP }}</small></div>
                     <span>{{ .Group }}</span>
                 </a>
@@ -214,7 +214,7 @@
             {{ else }}
             <div class="dashboard-empty-state">
                 <span>--</span>
-                <div><strong>No upcoming executions</strong><p>Assign a routine or individual schedule to active nodes.</p></div>
+                <div><strong>Nenhuma execução marcada</strong><p>Escolha uma rotina ou um horário para os nodes ativos.</p></div>
             </div>
             {{ end }}
         </article>
@@ -224,46 +224,46 @@
 <section class="dashboard-intelligence-grid">
     <article class="dashboard-section-card">
         <header class="dashboard-section-header">
-            <div><span class="dashboard-eyebrow">Configuration intelligence</span><h2>Recent changes</h2><p>Latest successful backups with detected drift.</p></div>
-            <a href="/nodes" class="dashboard-text-link">Open inventory</a>
+            <div><span class="dashboard-eyebrow">Configurações</span><h2>Mudanças recentes</h2><p>Últimos backups que trouxeram mudança.</p></div>
+            <a href="/nodes" class="dashboard-text-link">Abrir nodes</a>
         </header>
         {{ if .Dashboard.RecentChanges }}
         <div class="dashboard-change-list">
             {{ range .Dashboard.RecentChanges }}
             <button type="button" class="dashboard-change-row" @click="modalOpen = true" hx-get="/backups/{{ .ID }}/diff" hx-target="#modal-content-area" hx-swap="innerHTML">
-                <span class="dashboard-change-node"><strong>{{ .Node.Name }}</strong><small>{{ .Node.Vendor }} · v{{ .Version }} · {{ .CreatedAt.Format "02 Jan 15:04" }}</small></span>
+                <span class="dashboard-change-node"><strong>{{ .Node.Name }}</strong><small>{{ .Node.Vendor }} · v{{ .Version }} · {{ .CreatedAt.Format "02/01 15:04" }}</small></span>
                 <span class="dashboard-change-diff"><b>+{{ .DiffAdditions }}</b><b>-{{ .DiffDeletions }}</b></span>
-                <span class="dashboard-change-action">Compare</span>
+                <span class="dashboard-change-action">Comparar</span>
             </button>
             {{ end }}
         </div>
         {{ else }}
         <div class="dashboard-empty-state">
             <span>DF</span>
-            <div><strong>No configuration drift recorded</strong><p>Changes will appear after two successful snapshots are compared.</p></div>
+            <div><strong>Nenhuma mudança registrada</strong><p>As mudanças aparecem a partir do segundo backup.</p></div>
         </div>
         {{ end }}
     </article>
 
     <article class="dashboard-section-card">
         <header class="dashboard-section-header">
-            <div><span class="dashboard-eyebrow">Audit trail</span><h2>Recent activity</h2><p>Backup, export, authentication and system events.</p></div>
-            {{ if or (eq .Role "Administrator") (eq .Role "Auditor") }}<a href="/settings/logs" class="dashboard-text-link">View logs</a>{{ end }}
+            <div><span class="dashboard-eyebrow">Registro</span><h2>Atividade recente</h2><p>Eventos de backup, envio, acesso e sistema.</p></div>
+            {{ if or (eq .Role "Administrator") (eq .Role "Auditor") }}<a href="/settings/logs" class="dashboard-text-link">Ver registros</a>{{ end }}
         </header>
         {{ if .Dashboard.RecentActivity }}
         <div class="dashboard-activity-list">
             {{ range .Dashboard.RecentActivity }}
             <div class="dashboard-activity-row">
                 <span class="dashboard-activity-marker is-{{ .Level }}"></span>
-                <div><strong>{{ .Message }}</strong><small>{{ .Category }} · {{ .CreatedAt.Format "02 Jan 15:04" }}</small></div>
-                <span class="dashboard-state is-{{ .Level }}">{{ .Level }}</span>
+                <div><strong>{{ .Message }}</strong><small>{{ label .Category }} · {{ .CreatedAt.Format "02/01 15:04" }}</small></div>
+                <span class="dashboard-state is-{{ .Level }}">{{ label .Level }}</span>
             </div>
             {{ end }}
         </div>
         {{ else }}
         <div class="dashboard-empty-state">
             <span>--</span>
-            <div><strong>No recent activity</strong><p>Operational events will appear here as the system runs.</p></div>
+            <div><strong>Nenhuma atividade recente</strong><p>Os eventos aparecem aqui conforme o sistema trabalha.</p></div>
         </div>
         {{ end }}
     </article>

@@ -6518,3 +6518,17 @@ a.dashboard-metric-card:hover { border-color: var(--border-focus); background: v
     .profile-form-actions .btn { width: 100%; }
 }
 
+
+/* Back button of the forms: an arrow, with the destination kept as its accessible name. */
+.btn-icon[aria-label^="Voltar"] {
+    flex: 0 0 auto;
+    width: 40px;
+    min-width: 40px;
+    padding: 0;
+    border: 1px solid var(--border);
+}
+
+.btn-icon[aria-label^="Voltar"]::after {
+    content: "←";
+    font-size: 16px;
+}

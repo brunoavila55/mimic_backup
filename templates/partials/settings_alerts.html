@@ -18,14 +18,14 @@
         <div>
             <div class="nodes-eyebrow">
                 <i class="bx bx-bell"></i>
-                Notification routing
+                Envio de alertas
             </div>
-            <h1 class="page-title">Alerting Rules</h1>
-            <p class="page-desc">Route drift and backup failure notifications to the right destination without noisy duplicates.</p>
+            <h1 class="page-title">Regras de alerta</h1>
+            <p class="page-desc">Envie avisos de mudança e de falha para o destino certo, sem repetição.</p>
         </div>
         <a href="/settings/alerts/new" class="btn btn-primary">
             <i class="bx bx-plus"></i>
-            New Rule
+            Nova regra
         </a>
     </div>
 
@@ -34,28 +34,28 @@
             <i class="bx bx-bell"></i>
             <div>
                 <strong>{{ .AlertStats.Total }}</strong>
-                <span>Total rules</span>
+                <span>Total de regras</span>
             </div>
         </div>
         <div class="alerts-metric success">
             <i class="bx bx-check-circle"></i>
             <div>
                 <strong>{{ .AlertStats.Enabled }}</strong>
-                <span>Enabled</span>
+                <span>Ativo</span>
             </div>
         </div>
         <div class="alerts-metric accent">
             <i class="bx bx-globe"></i>
             <div>
                 <strong>{{ .AlertStats.Global }}</strong>
-                <span>Global scope</span>
+                <span>Para todos os nodes</span>
             </div>
         </div>
         <div class="alerts-metric {{ if gt .AlertStats.MissingEvents 0 }}warning{{ end }}">
             <i class="bx bx-error-circle"></i>
             <div>
                 <strong>{{ .AlertStats.MissingEvents }}</strong>
-                <span>Need events</span>
+                <span>Sem eventos</span>
             </div>
         </div>
     </div>
@@ -65,13 +65,13 @@
             <i class="bx bx-search"></i>
             <input type="search"
                    class="form-input"
-                   placeholder="Search by rule, group, provider or event..."
+                   placeholder="Buscar por regra, grupo, serviço ou evento..."
                    x-model.debounce.150ms="query" />
         </div>
-        <div class="alerts-filter-group" role="group" aria-label="Alert rule filter">
-            <button type="button" class="alerts-filter-btn" :class="{ 'active': status === 'all' }" @click="status = 'all'">All</button>
-            <button type="button" class="alerts-filter-btn" :class="{ 'active': status === 'enabled' }" @click="status = 'enabled'">Enabled</button>
-            <button type="button" class="alerts-filter-btn" :class="{ 'active': status === 'disabled' }" @click="status = 'disabled'">Disabled</button>
+        <div class="alerts-filter-group" role="group" aria-label="Filtro de regras">
+            <button type="button" class="alerts-filter-btn" :class="{ 'active': status === 'all' }" @click="status = 'all'">Todas</button>
+            <button type="button" class="alerts-filter-btn" :class="{ 'active': status === 'enabled' }" @click="status = 'enabled'">Ativo</button>
+            <button type="button" class="alerts-filter-btn" :class="{ 'active': status === 'disabled' }" @click="status = 'disabled'">Desativadas</button>
             <button type="button" class="alerts-filter-btn" :class="{ 'active': status === 'webhook' }" @click="status = 'webhook'">Webhook</button>
             <button type="button" class="alerts-filter-btn" :class="{ 'active': status === 'telegram' }" @click="status = 'telegram'">Telegram</button>
         </div>
@@ -97,43 +97,43 @@
                     <div class="alert-title-line">
                         <h3>{{ .Name }}</h3>
                         {{ if .Enabled }}
-                        <span class="badge badge-success"><i class="bx bx-check-circle"></i> Enabled</span>
+                        <span class="badge badge-success"><i class="bx bx-check-circle"></i> Ativo</span>
                         {{ else }}
-                        <span class="badge badge-muted"><i class="bx bx-pause-circle"></i> Disabled</span>
+                        <span class="badge badge-muted"><i class="bx bx-pause-circle"></i> Desativada</span>
                         {{ end }}
                         {{ if and (not .AlertOnDiff) (not .AlertOnFailure) }}
-                        <span class="badge badge-warning"><i class="bx bx-error-circle"></i> No events</span>
+                        <span class="badge badge-warning"><i class="bx bx-error-circle"></i> Sem eventos</span>
                         {{ end }}
                     </div>
                     <div class="alert-meta">
-                        <span><i class="bx bx-target-lock"></i>{{ if or (eq .TargetGroup "*") (eq .TargetGroup "Global") }}All nodes{{ else }}{{ .TargetGroup }}{{ end }}</span>
+                        <span><i class="bx bx-target-lock"></i>{{ if or (eq .TargetGroup "*") (eq .TargetGroup "Global") }}Todos os nodes{{ else }}{{ .TargetGroup }}{{ end }}</span>
                         <span><i class="bx {{ if eq .Provider "telegram" }}bxl-telegram{{ else }}bx-world{{ end }}"></i>{{ if eq .Provider "telegram" }}Telegram{{ else }}Webhook{{ end }}</span>
-                        <span><i class="bx bx-calendar"></i>Created {{ .CreatedAt.Format "Jan 02, 2006" }}</span>
+                        <span><i class="bx bx-calendar"></i>Criado em {{ .CreatedAt.Format "02/01/2006" }}</span>
                     </div>
                 </div>
             </div>
 
             <div class="alert-events">
-                <span>Triggers</span>
+                <span>Eventos</span>
                 <div>
-                    {{ if .AlertOnDiff }}<small><i class="bx bx-git-compare"></i>Drift</small>{{ end }}
-                    {{ if .AlertOnFailure }}<small><i class="bx bx-error"></i>Failure</small>{{ end }}
-                    {{ if and (not .AlertOnDiff) (not .AlertOnFailure) }}<small class="warning"><i class="bx bx-error-circle"></i>Select events</small>{{ end }}
+                    {{ if .AlertOnDiff }}<small><i class="bx bx-git-compare"></i>Mudança</small>{{ end }}
+                    {{ if .AlertOnFailure }}<small><i class="bx bx-error"></i>Falha</small>{{ end }}
+                    {{ if and (not .AlertOnDiff) (not .AlertOnFailure) }}<small class="warning"><i class="bx bx-error-circle"></i>Escolha os eventos</small>{{ end }}
                 </div>
             </div>
 
             <div class="alert-actions">
-                <a href="/settings/alerts/{{ .ID }}/edit" class="action-btn" title="Edit rule" aria-label="Edit rule">
+                <a href="/settings/alerts/{{ .ID }}/edit" class="action-btn" title="Editar regra" aria-label="Editar regra">
                     <i class="bx bx-edit-alt"></i>
                 </a>
                 <button type="button"
                         hx-delete="/settings/alerts/{{ .ID }}"
-                        hx-confirm="Delete this alert rule?"
+                        hx-confirm="Apagar esta regra?"
                         hx-target="closest .alert-card"
                         hx-swap="delete"
                         class="action-btn danger"
-                        title="Delete rule"
-                        aria-label="Delete rule">
+                        title="Apagar regra"
+                        aria-label="Apagar regra">
                     <i class="bx bx-trash"></i>
                 </button>
             </div>
@@ -143,17 +143,17 @@
 
     <div class="alerts-empty" x-show="countVisible() === 0" x-cloak>
         <i class="bx bx-search"></i>
-        <strong>No matching alert rules</strong>
-        <span>Adjust the search or filter to widen the list.</span>
+        <strong>Nenhuma regra encontrada</strong>
+        <span>Mude a busca ou o filtro.</span>
     </div>
     {{ else }}
     <div class="alerts-empty">
         <i class="bx bx-bell-off"></i>
-        <strong>No alert rules yet</strong>
-        <span>Create a rule to notify your team about drift or backup failures.</span>
+        <strong>Nenhuma regra ainda</strong>
+        <span>Crie uma regra para avisar a equipe sobre mudanças e falhas.</span>
         <a href="/settings/alerts/new" class="btn btn-primary">
             <i class="bx bx-plus"></i>
-            Create first rule
+            Criar a primeira regra
         </a>
     </div>
     {{ end }}

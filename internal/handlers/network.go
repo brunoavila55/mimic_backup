@@ -51,7 +51,7 @@ func (h *NetworkHandler) API(c *fiber.Ctx) error {
 func (h *NetworkHandler) Page(c *fiber.Ctx) error {
 	const index = "./frontend/dist/index.html"
 	if _, err := os.Stat(index); err != nil {
-		return c.Status(fiber.StatusServiceUnavailable).SendString("The interface is not built")
+		return c.Status(fiber.StatusServiceUnavailable).SendString("A interface não foi compilada")
 	}
 	c.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 	c.Set(fiber.HeaderCacheControl, "no-cache")

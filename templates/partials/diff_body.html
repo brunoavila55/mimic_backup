@@ -1,7 +1,7 @@
 {{ if .Notice }}<p role="status">{{ .Notice }}</p>{{ end }}
 <!-- Dynamic OOB Updates for Stats -->
-<span id="diff-addition-badge" class="badge badge-success" hx-swap-oob="true" style="padding: 4px 10px; font-size: 11px;">+{{ .Additions }} additions</span>
-<span id="diff-deletion-badge" class="badge badge-danger" hx-swap-oob="true" style="padding: 4px 10px; font-size: 11px;">-{{ .Deletions }} deletions</span>
+<span id="diff-addition-badge" class="badge badge-success" hx-swap-oob="true" style="padding: 4px 10px; font-size: 11px;">+{{ .Additions }} linhas novas</span>
+<span id="diff-deletion-badge" class="badge badge-danger" hx-swap-oob="true" style="padding: 4px 10px; font-size: 11px;">-{{ .Deletions }} linhas removidas</span>
 
 <!-- Split (Side-by-Side) View -->
 <div x-show="viewMode === 'split'" class="diff-table-container">
@@ -28,7 +28,7 @@
             </tr>
             {{ else }}
             <tr>
-                <td colspan="2" class="text-center text-muted" style="padding: 48px 24px;">No changes to display between these versions.</td>
+                <td colspan="2" class="text-center text-muted" style="padding: 48px 24px;">Não há diferença entre estas versões.</td>
             </tr>
             {{ end }}
         </tbody>
@@ -48,7 +48,7 @@
             </tr>
             {{ else }}
             <tr>
-                <td class="text-center text-muted" style="padding: 48px 24px;">No changes to display between these versions.</td>
+                <td class="text-center text-muted" style="padding: 48px 24px;">Não há diferença entre estas versões.</td>
             </tr>
             {{ end }}
         </tbody>

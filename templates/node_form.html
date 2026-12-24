@@ -5,16 +5,16 @@
         frequency: '{{ if .Node.Frequency }}{{ .Node.Frequency }}{{ else }}24{{ end }}',
         backupHour: '{{ if .Node.BackupHour }}{{ .Node.BackupHour }}{{ else }}{{ end }}',
         getPreviewText() {
-            if (this.scheduleType === 'routine') return 'This node follows the selected routine schedule.';
-            if (!this.backupHour) return 'Choose a preferred time to preview the backup schedule.';
+            if (this.scheduleType === 'routine') return 'Este node segue o horário da rotina escolhida.';
+            if (!this.backupHour) return 'Escolha um horário para ver quando o backup vai rodar.';
             let parts = this.backupHour.split(':');
-            if (parts.length < 2) return 'Preferred time of day to start the backup.';
+            if (parts.length < 2) return 'Horário para começar o backup.';
             let hour = parseInt(parts[0]);
             let minute = parts[1];
             let freq = parseInt(this.frequency);
-            if (freq === 24) return 'Runs once a day at ' + this.backupHour + '.';
-            if (freq === 168) return 'Runs once a week at ' + this.backupHour + '.';
-            if (freq === 1) return 'Runs every hour, at :' + minute + ' past the hour.';
+            if (freq === 24) return 'Roda todo dia às ' + this.backupHour + '.';
+            if (freq === 168) return 'Roda toda semana às ' + this.backupHour + '.';
+            if (freq === 1) return 'Roda a cada hora, no minuto ' + minute + '.';
 
             let times = [];
             for (let i = 0; i < 24; i += freq) {
@@ -23,19 +23,19 @@
                 times.push(hStr + ':' + minute);
             }
             times.sort();
-            return 'Runs at: ' + times.join(', ') + '.';
+            return 'Roda às: ' + times.join(', ') + '.';
         }
      }">
     <div class="page-header node-form-header">
         <div class="flex items-center gap-3">
-            <a href="/nodes" class="btn btn-ghost btn-icon" aria-label="Back to nodes"><i class="bx bx-arrow-back"></i></a>
+            <a href="/nodes" class="btn btn-ghost btn-icon" aria-label="Voltar para os nodes"><i class="bx bx-arrow-back"></i></a>
             <div>
                 <div class="nodes-eyebrow">
                     <i class="bx bx-network-chart"></i>
-                    Node setup
+                    Cadastro de node
                 </div>
                 <h1 class="page-title">{{ .Title }}</h1>
-                <p class="page-desc">{{ if .Node.ID }}Update inventory, access and backup behavior for this node.{{ else }}Register a device and define how Mimic should connect and back it up.{{ end }}</p>
+                <p class="page-desc">{{ if .Node.ID }}Atualize os dados, o acesso e o backup deste node.{{ else }}Cadastre um equipamento e diga como o Mimic entra nele e faz o backup.{{ end }}</p>
             </div>
         </div>
     </div>
@@ -49,26 +49,26 @@
 
     <form action="{{ if .Node.ID }}/nodes/save/{{ .Node.ID }}{{ else }}/nodes/save{{ end }}" method="POST" class="node-form-shell">
         <aside class="node-form-rail">
-            <div class="node-form-rail-title">Configuration flow</div>
+            <div class="node-form-rail-title">Etapas</div>
             <div class="node-form-step">
                 <span>1</span>
                 <div>
-                    <strong>Identity</strong>
-                    <small>Name, vendor and grouping.</small>
+                    <strong>Identificação</strong>
+                    <small>Nome, marca e grupo.</small>
                 </div>
             </div>
             <div class="node-form-step">
                 <span>2</span>
                 <div>
-                    <strong>Access</strong>
-                    <small>Address, SSH and credentials.</small>
+                    <strong>Acesso</strong>
+                    <small>Endereço, SSH e credenciais.</small>
                 </div>
             </div>
             <div class="node-form-step">
                 <span>3</span>
                 <div>
                     <strong>Backups</strong>
-                    <small>Routine, frequency and enabled state.</small>
+                    <small>Rotina, frequência e se está ativo.</small>
                 </div>
             </div>
         </aside>
@@ -79,19 +79,19 @@
                     <div class="node-card-title">
                         <i class="bx bx-info-circle"></i>
                         <div>
-                            <strong>General information</strong>
-                            <span>How this device appears across inventory and reports.</span>
+                            <strong>Dados gerais</strong>
+                            <span>Como este equipamento aparece nas listas.</span>
                         </div>
                     </div>
                 </div>
                 <div class="card-body">
                     <div class="node-form-grid">
                         <div class="form-group">
-                            <label class="form-label">Name</label>
+                            <label class="form-label">Nome</label>
                             <input type="text" name="name" class="form-input" value="{{ .Node.Name }}" placeholder="Switch-Core-01" required />
                         </div>
                         <div class="form-group">
-                            <label class="form-label">Vendor</label>
+                            <label class="form-label">Marca</label>
                             <select name="vendor" class="form-input">
                                 <option value="cisco" {{ if eq .Node.Vendor "cisco" }}selected{{ end }}>Cisco</option>
                                 <option value="mikrotik" {{ if eq .Node.Vendor "mikrotik" }}selected{{ end }}>MikroTik</option>
@@ -103,19 +103,19 @@
 
                     <div class="node-form-grid">
                         <div class="form-group">
-                            <label class="form-label">Group</label>
-                            <input type="text" name="group" list="group-list" class="form-input" value="{{ .Node.Group }}" placeholder="Core Network" autocomplete="off" maxlength="60" pattern="[A-Za-z0-9 _.-]+" title="Use letters, numbers, spaces, dot, dash or underscore." />
+                            <label class="form-label">Grupo</label>
+                            <input type="text" name="group" list="group-list" class="form-input" value="{{ .Node.Group }}" placeholder="Core Network" autocomplete="off" maxlength="60" pattern="[A-Za-z0-9 _.-]+" title="Use letras, números, espaço, ponto, hífen ou sublinhado." />
                             <datalist id="group-list">
                                 {{ range .Groups }}
                                 <option value="{{ . }}"></option>
                                 {{ end }}
                             </datalist>
-                            <div class="form-hint">Group names are standardized automatically, for example: core network becomes Core Network.</div>
+                            <div class="form-hint">O nome do grupo é padronizado sozinho. Ex.: core network vira Core Network.</div>
                         </div>
                         <div class="form-group">
-                            <label class="form-label">Tags</label>
-                            <input type="text" name="tags" class="form-input" value="{{ .Node.Tags }}" placeholder="datacenter, edge, critical" maxlength="120" pattern="[A-Za-z0-9,;| _.-]+" title="Separate tags with comma, semicolon or pipe." />
-                            <div class="form-hint">Tags are saved in lowercase and deduplicated.</div>
+                            <label class="form-label">Etiquetas</label>
+                            <input type="text" name="tags" class="form-input" value="{{ .Node.Tags }}" placeholder="datacenter, borda, critico" maxlength="120" pattern="[A-Za-z0-9,;| _.-]+" title="Separe as etiquetas com vírgula, ponto e vírgula ou barra vertical." />
+                            <div class="form-hint">As etiquetas são salvas em minúsculas e sem repetição.</div>
                         </div>
                     </div>
                 </div>
@@ -126,41 +126,41 @@
                     <div class="node-card-title">
                         <i class="bx bx-plug"></i>
                         <div>
-                            <strong>Connection and authentication</strong>
-                            <span>Where Mimic connects and which access method it should use.</span>
+                            <strong>Conexão e acesso</strong>
+                            <span>Onde o Mimic conecta e com qual acesso.</span>
                         </div>
                     </div>
                 </div>
                 <div class="card-body">
                     <div class="node-form-grid">
                         <div class="form-group">
-                            <label class="form-label">IP Address or Hostname</label>
+                            <label class="form-label">IP ou hostname</label>
                             <input type="text" name="ip" class="form-input font-mono" value="{{ .Node.IP }}" placeholder="192.168.1.1" required />
                         </div>
                         <div class="form-group">
-                            <label class="form-label">SSH Port</label>
+                            <label class="form-label">Porta SSH</label>
                             <input type="number" name="port" min="1" max="65535" class="form-input" value="{{ if .Node.Port }}{{ .Node.Port }}{{ else }}22{{ end }}" />
                         </div>
                     </div>
 
                     {{ if .Agents }}
                     <div class="form-group">
-                        <label class="form-label">Access Agent</label>
+                        <label class="form-label">Agente de acesso</label>
                         <select name="access_agent_id" class="form-input">
-                            <option value="">Run from this Mimic server</option>
+                            <option value="">Direto deste servidor</option>
                             {{ range .Agents }}
                             <option value="{{ .ID }}" {{ if $.Node.AccessAgentID }}{{ if eq .ID (deref $.Node.AccessAgentID) }}selected{{ end }}{{ end }}>{{ .Name }} ({{ .Username }})</option>
                             {{ end }}
                         </select>
-                        <div class="form-hint">Use an agent only when this device is reachable through another execution point.</div>
+                        <div class="form-hint">Use um agente só se o equipamento for alcançado por outro ponto da rede.</div>
                     </div>
                     {{ end }}
 
                     {{ if .Credentials }}
                     <div class="form-group">
-                        <label class="form-label">SSH Credential</label>
+                        <label class="form-label">Credencial SSH</label>
                         <select name="credential_id" class="form-input" x-model="credentialId">
-                            <option value="">Manual username and password for this node</option>
+                            <option value="">Usuário e senha só deste node</option>
                             {{ range .Credentials }}
                             <option value="{{ .ID }}" {{ if $.Node.CredentialID }}{{ if eq .ID (deref $.Node.CredentialID) }}selected{{ end }}{{ end }}>{{ .Name }} ({{ .Username }})</option>
                             {{ end }}
@@ -171,19 +171,19 @@
                     <div x-show="!credentialId" x-transition>
                         <div class="node-form-grid">
                             <div class="form-group">
-                                <label class="form-label">SSH Username</label>
+                                <label class="form-label">Usuário SSH</label>
                                 <input type="text" name="username" class="form-input" value="{{ .Node.Username }}" placeholder="admin" autocomplete="username" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label">SSH Password</label>
-                                <input type="password" name="password" class="form-input" placeholder="{{ if .Node.ID }}Leave blank to keep current{{ else }}Access password{{ end }}" autocomplete="current-password" />
+                                <label class="form-label">Senha SSH</label>
+                                <input type="password" name="password" class="form-input" placeholder="{{ if .Node.ID }}Deixe vazio para manter o atual{{ else }}Senha de acesso{{ end }}" autocomplete="current-password" />
                             </div>
                         </div>
                     </div>
 
                     <div x-show="credentialId" x-cloak class="node-auth-note">
                         <i class="bx bx-check-shield"></i>
-                        <span>This node will authenticate using the selected secure credential.</span>
+                        <span>Este node vai entrar com a credencial escolhida.</span>
                     </div>
                 </div>
             </section>
@@ -193,28 +193,28 @@
                     <div class="node-card-title">
                         <i class="bx bx-time-five"></i>
                         <div>
-                            <strong>Backup settings</strong>
-                            <span>Choose whether this node follows its own schedule or a shared routine.</span>
+                            <strong>Backup</strong>
+                            <span>Escolha se este node tem horário próprio ou segue uma rotina.</span>
                         </div>
                     </div>
                 </div>
                 <div class="card-body">
                     <div class="node-form-grid">
                         <div class="form-group">
-                            <label class="form-label">Schedule Type</label>
+                            <label class="form-label">Tipo de agendamento</label>
                             <select name="schedule_type" class="form-input" x-model="scheduleType">
                                 <option value="individual" {{ if eq .Node.ScheduleType "individual" }}selected{{ end }}>Individual</option>
-                                <option value="routine" {{ if eq .Node.ScheduleType "routine" }}selected{{ end }}>Routine</option>
+                                <option value="routine" {{ if eq .Node.ScheduleType "routine" }}selected{{ end }}>Rotina</option>
                             </select>
                         </div>
                         <div class="form-group" x-show="scheduleType === 'individual'">
-                            <label class="form-label">Frequency</label>
+                            <label class="form-label">Frequência</label>
                             <select name="frequency" class="form-input" x-model="frequency">
-                                <option value="1" {{ if eq .Node.Frequency "1" }}selected{{ end }}>Hourly</option>
-                                <option value="6" {{ if eq .Node.Frequency "6" }}selected{{ end }}>Every 6 hours</option>
-                                <option value="12" {{ if eq .Node.Frequency "12" }}selected{{ end }}>Every 12 hours</option>
-                                <option value="24" {{ if eq .Node.Frequency "24" }}selected{{ end }}>Daily</option>
-                                <option value="168" {{ if eq .Node.Frequency "168" }}selected{{ end }}>Weekly</option>
+                                <option value="1" {{ if eq .Node.Frequency "1" }}selected{{ end }}>A cada hora</option>
+                                <option value="6" {{ if eq .Node.Frequency "6" }}selected{{ end }}>A cada 6 horas</option>
+                                <option value="12" {{ if eq .Node.Frequency "12" }}selected{{ end }}>A cada 12 horas</option>
+                                <option value="24" {{ if eq .Node.Frequency "24" }}selected{{ end }}>Todo dia</option>
+                                <option value="168" {{ if eq .Node.Frequency "168" }}selected{{ end }}>Toda semana</option>
                             </select>
                         </div>
                     </div>
@@ -222,7 +222,7 @@
                     <div x-show="scheduleType === 'individual'" x-transition>
                         <div class="node-form-grid">
                             <div class="form-group">
-                                <label class="form-label">Preferred Backup Time</label>
+                                <label class="form-label">Horário do backup</label>
                                 <input type="time" name="backup_hour" class="form-input" x-model="backupHour" value="{{ .Node.BackupHour }}" />
                                 <div class="node-schedule-preview">
                                     <i class="bx bx-calendar-check"></i>
@@ -230,16 +230,16 @@
                                 </div>
                             </div>
                             <div class="form-group" x-show="frequency === '168'">
-                                <label class="form-label">Day of the Week</label>
+                                <label class="form-label">Dia da semana</label>
                                 <select name="backup_day" class="form-input">
-                                    <option value="">Any day</option>
-                                    <option value="0" {{ if eq .Node.BackupDay "0" }}selected{{ end }}>Monday</option>
-                                    <option value="1" {{ if eq .Node.BackupDay "1" }}selected{{ end }}>Tuesday</option>
-                                    <option value="2" {{ if eq .Node.BackupDay "2" }}selected{{ end }}>Wednesday</option>
-                                    <option value="3" {{ if eq .Node.BackupDay "3" }}selected{{ end }}>Thursday</option>
-                                    <option value="4" {{ if eq .Node.BackupDay "4" }}selected{{ end }}>Friday</option>
-                                    <option value="5" {{ if eq .Node.BackupDay "5" }}selected{{ end }}>Saturday</option>
-                                    <option value="6" {{ if eq .Node.BackupDay "6" }}selected{{ end }}>Sunday</option>
+                                    <option value="">Qualquer dia</option>
+                                    <option value="0" {{ if eq .Node.BackupDay "0" }}selected{{ end }}>Segunda-feira</option>
+                                    <option value="1" {{ if eq .Node.BackupDay "1" }}selected{{ end }}>Terça-feira</option>
+                                    <option value="2" {{ if eq .Node.BackupDay "2" }}selected{{ end }}>Quarta-feira</option>
+                                    <option value="3" {{ if eq .Node.BackupDay "3" }}selected{{ end }}>Quinta-feira</option>
+                                    <option value="4" {{ if eq .Node.BackupDay "4" }}selected{{ end }}>Sexta-feira</option>
+                                    <option value="5" {{ if eq .Node.BackupDay "5" }}selected{{ end }}>Sábado</option>
+                                    <option value="6" {{ if eq .Node.BackupDay "6" }}selected{{ end }}>Domingo</option>
                                 </select>
                             </div>
                         </div>
@@ -248,9 +248,9 @@
                     <div x-show="scheduleType === 'routine'" x-transition>
                         {{ if .Routines }}
                         <div class="form-group">
-                            <label class="form-label">Backup Routine</label>
+                            <label class="form-label">Rotina de backup</label>
                             <select name="routine_id" class="form-input">
-                                <option value="">Select a routine</option>
+                                <option value="">Escolha uma rotina</option>
                                 {{ range .Routines }}
                                 <option value="{{ .ID }}" {{ if $.Node.RoutineID }}{{ if eq .ID (deref $.Node.RoutineID) }}selected{{ end }}{{ end }}>{{ .Name }}</option>
                                 {{ end }}
@@ -259,7 +259,7 @@
                         {{ else }}
                         <div class="node-empty-option">
                             <i class="bx bx-info-circle"></i>
-                            No routines available yet. Use an individual schedule for now.
+                            Ainda não há rotinas. Use o agendamento individual por enquanto.
                         </div>
                         {{ end }}
                     </div>
@@ -267,18 +267,18 @@
                     <label class="node-toggle-card">
                         <input type="checkbox" name="enabled" {{ if or (not .Node.ID) .Node.Enabled }}checked{{ end }} />
                         <span>
-                            <strong>Node enabled for automatic backup</strong>
-                            <small>Disable this only when the device should stay in inventory without scheduled backups.</small>
+                            <strong>Backup automático ativo</strong>
+                            <small>Desative só se o equipamento deve ficar na lista sem backup agendado.</small>
                         </span>
                     </label>
                 </div>
             </section>
 
             <div class="node-form-actions">
-                <a href="/nodes" class="btn btn-secondary">Cancel</a>
+                <a href="/nodes" class="btn btn-secondary">Cancelar</a>
                 <button type="submit" class="btn btn-primary">
                     <i class="bx bx-save"></i>
-                    Save Node
+                    Salvar node
                 </button>
             </div>
         </div>

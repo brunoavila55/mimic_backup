@@ -1,29 +1,29 @@
 <div class="page-enter">
     <div class="page-header">
         <div>
-            <h1 class="page-title">Settings</h1>
-            <p class="page-desc">Manage users, credentials, routines and system integrations.</p>
+            <h1 class="page-title">Configurações</h1>
+            <p class="page-desc">Usuários, credenciais, rotinas e integrações.</p>
         </div>
     </div>
 
     <div class="settings-layout">
-        <nav class="settings-nav" aria-label="Settings sections">
+        <nav class="settings-nav" aria-label="Seções das configurações">
             {{ if .CanManageOperations }}
-            <div class="settings-nav-section">Operations</div>
-            <a href="/settings/credentials" hx-get="/settings/credentials" hx-target="#settings-content" hx-push-url="true" class="settings-tab {{ if eq .ActiveTab "credentials" }}active{{ end }}">Credentials</a>
-            <a href="/settings/routines" hx-get="/settings/routines" hx-target="#settings-content" hx-push-url="true" class="settings-tab {{ if eq .ActiveTab "routines" }}active{{ end }}">Routines</a>
+            <div class="settings-nav-section">Operação</div>
+            <a href="/settings/credentials" hx-get="/settings/credentials" hx-target="#settings-content" hx-push-url="true" class="settings-tab {{ if eq .ActiveTab "credentials" }}active{{ end }}">Credenciais</a>
+            <a href="/settings/routines" hx-get="/settings/routines" hx-target="#settings-content" hx-push-url="true" class="settings-tab {{ if eq .ActiveTab "routines" }}active{{ end }}">Rotinas</a>
             {{ end }}
             {{ if .CanManageUsers }}
-            <div class="settings-nav-section">Management</div>
+            <div class="settings-nav-section">Gerência</div>
             <a href="/settings/users"
                hx-get="/settings/users" hx-target="#settings-content" hx-push-url="true"
                class="settings-tab {{ if eq .ActiveTab "users" }}active{{ end }}">
-                <i class="bx bx-group"></i> Users
+                <i class="bx bx-group"></i> Usuários
             </a>
             {{ end }}
 
             {{ if or .CanManageSystem .CanExportBackups .CanViewAudit }}
-            <div class="settings-nav-section">System</div>
+            <div class="settings-nav-section">Sistema</div>
             {{ end }}
             {{ if .CanManageSystem }}
             <a href="/settings/sftp"
@@ -32,29 +32,29 @@
                 <i class="bx bx-cloud-upload"></i> SFTP
             </a>
             <a href="/settings/alerts" class="settings-tab {{ if eq .ActiveTab "alerts" }}active{{ end }}" hx-get="/settings/alerts" hx-target="#settings-content" hx-push-url="true" hx-swap="innerHTML">
-                <i class='bx bx-bell'></i> Alerting Rules
+                <i class='bx bx-bell'></i> Regras de alerta
             </a>
             {{ end }}
             {{ if .CanExportBackups }}
             <a href="/settings/export"
                hx-get="/settings/export" hx-target="#settings-content" hx-push-url="true"
                class="settings-tab {{ if eq .ActiveTab "export" }}active{{ end }}">
-                <i class="bx bx-export"></i> Export
+                <i class="bx bx-export"></i> Envio
             </a>
             {{ end }}
             {{ if .CanViewAudit }}
             <a href="/settings/logs"
                hx-get="/settings/logs" hx-target="#settings-content" hx-push-url="true"
                class="settings-tab {{ if eq .ActiveTab "logs" }}active{{ end }}">
-                <i class="bx bx-list-ul"></i> Logs
+                <i class="bx bx-list-ul"></i> Registros
             </a>
             {{ end }}
 
-            <div class="settings-nav-section">Account</div>
+            <div class="settings-nav-section">Conta</div>
             <a href="/settings/profile"
                hx-get="/settings/profile" hx-target="#settings-content" hx-push-url="true"
                class="settings-tab {{ if eq .ActiveTab "profile" }}active{{ end }}">
-                <i class="bx bx-user"></i> My Profile
+                <i class="bx bx-user"></i> Meu perfil
             </a>
         </nav>
 

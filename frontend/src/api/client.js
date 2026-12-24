@@ -24,14 +24,14 @@ export async function apiFetch(path, options = {}) {
       credentials: 'include',
     })
   } catch {
-    throw new ApiError('The server could not be reached. Check your connection.')
+    throw new ApiError('Sem resposta do servidor. Confira a sua conexão.')
   }
 
   const contentType = response.headers.get('content-type') || ''
   const payload = contentType.includes('application/json') ? await response.json() : null
   if (!response.ok) {
     const detail = payload?.error
-    throw new ApiError(detail?.message || `Request failed (${response.status}).`, {
+    throw new ApiError(detail?.message || `O pedido falhou (${response.status}).`, {
       status: response.status,
       code: detail?.code,
       fields: detail?.fields,

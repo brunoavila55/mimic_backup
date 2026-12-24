@@ -31,13 +31,13 @@ func (s *SftpService) ListDir(settings *models.SftpSettings, remotePath string) 
 	addr := net.JoinHostPort(settings.Host, strconv.Itoa(settings.Port))
 	conn, err := sshclient.Dial(addr, config, time.Minute)
 	if err != nil {
-		return nil, fmt.Errorf("failed to dial: %v", err)
+		return nil, fmt.Errorf("não conectou: %v", err)
 	}
 	defer conn.Close()
 
 	client, err := sftp.NewClient(conn)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create sftp client: %v", err)
+		return nil, fmt.Errorf("erro ao abrir o SFTP: %v", err)
 	}
 	defer client.Close()
 
@@ -54,7 +54,7 @@ func (s *SftpService) ListDir(settings *models.SftpSettings, remotePath string) 
 func (s *SftpService) getClientConfig(settings *models.SftpSettings) (*ssh.ClientConfig, error) {
 	password, err := crypto.Decrypt(settings.Password)
 	if err != nil {
-		return nil, fmt.Errorf("failed to decrypt SFTP password: %w", err)
+		return nil, fmt.Errorf("erro ao abrir a senha do SFTP: %w", err)
 	}
 
 	config := &ssh.ClientConfig{
@@ -73,7 +73,7 @@ func (s *SftpService) verifyHostKey(settings *models.SftpSettings) ssh.HostKeyCa
 		fingerprint := ssh.FingerprintSHA256(key)
 		if settings.HostFingerprint != "" {
 			if settings.HostFingerprint != fingerprint {
-				return fmt.Errorf("SFTP host key mismatch: expected %s, got %s", settings.HostFingerprint, fingerprint)
+				return fmt.Errorf("a chave do servidor SFTP mudou: esperada %s, recebida %s", settings.HostFingerprint, fingerprint)
 			}
 			return nil
 		}
@@ -98,7 +98,7 @@ func (s *SftpService) verifyHostKey(settings *models.SftpSettings) ssh.HostKeyCa
 			return fmt.Errorf("failed to verify persisted SFTP host fingerprint: %w", err)
 		}
 		if current.HostFingerprint != fingerprint {
-			return fmt.Errorf("SFTP host key mismatch: expected %s, got %s", current.HostFingerprint, fingerprint)
+			return fmt.Errorf("a chave do servidor SFTP mudou: esperada %s, recebida %s", current.HostFingerprint, fingerprint)
 		}
 		settings.HostFingerprint = current.HostFingerprint
 		return nil
@@ -114,20 +114,20 @@ func (s *SftpService) TestConnection(settings *models.SftpSettings) error {
 	addr := net.JoinHostPort(settings.Host, strconv.Itoa(settings.Port))
 	conn, err := sshclient.Dial(addr, config, time.Minute)
 	if err != nil {
-		return fmt.Errorf("failed to connect to SFTP server: %v", err)
+		return fmt.Errorf("não conectou no servidor SFTP: %v", err)
 	}
 	defer conn.Close()
 
 	client, err := sftp.NewClient(conn)
 	if err != nil {
-		return fmt.Errorf("failed to create SFTP session: %v", err)
+		return fmt.Errorf("erro ao abrir a sessão SFTP: %v", err)
 	}
 	defer client.Close()
 
 	if settings.Path != "" {
 		err = client.MkdirAll(settings.Path)
 		if err != nil {
-			return fmt.Errorf("failed to verify or create remote directory '%s': %v", settings.Path, err)
+			return fmt.Errorf("erro ao conferir ou criar a pasta '%s': %v", settings.Path, err)
 		}
 	}
 
@@ -143,13 +143,13 @@ func (s *SftpService) Export(backup *models.NodeBackup, settings *models.SftpSet
 	addr := net.JoinHostPort(settings.Host, strconv.Itoa(settings.Port))
 	conn, err := sshclient.Dial(addr, config, time.Minute)
 	if err != nil {
-		return fmt.Errorf("failed to dial: %v", err)
+		return fmt.Errorf("não conectou: %v", err)
 	}
 	defer conn.Close()
 
 	client, err := sftp.NewClient(conn)
 	if err != nil {
-		return fmt.Errorf("failed to create sftp client: %v", err)
+		return fmt.Errorf("erro ao abrir o SFTP: %v", err)
 	}
 	defer client.Close()
 
@@ -157,7 +157,7 @@ func (s *SftpService) Export(backup *models.NodeBackup, settings *models.SftpSet
 	if settings.Path != "" {
 		err = client.MkdirAll(settings.Path)
 		if err != nil {
-			return fmt.Errorf("failed to create remote directory: %v", err)
+			return fmt.Errorf("erro ao criar a pasta: %v", err)
 		}
 	}
 
@@ -169,12 +169,12 @@ func (s *SftpService) Export(backup *models.NodeBackup, settings *models.SftpSet
 
 	f, err := client.Create(remotePath)
 	if err != nil {
-		return fmt.Errorf("failed to create remote file: %v", err)
+		return fmt.Errorf("erro ao criar o arquivo: %v", err)
 	}
 	defer f.Close()
 
 	if _, err := f.Write([]byte(backup.Config)); err != nil {
-		return fmt.Errorf("failed to write to remote file: %v", err)
+		return fmt.Errorf("erro ao gravar o arquivo: %v", err)
 	}
 
 	return nil

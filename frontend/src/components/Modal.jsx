@@ -28,7 +28,7 @@ export function Modal({ open, onClose, title, children, wide = false }) {
   if (!open) return null
   return createPortal(<div className="modal-overlay react-modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section ref={panelRef} className={`modal-box react-modal ${wide ? 'is-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
-      <header className="react-modal-header"><div><span className="dashboard-eyebrow">Configuration archive</span><h2>{title}</h2></div><button type="button" className="react-icon-button" onClick={onClose} aria-label="Close"><Icon name="close"/></button></header>
+      <header className="react-modal-header"><div><span className="dashboard-eyebrow">Configurações guardadas</span><h2>{title}</h2></div><button type="button" className="react-icon-button" onClick={onClose} aria-label="Fechar"><Icon name="close"/></button></header>
       <div className="react-modal-content">{children}</div>
     </section>
   </div>, document.body)

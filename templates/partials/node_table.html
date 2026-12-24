@@ -2,10 +2,10 @@
     <div class="nodes-table-meta">
         <div>
             <strong>{{ len .Nodes }}</strong>
-            <span>node(s) shown</span>
+            <span>node(s) na lista</span>
         </div>
         {{ if or .Search .FilterStatus .FilterVendor .FilterGroup }}
-        <a href="/nodes" class="btn btn-ghost btn-sm">Clear filters</a>
+        <a href="/nodes" class="btn btn-ghost btn-sm">Limpar filtros</a>
         {{ end }}
     </div>
 
@@ -14,13 +14,13 @@
             <thead>
                 <tr>
                     <th>Node</th>
-                    <th>Connection</th>
-                    <th>Schedule</th>
-                    <th>Health</th>
+                    <th>Conexão</th>
+                    <th>Agenda</th>
+                    <th>Situação</th>
                     <th>Backups</th>
-                    <th>Active</th>
+                    <th>Ativo</th>
                     {{ if or (eq .Role "Administrator") (eq .Role "Operator") }}
-                    <th class="nodes-actions-col">Actions</th>
+                    <th class="nodes-actions-col">Ações</th>
                     {{ end }}
                 </tr>
             </thead>

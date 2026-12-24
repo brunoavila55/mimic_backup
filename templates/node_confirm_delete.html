@@ -4,15 +4,15 @@
             <div class="confirm-icon">
                 <i class="bx bx-trash"></i>
             </div>
-            <h2 class="page-title" style="margin-bottom: 8px;">Delete {{ .Node.Name }}?</h2>
+            <h2 class="page-title" style="margin-bottom: 8px;">Apagar {{ .Node.Name }}?</h2>
             <p class="confirm-text">
-                This action is irreversible. All backups associated with this node will be permanently removed.
+                Isto não tem volta. Todos os backups deste node serão apagados.
             </p>
             <div class="flex gap-3" style="justify-content: center;">
-                <a href="/nodes" class="btn btn-secondary">Cancel</a>
+                <a href="/nodes" class="btn btn-secondary">Cancelar</a>
                 <form action="/nodes/{{ .Node.ID }}/delete" method="POST" style="display: inline;">
                     <button type="submit" class="btn btn-danger">
-                        <i class="bx bx-trash"></i> Delete
+                        <i class="bx bx-trash"></i> Apagar
                     </button>
                 </form>
             </div>

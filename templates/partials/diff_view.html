@@ -5,11 +5,11 @@
         <div>
             <h3 style="font-size: 14px; font-weight: 600; color: var(--text);">
                 <i class="bx bx-git-compare" style="color: var(--accent); vertical-align: middle; margin-right: 4px;"></i> 
-                Config Diff: {{ .Node.Name }}
+                Comparação: {{ .Node.Name }}
             </h3>
             <p class="text-secondary" style="font-size: 11px; margin-top: 2px;">{{ .Node.Vendor }} &mdash; <span class="font-mono">{{ .Node.IP }}</span></p>
         </div>
-        <button @click="modalOpen = false" class="modal-close" aria-label="Close"></button>
+        <button @click="modalOpen = false" class="modal-close" aria-label="Fechar"></button>
     </div>
 
     <!-- Comparison Selector & Stats Bar -->
@@ -22,14 +22,14 @@
                         hx-include="#diff-selector-form select"
                         hx-target="#diff-body-area"
                         hx-indicator="#global-loader">
-                    <option value="0">None (Empty)</option>
+                    <option value="0">Nenhuma (vazio)</option>
                     {{ range .Backups }}
                     <option value="{{ .ID }}" {{ if eq .ID $.LeftID }}selected{{ end }}>v{{ .Version }} ({{ .CreatedAt.Format "02/01 15:04" }})</option>
                     {{ end }}
                 </select>
             </div>
             <div class="diff-selector-group">
-                <span class="text-muted" style="font-size: 11px; font-weight: 600; text-transform: uppercase;">Target:</span>
+                <span class="text-muted" style="font-size: 11px; font-weight: 600; text-transform: uppercase;">Comparar com:</span>
                 <select class="form-input" style="padding: 4px 8px; font-size: 12px; height: auto; min-width: 150px;" name="right_id"
                         hx-get="/backups/diff/compare"
                         hx-include="#diff-selector-form select"
@@ -43,28 +43,28 @@
         </div>
 
         <div class="diff-stats">
-            <span id="diff-addition-badge" class="badge badge-success" style="padding: 4px 10px; font-size: 11px;">+{{ .Additions }} additions</span>
-            <span id="diff-deletion-badge" class="badge badge-danger" style="padding: 4px 10px; font-size: 11px;">-{{ .Deletions }} deletions</span>
+            <span id="diff-addition-badge" class="badge badge-success" style="padding: 4px 10px; font-size: 11px;">+{{ .Additions }} linhas novas</span>
+            <span id="diff-deletion-badge" class="badge badge-danger" style="padding: 4px 10px; font-size: 11px;">-{{ .Deletions }} linhas removidas</span>
         </div>
     </div>
 
     <!-- Layout Toggle Bar -->
     <div class="diff-tab-container rounded mb-3 flex items-center justify-between" style="border: 1px solid var(--border); padding-right: 12px;">
         <div class="flex items-center gap-3">
-            <span class="text-secondary" style="font-weight: 500;">View Mode</span>
+            <span class="text-secondary" style="font-weight: 500;">Exibição</span>
             <div class="diff-btn-group">
                 <button class="diff-tab-btn" :class="viewMode === 'split' ? 'active' : ''" @click="viewMode = 'split'">
-                    <i class="bx bx-columns"></i> Side-by-Side
+                    <i class="bx bx-columns"></i> Lado a lado
                 </button>
                 <button class="diff-tab-btn" :class="viewMode === 'unified' ? 'active' : ''" @click="viewMode = 'unified'">
-                    <i class="bx bx-menu"></i> Unified (Inline)
+                    <i class="bx bx-menu"></i> Em linha
                 </button>
             </div>
         </div>
         <div class="flex items-center gap-2">
             <label style="font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; color: var(--text-muted);">
                 <input type="checkbox" x-model="hideEqual" style="accent-color: var(--accent);">
-                Hide Unchanged Lines
+                Ocultar linhas iguais
             </label>
         </div>
     </div>

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mimic | Initial setup</title>
+    <title>Mimic | Configuração inicial</title>
     <link rel="icon" type="image/x-icon" href="/static/img/favicon.ico" />
     <link rel="stylesheet" href="/static/css/style.css?v={{ AssetVersion "/static/css/style.css" }}" />
     <link rel="stylesheet" href="/static/css/login.css?v={{ AssetVersion "/static/css/login.css" }}" />
@@ -14,27 +14,27 @@
         <aside class="setup-aside">
             <div class="setup-aside-top">
                 <img src="/static/img/logo_texto.svg" alt="Mimic Backup Systems" class="setup-logo" />
-                <span class="setup-edition">Backup infrastructure</span>
+                <span class="setup-edition">Backup de rede</span>
             </div>
 
             <div class="setup-aside-copy">
-                <span class="setup-eyebrow">Welcome to Mimic</span>
-                <h1>Build your backup operation on a verified foundation.</h1>
-                <p>This short setup validates the services that protect your configurations, then creates the first administrative account.</p>
+                <span class="setup-eyebrow">Boas-vindas ao Mimic</span>
+                <h1>Comece com tudo conferido.</h1>
+                <p>Esta etapa rápida confere os serviços e depois cria o primeiro administrador.</p>
             </div>
 
-            <div class="setup-benefits" aria-label="Setup benefits">
+            <div class="setup-benefits" aria-label="O que o Mimic oferece">
                 <div class="setup-benefit">
                     <span class="setup-benefit-index">01</span>
-                    <div><strong>Verified storage</strong><small>PostgreSQL connectivity and core tables</small></div>
+                    <div><strong>Banco de dados</strong><small>Conexão com o PostgreSQL e tabelas</small></div>
                 </div>
                 <div class="setup-benefit">
                     <span class="setup-benefit-index">02</span>
-                    <div><strong>Protected credentials</strong><small>Encryption key checked before first use</small></div>
+                    <div><strong>Credenciais protegidas</strong><small>Chave de criptografia conferida</small></div>
                 </div>
                 <div class="setup-benefit">
                     <span class="setup-benefit-index">03</span>
-                    <div><strong>Controlled access</strong><small>A dedicated initial Administrator account</small></div>
+                    <div><strong>Acesso controlado</strong><small>Uma conta de administrador para começar</small></div>
                 </div>
             </div>
 
@@ -44,67 +44,67 @@
         <section class="setup-main">
             <div class="setup-card setup-card-readiness">
                 <header class="setup-card-header">
-                    <div class="setup-progress" aria-label="Setup progress">
-                        <div class="setup-progress-step active"><span>1</span><strong>System check</strong></div>
+                    <div class="setup-progress" aria-label="Andamento">
+                        <div class="setup-progress-step active"><span>1</span><strong>Verificação</strong></div>
                         <div class="setup-progress-line"></div>
-                        <div class="setup-progress-step"><span>2</span><strong>Administrator</strong></div>
+                        <div class="setup-progress-step"><span>2</span><strong>Administrador</strong></div>
                     </div>
-                    <span class="setup-progress-label">Step 1 of 2</span>
+                    <span class="setup-progress-label">Etapa 1 de 2</span>
                 </header>
 
                 <div class="setup-heading">
-                    <span class="setup-kicker">Installation readiness</span>
-                    <h2>Confirm the environment</h2>
-                    <p>Mimic checks the required services before allowing the first account to be created.</p>
+                    <span class="setup-kicker">Instalação</span>
+                    <h2>Confira o ambiente</h2>
+                    <p>O Mimic confere os serviços antes de criar a primeira conta.</p>
                 </div>
 
                 <div class="setup-check-list">
                     <article class="setup-check {{ if .Status.DatabaseOK }}is-ready{{ else }}has-error{{ end }}">
                         <span class="setup-check-mark">{{ if .Status.DatabaseOK }}✓{{ else }}!{{ end }}</span>
                         <div class="setup-check-copy">
-                            <strong>Database connection</strong>
-                            <small>{{ if .Status.DatabaseOK }}Connected to {{ if .Status.DatabaseName }}{{ .Status.DatabaseName }}{{ else }}PostgreSQL{{ end }}{{ else }}PostgreSQL is not reachable{{ end }}</small>
+                            <strong>Banco de dados</strong>
+                            <small>{{ if .Status.DatabaseOK }}Conectado a {{ if .Status.DatabaseName }}{{ .Status.DatabaseName }}{{ else }}PostgreSQL{{ end }}{{ else }}Sem conexão com o PostgreSQL{{ end }}</small>
                         </div>
-                        <span class="setup-check-state">{{ if .Status.DatabaseOK }}Ready{{ else }}Action needed{{ end }}</span>
+                        <span class="setup-check-state">{{ if .Status.DatabaseOK }}Pronto{{ else }}Precisa de ação{{ end }}</span>
                     </article>
 
                     <article class="setup-check {{ if .Status.SchemaOK }}is-ready{{ else }}{{ if .Status.DatabaseOK }}has-error{{ else }}is-waiting{{ end }}{{ end }}">
                         <span class="setup-check-mark">{{ if .Status.SchemaOK }}✓{{ else }}{{ if .Status.DatabaseOK }}!{{ else }}–{{ end }}{{ end }}</span>
                         <div class="setup-check-copy">
-                            <strong>Application schema</strong>
-                            <small>{{ if .Status.SchemaOK }}Core tables and migrations are available{{ else }}Waiting for a valid database structure{{ end }}</small>
+                            <strong>Tabelas do Mimic</strong>
+                            <small>{{ if .Status.SchemaOK }}As tabelas estão prontas{{ else }}Esperando as tabelas do banco{{ end }}</small>
                         </div>
-                        <span class="setup-check-state">{{ if .Status.SchemaOK }}Ready{{ else }}{{ if .Status.DatabaseOK }}Action needed{{ else }}Waiting{{ end }}{{ end }}</span>
+                        <span class="setup-check-state">{{ if .Status.SchemaOK }}Pronto{{ else }}{{ if .Status.DatabaseOK }}Precisa de ação{{ else }}Esperando{{ end }}{{ end }}</span>
                     </article>
 
                     <article class="setup-check {{ if .Status.EncryptionOK }}is-ready{{ else }}{{ if .Status.SchemaOK }}has-error{{ else }}is-waiting{{ end }}{{ end }}">
                         <span class="setup-check-mark">{{ if .Status.EncryptionOK }}✓{{ else }}{{ if .Status.SchemaOK }}!{{ else }}–{{ end }}{{ end }}</span>
                         <div class="setup-check-copy">
-                            <strong>Credential encryption</strong>
-                            <small>{{ if .Status.EncryptionOK }}The secret key is valid and ready{{ else }}Waiting for a valid encryption key{{ end }}</small>
+                            <strong>Criptografia das credenciais</strong>
+                            <small>{{ if .Status.EncryptionOK }}A chave está pronta{{ else }}Esperando uma chave válida{{ end }}</small>
                         </div>
-                        <span class="setup-check-state">{{ if .Status.EncryptionOK }}Ready{{ else }}{{ if .Status.SchemaOK }}Action needed{{ else }}Waiting{{ end }}{{ end }}</span>
+                        <span class="setup-check-state">{{ if .Status.EncryptionOK }}Pronto{{ else }}{{ if .Status.SchemaOK }}Precisa de ação{{ else }}Esperando{{ end }}{{ end }}</span>
                     </article>
                 </div>
 
                 {{ if .Status.Error }}
                 <div class="setup-alert" role="alert">
                     <span>!</span>
-                    <div><strong>Setup cannot continue yet</strong><p>{{ .Status.Error }}</p></div>
+                    <div><strong>Ainda não dá para continuar</strong><p>{{ .Status.Error }}</p></div>
                 </div>
                 {{ end }}
 
                 <div class="setup-actions">
                     <div class="setup-actions-note">
-                        <strong>{{ if .Status.Ready }}Environment ready{{ else }}Configuration required{{ end }}</strong>
-                        <small>{{ if .Status.Ready }}Continue to create the account that will manage Mimic.{{ else }}Correct the issue and run the check again.{{ end }}</small>
+                        <strong>{{ if .Status.Ready }}Ambiente pronto{{ else }}Falta configurar{{ end }}</strong>
+                        <small>{{ if .Status.Ready }}Continue para criar a conta que vai gerenciar o Mimic.{{ else }}Corrija o problema e verifique de novo.{{ end }}</small>
                     </div>
                     {{ if .Status.Ready }}
                     <form action="/setup" method="POST">
-                        <button type="submit" class="setup-primary">Continue <span>→</span></button>
+                        <button type="submit" class="setup-primary">Continuar <span>→</span></button>
                     </form>
                     {{ else }}
-                    <a href="/setup" class="setup-secondary">Run check again</a>
+                    <a href="/setup" class="setup-secondary">Verificar de novo</a>
                     {{ end }}
                 </div>
             </div>

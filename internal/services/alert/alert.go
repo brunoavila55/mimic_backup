@@ -90,13 +90,13 @@ func Dispatch(db *gorm.DB, rule models.AlertRule, message string) {
 func ValidateWebhookURL(rawURL string) error {
 	parsed, err := neturl.ParseRequestURI(rawURL)
 	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
-		return fmt.Errorf("enter a valid webhook URL")
+		return fmt.Errorf("informe uma URL de webhook válida")
 	}
 	if parsed.Scheme != "http" && parsed.Scheme != "https" {
-		return fmt.Errorf("webhook URL must start with http:// or https://")
+		return fmt.Errorf("a URL do webhook precisa começar com http:// ou https://")
 	}
 	if isBlockedWebhookHost(parsed.Host) {
-		return fmt.Errorf("webhook URL must not point to a private or internal network address")
+		return fmt.Errorf("a URL do webhook não pode apontar para a rede interna")
 	}
 	return nil
 }
@@ -142,7 +142,7 @@ func SendWebhook(url string, message string) error {
 
 	req, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
 	if err != nil {
-		return errors.New("invalid alert destination")
+		return errors.New("destino de alerta inválido")
 	}
 	req.Header.Set("Content-Type", "application/json")
 
@@ -155,7 +155,7 @@ func SendWebhook(url string, message string) error {
 	defer resp.Body.Close()
 
 	if resp.StatusCode >= 300 {
-		return fmt.Errorf("webhook returned status %d", resp.StatusCode)
+		return fmt.Errorf("o webhook respondeu com o código %d", resp.StatusCode)
 	}
 
 	return nil
@@ -177,7 +177,7 @@ func SendTelegram(token string, chatID string, message string) error {
 
 	req, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
 	if err != nil {
-		return errors.New("invalid alert destination")
+		return errors.New("destino de alerta inválido")
 	}
 	req.Header.Set("Content-Type", "application/json")
 
@@ -189,7 +189,7 @@ func SendTelegram(token string, chatID string, message string) error {
 	defer resp.Body.Close()
 
 	if resp.StatusCode >= 300 {
-		return fmt.Errorf("telegram API returned status %d", resp.StatusCode)
+		return fmt.Errorf("o Telegram respondeu com o código %d", resp.StatusCode)
 	}
 
 	return nil
@@ -200,9 +200,9 @@ func SendTelegram(token string, chatID string, message string) error {
 func safeDeliveryError(err error) error {
 	var timeout net.Error
 	if errors.As(err, &timeout) && timeout.Timeout() {
-		return errors.New("alert delivery timed out")
+		return errors.New("o envio do alerta demorou demais")
 	}
-	return errors.New("alert delivery failed")
+	return errors.New("o envio do alerta falhou")
 }
 
 func blockedIP(ip net.IP) bool {
@@ -215,15 +215,15 @@ func noRedirect(_ *http.Request, _ []*http.Request) error { return http.ErrUseLa
 func publicDial(ctx context.Context, network, address string) (net.Conn, error) {
 	host, port, err := net.SplitHostPort(address)
 	if err != nil {
-		return nil, errors.New("invalid webhook address")
+		return nil, errors.New("endereço de webhook inválido")
 	}
 	ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
 	if err != nil || len(ips) == 0 {
-		return nil, errors.New("webhook destination unavailable")
+		return nil, errors.New("destino do webhook indisponível")
 	}
 	for _, ip := range ips {
 		if blockedIP(ip.IP) {
-			return nil, errors.New("webhook destination is not public")
+			return nil, errors.New("o destino do webhook não é público")
 		}
 	}
 	var lastErr error

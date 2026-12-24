@@ -118,7 +118,7 @@ func (h *NodeHandler) ListNodes(c *fiber.Ctx) error {
 	}
 	result, err := h.loadNodeList(filters, time.Now())
 	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).SendString("Could not load nodes")
+		return c.Status(fiber.StatusInternalServerError).SendString("Não foi possível carregar os nodes")
 	}
 
 	data := fiber.Map{
@@ -149,7 +149,7 @@ func (h *NodeHandler) NodeDetails(c *fiber.Ctx) error {
 	if err := h.DB.Preload("Backups", func(db *gorm.DB) *gorm.DB {
 		return db.Order("version desc")
 	}).Preload("Credential").Where("id = ?", id).First(&node).Error; err != nil {
-		return c.Status(404).SendString("Node not found")
+		return c.Status(404).SendString("Node não encontrado")
 	}
 
 	data := fiber.Map{
@@ -168,7 +168,7 @@ func (h *NodeHandler) GetBackupContent(c *fiber.Ctx) error {
 	id := c.Params("id")
 	var backup models.NodeBackup
 	if err := h.DB.Preload("Node").Where("id = ?", id).First(&backup).Error; err != nil {
-		return c.Status(404).SendString("Backup not found")
+		return c.Status(404).SendString("Backup não encontrado")
 	}
 
 	return c.Render("partials/backup_view", fiber.Map{
@@ -180,7 +180,7 @@ func (h *NodeHandler) GetBackupDiff(c *fiber.Ctx) error {
 	id := c.Params("id")
 	var backup models.NodeBackup
 	if err := h.DB.Preload("Node").Where("id = ?", id).First(&backup).Error; err != nil {
-		return c.Status(404).SendString("Backup not found")
+		return c.Status(404).SendString("Backup não encontrado")
 	}
 
 	// Fetch all successful backups for this node to compare
@@ -250,11 +250,11 @@ func (h *NodeHandler) CompareBackups(c *fiber.Ctx) error {
 	}
 
 	if rightID == "" {
-		return c.Status(400).SendString("Right backup ID is required")
+		return c.Status(400).SendString("Escolha o backup para comparar")
 	}
 
 	if err := h.DB.Where("id = ?", rightID).First(&rightBackup).Error; err != nil {
-		return c.Status(404).SendString("Right backup not found")
+		return c.Status(404).SendString("O backup escolhido não foi encontrado")
 	}
 
 	diffRes := diff.GenerateDiff(leftContent, rightBackup.Config)
@@ -446,7 +446,7 @@ func (h *SettingsHandler) renderTab(c *fiber.Ctx, tab string, data fiber.Map) er
 		"users":       "Users",
 		"credentials": "SSH Credentials",
 		"routines":    "Backup Routines",
-		"sftp":        "SFTP Configuration",
+		"sftp":        "Configuração do SFTP",
 		"export":      "Export",
 		"logs":        "System Logs",
 		"alerts":      "Alerting Rules",
@@ -716,7 +716,7 @@ func (h *SettingsHandler) GetSFTPExplore(c *fiber.Ctx) error {
 
 	files, err := h.Sftp.ListDir(&settings, remotePath)
 	if err != nil {
-		return c.Status(200).SendString(fmt.Sprintf("<div class='sftp-explorer-error'><i class='bx bx-error-circle'></i><strong>Unable to open remote directory</strong><span>%s</span></div>", html.EscapeString(err.Error())))
+		return c.Status(200).SendString(fmt.Sprintf("<div class='sftp-explorer-error'><i class='bx bx-error-circle'></i><strong>Não foi possível abrir a pasta</strong><span>%s</span></div>", html.EscapeString(err.Error())))
 	}
 
 	parentPath := ""

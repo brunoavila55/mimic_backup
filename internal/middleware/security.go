@@ -17,7 +17,7 @@ func SecurityHeadersAndOrigin() fiber.Handler {
 		rejectOrigin := func() error {
 			if strings.HasPrefix(c.Path(), "/api/") {
 				return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
-					"error": fiber.Map{"code": "origin_forbidden", "message": "Cross-origin request rejected."},
+					"error": fiber.Map{"code": "origin_forbidden", "message": "Pedido de outra origem recusado."},
 				})
 			}
 			return c.SendStatus(fiber.StatusForbidden)

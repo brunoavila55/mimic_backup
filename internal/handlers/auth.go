@@ -50,16 +50,16 @@ func (h *AuthHandler) PostLogin(c *fiber.Ctx) error {
 	passwordMatches := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
 
 	if !userFound || !passwordMatches {
-		writeAuditLog(h.DB, c, "warning", "auth", "Failed login attempt", "username="+username)
-		return c.Render("login", fiber.Map{"Title": "Login", "Error": "Invalid credentials", "LoginUsername": username})
+		writeAuditLog(h.DB, c, "warning", "auth", "Falha de login", "username="+username)
+		return c.Render("login", fiber.Map{"Title": "Login", "Error": "Usuário ou senha incorretos", "LoginUsername": username})
 	}
 
 	sess, err := h.Store.Get(c)
 	if err != nil {
-		return c.Render("login", fiber.Map{"Title": "Login", "Error": "Session error", "LoginUsername": username})
+		return c.Render("login", fiber.Map{"Title": "Login", "Error": "Erro na sessão", "LoginUsername": username})
 	}
 	if err := sess.Regenerate(); err != nil {
-		return c.Render("login", fiber.Map{"Title": "Login", "Error": "Session error", "LoginUsername": username})
+		return c.Render("login", fiber.Map{"Title": "Login", "Error": "Erro na sessão", "LoginUsername": username})
 	}
 
 	sess.Set("user_id", user.ID)
@@ -68,19 +68,19 @@ func (h *AuthHandler) PostLogin(c *fiber.Ctx) error {
 	sess.Set("role", user.Role)
 	sess.Set("avatar", user.Avatar)
 	if err := sess.Save(); err != nil {
-		return c.Render("login", fiber.Map{"Title": "Login", "Error": "Error saving session", "LoginUsername": username})
+		return c.Render("login", fiber.Map{"Title": "Login", "Error": "Erro ao salvar a sessão", "LoginUsername": username})
 	}
-	writeAuditLog(h.DB, c, "success", "auth", "User logged in", "username="+user.Username)
+	writeAuditLog(h.DB, c, "success", "auth", "Usuário entrou", "username="+user.Username)
 
 	return c.Redirect("/", 302)
 }
 
 func (h *AuthHandler) Logout(c *fiber.Ctx) error {
-	writeAuditLog(h.DB, c, "info", "auth", "User logged out", "")
+	writeAuditLog(h.DB, c, "info", "auth", "Usuário saiu", "")
 	sess, err := h.Store.Get(c)
 	if err == nil {
 		if err := sess.Destroy(); err != nil {
-			return c.Status(fiber.StatusInternalServerError).SendString("Could not destroy session")
+			return c.Status(fiber.StatusInternalServerError).SendString("Não foi possível encerrar a sessão")
 		}
 	}
 	return c.Redirect("/login", 302)

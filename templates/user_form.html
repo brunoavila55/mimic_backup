@@ -5,26 +5,26 @@
         isSelf: {{ if .IsSelf }}true{{ else }}false{{ end }},
         roleDescription() {
             const descriptions = {
-                Administrator: 'Full access to users, settings, policies and every operation.',
-                Operator: 'Can manage nodes, credentials, routines, exports and backup runs.',
-                Auditor: 'Read-only access to system activity logs.',
-                Viewer: 'Read-only access to inventory, backups and status views.'
+                Administrator: 'Acesso total a usuários, configurações e operação.',
+                Operator: 'Gerencia nodes, credenciais, rotinas, envios e backups.',
+                Auditor: 'Só consulta os registros do sistema.',
+                Viewer: 'Só consulta nodes, backups e situação.'
             };
             return descriptions[this.role] || descriptions.Viewer;
         }
      }">
     <div class="user-form-header">
         <div class="user-form-title">
-            <a href="/settings/users" class="btn btn-ghost btn-icon" title="Back to users" aria-label="Back to users">
+            <a href="/settings/users" class="btn btn-ghost btn-icon" title="Voltar para os usuários" aria-label="Voltar para os usuários">
                 <i class="bx bx-arrow-back"></i>
             </a>
             <div>
                 <div class="nodes-eyebrow">
                     <i class="bx bx-user"></i>
-                    Access control
+                    Controle de acesso
                 </div>
-                <h1 class="page-title">{{ if .IsEdit }}Edit user{{ else }}New user{{ end }}</h1>
-                <p class="page-desc">{{ if .IsEdit }}Update account details, password and permission level.{{ else }}Create an account with the right level of system access.{{ end }}</p>
+                <h1 class="page-title">{{ if .IsEdit }}Editar usuário{{ else }}Novo usuário{{ end }}</h1>
+                <p class="page-desc">{{ if .IsEdit }}Atualize os dados, a senha e a permissão.{{ else }}Crie uma conta com o acesso certo.{{ end }}</p>
             </div>
         </div>
     </div>
@@ -41,14 +41,14 @@
             <div class="user-editor-section-head">
                 <i class="bx bx-id-card"></i>
                 <div>
-                    <h2>Account identity</h2>
-                    <p>Use a short username for login and an email address for team visibility.</p>
+                    <h2>Dados da conta</h2>
+                    <p>Um usuário curto para entrar e um e-mail para a equipe identificar.</p>
                 </div>
             </div>
 
             <div class="user-form-grid">
                 <div class="form-group">
-                    <label class="form-label" for="user-username">Username</label>
+                    <label class="form-label" for="user-username">Usuário</label>
                     <input id="user-username"
                            type="text"
                            name="username"
@@ -58,57 +58,57 @@
                            autocomplete="username"
                            maxlength="80"
                            required />
-                    <div class="form-hint">Usernames must be unique and cannot contain spaces.</div>
+                    <div class="form-hint">O usuário precisa ser único e sem espaços.</div>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label" for="user-email">Email</label>
+                    <label class="form-label" for="user-email">E-mail</label>
                     <input id="user-email"
                            type="email"
                            name="email"
                            class="form-input"
                            value="{{ .EditUser.Email }}"
-                           placeholder="user@company.com"
+                           placeholder="pessoa@empresa.com"
                            autocomplete="email"
                            maxlength="140" />
-                    <div class="form-hint">Optional, but useful for audit and team handoff.</div>
+                    <div class="form-hint">Opcional, mas ajuda a identificar a pessoa.</div>
                 </div>
             </div>
 
             <div class="user-editor-section-head compact">
                 <i class="bx bx-lock-alt"></i>
                 <div>
-                    <h2>Password and access</h2>
-                    <p>Leave the password empty while editing to keep the current login secret.</p>
+                    <h2>Senha e acesso</h2>
+                    <p>Ao editar, deixe vazio para manter a senha atual.</p>
                 </div>
             </div>
 
             <div class="user-form-grid">
                 <div class="form-group">
-                    <label class="form-label" for="user-password">Password</label>
+                    <label class="form-label" for="user-password">Senha</label>
                     <div class="user-password-field">
                         <input id="user-password"
                                :type="showPassword ? 'text' : 'password'"
                                name="password"
                                class="form-input"
-                               placeholder="{{ if .IsEdit }}Leave blank to keep the current password{{ else }}Access password{{ end }}"
+                               placeholder="{{ if .IsEdit }}Deixe vazio para manter a senha atual{{ else }}Senha de acesso{{ end }}"
                                autocomplete="new-password"
                                minlength="6"
                                {{ if not .IsEdit }}required{{ end }} />
-                        <button type="button" @click="showPassword = !showPassword" :title="showPassword ? 'Hide password' : 'Show password'" aria-label="Toggle password visibility">
-                            <span x-text="showPassword ? 'Hide' : 'Show'"></span>
+                        <button type="button" @click="showPassword = !showPassword" :title="showPassword ? 'Ocultar senha' : 'Mostrar senha'" aria-label="Mostrar ou ocultar a senha">
+                            <span x-text="showPassword ? 'Ocultar' : 'Mostrar'"></span>
                         </button>
                     </div>
-                    <div class="form-hint">{{ if .IsEdit }}Use this only when rotating the user's password.{{ else }}Use at least 6 characters.{{ end }}</div>
+                    <div class="form-hint">{{ if .IsEdit }}Preencha só para trocar a senha.{{ else }}Use pelo menos 8 caracteres.{{ end }}</div>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label" for="user-role">Role</label>
+                    <label class="form-label" for="user-role">Perfil</label>
                     <select id="user-role" name="role" class="form-input" x-model="role" required>
-                        <option value="Viewer" {{ if eq .EditUser.Role "Viewer" }}selected{{ end }}>Viewer</option>
+                        <option value="Viewer" {{ if eq .EditUser.Role "Viewer" }}selected{{ end }}>Só consulta</option>
                         <option value="Auditor" {{ if eq .EditUser.Role "Auditor" }}selected{{ end }}>Auditor</option>
-                        <option value="Operator" {{ if eq .EditUser.Role "Operator" }}selected{{ end }}>Operator</option>
-                        <option value="Administrator" {{ if eq .EditUser.Role "Administrator" }}selected{{ end }}>Administrator</option>
+                        <option value="Operator" {{ if eq .EditUser.Role "Operator" }}selected{{ end }}>Operador</option>
+                        <option value="Administrator" {{ if eq .EditUser.Role "Administrator" }}selected{{ end }}>Administrador</option>
                     </select>
                     <div class="form-hint" x-text="roleDescription()"></div>
                 </div>
@@ -117,17 +117,17 @@
             <div class="user-access-preview" :class="{ 'is-admin': role === 'Administrator' }">
                 <i :class="role === 'Administrator' ? 'bx bx-shield-quarter' : 'bx bx-show'"></i>
                 <div>
-                    <span>Selected access</span>
+                    <span>Acesso escolhido</span>
                     <strong x-text="role"></strong>
                     <p x-text="roleDescription()"></p>
                 </div>
             </div>
 
             <div class="user-form-actions">
-                <a href="/settings/users" class="btn btn-secondary">Cancel</a>
+                <a href="/settings/users" class="btn btn-secondary">Cancelar</a>
                 <button type="submit" class="btn btn-primary">
                     <i class="bx bx-save"></i>
-                    {{ if .IsEdit }}Save changes{{ else }}Create user{{ end }}
+                    {{ if .IsEdit }}Salvar alterações{{ else }}Criar usuário{{ end }}
                 </button>
             </div>
         </section>
@@ -137,12 +137,12 @@
                 <div class="user-side-icon">
                     <i class="bx bx-shield-quarter"></i>
                 </div>
-                <h2>Guardrails</h2>
-                <p>Mimic keeps account management safe by blocking actions that would remove the last administrator or delete your own user.</p>
+                <h2>Proteções</h2>
+                <p>O Mimic impede apagar o último administrador e o seu próprio usuário.</p>
                 <div class="user-side-list">
-                    <span><i class="bx bx-check-circle"></i>At least one administrator must remain</span>
-                    <span><i class="bx bx-check-circle"></i>Your own account cannot be deleted here</span>
-                    <span><i class="bx bx-check-circle"></i>Passwords are stored as bcrypt hashes</span>
+                    <span><i class="bx bx-check-circle"></i>Sempre fica pelo menos um administrador</span>
+                    <span><i class="bx bx-check-circle"></i>A sua própria conta não pode ser apagada aqui</span>
+                    <span><i class="bx bx-check-circle"></i>As senhas são guardadas com bcrypt</span>
                 </div>
             </div>
 
@@ -152,13 +152,13 @@
                     <img src="{{ if .EditUser.Avatar }}{{ .EditUser.Avatar }}{{ else }}https://ui-avatars.com/api/?name={{ .EditUser.Username }}&background=1c1f28&color=e8eaed&bold=true&size=96{{ end }}" alt="{{ .EditUser.Username }}" />
                     <div>
                         <h2>{{ .EditUser.Username }}</h2>
-                        <p>{{ if .EditUser.Email }}{{ .EditUser.Email }}{{ else }}No email set{{ end }}</p>
+                        <p>{{ if .EditUser.Email }}{{ .EditUser.Email }}{{ else }}Sem e-mail{{ end }}</p>
                     </div>
                 </div>
                 <div class="user-side-facts">
-                    <span><strong>{{ .EditUser.Role }}</strong>Current role</span>
-                    <span><strong>{{ .EditUser.CreatedAt.Format "Jan 02, 2006" }}</strong>Created</span>
-                    <span><strong>{{ if .IsSelf }}Yes{{ else }}No{{ end }}</strong>Current session</span>
+                    <span><strong>{{ label .EditUser.Role }}</strong>Perfil atual</span>
+                    <span><strong>{{ .EditUser.CreatedAt.Format "02/01/2006" }}</strong>Criado em</span>
+                    <span><strong>{{ if .IsSelf }}Sim{{ else }}Não{{ end }}</strong>Sessão atual</span>
                 </div>
             </div>
             {{ end }}

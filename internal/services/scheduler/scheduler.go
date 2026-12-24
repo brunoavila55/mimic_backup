@@ -100,7 +100,7 @@ func (s *SchedulerService) checkBackupsLocked() {
 		Where("nodes.enabled = ? AND (nodes.next_backup_at IS NULL OR nodes.next_backup_at <= ?) AND (nodes.schedule_type <> ? OR backup_routines.enabled = ?)", true, now, "routine", true).
 		Find(&nodes).Error; err != nil {
 		log.Printf("[Scheduler] Failed to load pending nodes: %v", err)
-		s.recordLog("error", "backup", "Failed to load pending backup jobs", err.Error())
+		s.recordLog("error", "backup", "Erro ao carregar os backups pendentes", err.Error())
 		return
 	}
 
@@ -252,7 +252,7 @@ func (s *SchedulerService) runBackup(node *models.Node) {
 		var lastBackup models.NodeBackup
 		if err := s.db.Where("node_id = ? AND status = 'success'", node.ID).Order("version desc").First(&lastBackup).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			log.Printf("[Scheduler] Failed to load backup history for node %s: %v", node.Name, err)
-			s.recordLog("error", "backup", fmt.Sprintf("Failed to load backup history for %s", node.Name), err.Error())
+			s.recordLog("error", "backup", fmt.Sprintf("Erro ao carregar o histórico de %s", node.Name), err.Error())
 			return
 		}
 
@@ -276,7 +276,7 @@ func (s *SchedulerService) runBackup(node *models.Node) {
 				}
 				if err := s.db.Create(&backup).Error; err != nil {
 					log.Printf("[Scheduler] Failed to persist backup for node %s: %v", node.Name, err)
-					s.recordLog("error", "backup", fmt.Sprintf("Failed to persist backup for %s", node.Name), err.Error())
+					s.recordLog("error", "backup", fmt.Sprintf("Erro ao salvar o backup de %s", node.Name), err.Error())
 					return
 				}
 
@@ -287,7 +287,7 @@ func (s *SchedulerService) runBackup(node *models.Node) {
 					s.db.Where("target_group = ? OR target_group = '*' OR target_group = 'Global'", node.Group).Find(&rules)
 					for _, rule := range rules {
 						if rule.Enabled && rule.AlertOnDiff {
-							msg := fmt.Sprintf("*Configuration Drift Detected*\n\n*Node:* %s\n*IP:* %s\n*Vendor:* %s\n\n*Changes:* +%d additions, -%d deletions\n*New Version:* v%d", node.Name, node.IP, node.Vendor, diffRes.Additions, diffRes.Deletions, version)
+							msg := fmt.Sprintf("*Configuração alterada*\n\n*Node:* %s\n*IP:* %s\n*Marca:* %s\n\n*Mudanças:* +%d linhas, -%d linhas\n*Nova versão:* v%d", node.Name, node.IP, node.Vendor, diffRes.Additions, diffRes.Deletions, version)
 							alert.Dispatch(s.db, rule, msg)
 						}
 					}
@@ -306,7 +306,7 @@ func (s *SchedulerService) runBackup(node *models.Node) {
 			}
 			if err := s.db.Create(&backup).Error; err != nil {
 				log.Printf("[Scheduler] Failed to persist first backup for node %s: %v", node.Name, err)
-				s.recordLog("error", "backup", fmt.Sprintf("Failed to persist backup for %s", node.Name), err.Error())
+				s.recordLog("error", "backup", fmt.Sprintf("Erro ao salvar o backup de %s", node.Name), err.Error())
 				return
 			}
 		}
@@ -319,7 +319,7 @@ func (s *SchedulerService) runBackup(node *models.Node) {
 				s.db.Where("target_group = ? OR target_group = '*' OR target_group = 'Global'", node.Group).Find(&rules)
 				for _, rule := range rules {
 					if rule.Enabled && rule.AlertOnFailure {
-						msg := fmt.Sprintf("*Backup Recovered*\n\n*Node:* %s\n*IP:* %s\n\nBackup is now succeeding again.", node.Name, node.IP)
+						msg := fmt.Sprintf("*Backup normalizado*\n\n*Node:* %s\n*IP:* %s\n\nO backup voltou a funcionar.", node.Name, node.IP)
 						alert.Dispatch(s.db, rule, msg)
 					}
 				}
@@ -347,7 +347,7 @@ func (s *SchedulerService) runBackup(node *models.Node) {
 				s.db.Where("target_group = ? OR target_group = '*' OR target_group = 'Global'", node.Group).Find(&rules)
 				for _, rule := range rules {
 					if rule.Enabled && rule.AlertOnFailure {
-						msg := fmt.Sprintf("*Backup Failed*\n\n*Node:* %s\n*IP:* %s\n*Error:* %s", node.Name, node.IP, errorMessage)
+						msg := fmt.Sprintf("*Falha no backup*\n\n*Node:* %s\n*IP:* %s\n*Erro:* %s", node.Name, node.IP, errorMessage)
 						alert.Dispatch(s.db, rule, msg)
 					}
 				}
@@ -392,13 +392,13 @@ func (s *SchedulerService) runBackup(node *models.Node) {
 		"device_model": node.DeviceModel, "os_version": node.OSVersion, "serial": node.Serial,
 	}).Error; err != nil {
 		log.Printf("[Scheduler] Failed to update node %s after backup: %v", node.Name, err)
-		s.recordLog("error", "backup", fmt.Sprintf("Failed to update node %s after backup", node.Name), err.Error())
+		s.recordLog("error", "backup", fmt.Sprintf("Erro ao atualizar o node %s depois do backup", node.Name), err.Error())
 		return
 	}
 	if status == "success" {
-		s.recordLog("success", "backup", fmt.Sprintf("Backup completed for %s", node.Name), "")
+		s.recordLog("success", "backup", fmt.Sprintf("Backup concluído: %s", node.Name), "")
 	} else {
-		s.recordLog("error", "backup", fmt.Sprintf("Backup failed for %s", node.Name), errorMessage)
+		s.recordLog("error", "backup", fmt.Sprintf("Backup falhou: %s", node.Name), errorMessage)
 	}
 }
 
@@ -417,7 +417,7 @@ func (s *SchedulerService) CheckExports() {
 
 	if strings.TrimSpace(settings.Host) == "" || strings.TrimSpace(settings.Username) == "" || strings.TrimSpace(settings.Password) == "" {
 		settings.LastExportStatus = "error"
-		settings.LastExportError = "SFTP settings are incomplete"
+		settings.LastExportError = "Falta configurar o SFTP"
 		if err := s.db.Save(&settings).Error; err != nil {
 			log.Printf("[Scheduler] Failed to save incomplete SFTP status: %v", err)
 		}
@@ -442,7 +442,7 @@ func (s *SchedulerService) CheckExports() {
 	// Only fetch successful backups that haven't been exported yet
 	if err := s.db.Preload("Node").Where("status = ? AND exported = ?", "success", false).Find(&backups).Error; err != nil {
 		log.Printf("[Scheduler] Failed to load pending SFTP exports: %v", err)
-		s.recordLog("error", "export", "Failed to load pending SFTP exports", err.Error())
+		s.recordLog("error", "export", "Erro ao carregar os envios pendentes", err.Error())
 		return
 	}
 
@@ -485,8 +485,8 @@ func (s *SchedulerService) CheckExports() {
 		log.Printf("[Scheduler] Failed to save SFTP export status: %v", err)
 	}
 	if settings.LastExportStatus == "success" {
-		s.recordLog("success", "export", fmt.Sprintf("Scheduled SFTP export completed (%d backups)", successCount), "")
+		s.recordLog("success", "export", fmt.Sprintf("Envio agendado por SFTP concluído (%d backups)", successCount), "")
 	} else {
-		s.recordLog("error", "export", fmt.Sprintf("Scheduled SFTP export finished with status %s", settings.LastExportStatus), settings.LastExportError)
+		s.recordLog("error", "export", fmt.Sprintf("Envio agendado por SFTP terminou com situação %s", settings.LastExportStatus), settings.LastExportError)
 	}
 }

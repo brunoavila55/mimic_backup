@@ -15,7 +15,7 @@ export function ToastProvider({ children }) {
     <div className="react-toast-region" aria-live="polite">
       {items.map((item) => <div className={`notification is-${item.type}`} key={item.id}>
         <div><div className="notif-label">{item.type}</div><div className="notif-message">{item.message}</div></div>
-        <button type="button" onClick={() => setItems((current) => current.filter((entry) => entry.id !== item.id))} aria-label="Dismiss">×</button>
+        <button type="button" onClick={() => setItems((current) => current.filter((entry) => entry.id !== item.id))} aria-label="Fechar">×</button>
       </div>)}
     </div>
   </ToastContext.Provider>

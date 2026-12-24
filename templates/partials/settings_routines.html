@@ -17,14 +17,14 @@
         <div>
             <div class="nodes-eyebrow">
                 <i class="bx bx-time-five"></i>
-                Schedule control
+                Agendamento
             </div>
-            <h1 class="page-title">Backup Routines</h1>
-            <p class="page-desc">Group shared backup schedules, pause them safely and see which nodes depend on each routine.</p>
+            <h1 class="page-title">Rotinas de backup</h1>
+            <p class="page-desc">Horários de backup compartilhados. Pause quando precisar e veja quais nodes usam cada rotina.</p>
         </div>
         <a href="/settings/routines/new" class="btn btn-primary">
             <i class="bx bx-plus"></i>
-            New Routine
+            Nova rotina
         </a>
     </div>
 
@@ -33,28 +33,28 @@
             <i class="bx bx-time-five"></i>
             <div>
                 <strong>{{ .RoutineStats.Total }}</strong>
-                <span>Total routines</span>
+                <span>Total de rotinas</span>
             </div>
         </div>
         <div class="routines-metric success">
             <i class="bx bx-check-circle"></i>
             <div>
                 <strong>{{ .RoutineStats.Active }}</strong>
-                <span>Active</span>
+                <span>Ativas</span>
             </div>
         </div>
         <div class="routines-metric warning">
             <i class="bx bx-pause-circle"></i>
             <div>
                 <strong>{{ .RoutineStats.Paused }}</strong>
-                <span>Paused</span>
+                <span>Pausadas</span>
             </div>
         </div>
         <div class="routines-metric accent">
             <i class="bx bx-server"></i>
             <div>
                 <strong>{{ .RoutineStats.LinkedNodes }}</strong>
-                <span>Linked nodes</span>
+                <span>Nodes que usam</span>
             </div>
         </div>
     </div>
@@ -64,14 +64,14 @@
             <i class="bx bx-search"></i>
             <input type="search"
                    class="form-input"
-                   placeholder="Search by routine, cadence, time or linked node..."
+                   placeholder="Buscar por rotina, frequência, horário ou node..."
                    x-model.debounce.150ms="query" />
         </div>
-        <div class="routines-filter-group" role="group" aria-label="Routine filter">
-            <button type="button" class="routines-filter-btn" :class="{ 'active': status === 'all' }" @click="status = 'all'">All</button>
-            <button type="button" class="routines-filter-btn" :class="{ 'active': status === 'active' }" @click="status = 'active'">Active</button>
-            <button type="button" class="routines-filter-btn" :class="{ 'active': status === 'paused' }" @click="status = 'paused'">Paused</button>
-            <button type="button" class="routines-filter-btn" :class="{ 'active': status === 'unused' }" @click="status = 'unused'">Unused</button>
+        <div class="routines-filter-group" role="group" aria-label="Filtro de rotinas">
+            <button type="button" class="routines-filter-btn" :class="{ 'active': status === 'all' }" @click="status = 'all'">Todas</button>
+            <button type="button" class="routines-filter-btn" :class="{ 'active': status === 'active' }" @click="status = 'active'">Ativas</button>
+            <button type="button" class="routines-filter-btn" :class="{ 'active': status === 'paused' }" @click="status = 'paused'">Pausadas</button>
+            <button type="button" class="routines-filter-btn" :class="{ 'active': status === 'unused' }" @click="status = 'unused'">Sem uso</button>
         </div>
     </div>
 
@@ -94,36 +94,36 @@
                     <div class="routine-title-line">
                         <h3>{{ .Name }}</h3>
                         {{ if .Enabled }}
-                        <span class="badge badge-success"><i class="bx bx-check-circle"></i> Active</span>
+                        <span class="badge badge-success"><i class="bx bx-check-circle"></i> Ativa</span>
                         {{ else }}
-                        <span class="badge badge-warning"><i class="bx bx-pause-circle"></i> Paused</span>
+                        <span class="badge badge-warning"><i class="bx bx-pause-circle"></i> Pausada</span>
                         {{ end }}
                         {{ if eq .Frequency "168" }}
-                        <span class="badge badge-accent">Weekly</span>
+                        <span class="badge badge-accent">Toda semana</span>
                         {{ end }}
                     </div>
-                    <p>{{ if .Description }}{{ .Description }}{{ else }}No description provided.{{ end }}</p>
+                    <p>{{ if .Description }}{{ .Description }}{{ else }}Sem descrição.{{ end }}</p>
                     <div class="routine-meta">
                         <span>
                             <i class="bx bx-repeat"></i>
-                            {{ if eq .Frequency "1" }}Every hour
-                            {{ else if eq .Frequency "6" }}Every 6 hours
-                            {{ else if eq .Frequency "12" }}Every 12 hours
-                            {{ else if eq .Frequency "24" }}Daily
-                            {{ else if eq .Frequency "168" }}Every 7 days
-                            {{ else }}Every {{ .Frequency }}h{{ end }}
+                            {{ if eq .Frequency "1" }}A cada hora
+                            {{ else if eq .Frequency "6" }}A cada 6 horas
+                            {{ else if eq .Frequency "12" }}A cada 12 horas
+                            {{ else if eq .Frequency "24" }}Todo dia
+                            {{ else if eq .Frequency "168" }}A cada 7 dias
+                            {{ else }}A cada {{ .Frequency }}h{{ end }}
                         </span>
-                        <span><i class="bx bx-time"></i>{{ if .BackupHour }}{{ .BackupHour }}{{ else }}Any time{{ end }}</span>
+                        <span><i class="bx bx-time"></i>{{ if .BackupHour }}{{ .BackupHour }}{{ else }}Qualquer horário{{ end }}</span>
                         {{ if .BackupDay }}
                         <span>
                             <i class="bx bx-calendar"></i>
-                            {{ if eq .BackupDay "0" }}Monday
-                            {{ else if eq .BackupDay "1" }}Tuesday
-                            {{ else if eq .BackupDay "2" }}Wednesday
-                            {{ else if eq .BackupDay "3" }}Thursday
-                            {{ else if eq .BackupDay "4" }}Friday
-                            {{ else if eq .BackupDay "5" }}Saturday
-                            {{ else if eq .BackupDay "6" }}Sunday
+                            {{ if eq .BackupDay "0" }}Segunda-feira
+                            {{ else if eq .BackupDay "1" }}Terça-feira
+                            {{ else if eq .BackupDay "2" }}Quarta-feira
+                            {{ else if eq .BackupDay "3" }}Quinta-feira
+                            {{ else if eq .BackupDay "4" }}Sexta-feira
+                            {{ else if eq .BackupDay "5" }}Sábado
+                            {{ else if eq .BackupDay "6" }}Domingo
                             {{ end }}
                         </span>
                         {{ end }}
@@ -132,38 +132,38 @@
             </div>
 
             <div class="routine-usage">
-                <span>Linked nodes</span>
+                <span>Nodes que usam</span>
                 <strong>{{ $usage }}</strong>
                 {{ if gt $usage 0 }}
                 <small>
-                    {{ range $idx, $node := .Nodes }}{{ if lt $idx 3 }}{{ if $idx }}, {{ end }}{{ $node.Name }}{{ end }}{{ end }}{{ if gt $usage 3 }} and more{{ end }}
+                    {{ range $idx, $node := .Nodes }}{{ if lt $idx 3 }}{{ if $idx }}, {{ end }}{{ $node.Name }}{{ end }}{{ end }}{{ if gt $usage 3 }} e mais{{ end }}
                 </small>
                 {{ else }}
-                <small>Ready to assign from the node form.</small>
+                <small>Pronta para usar no cadastro de um node.</small>
                 {{ end }}
             </div>
 
             <div class="routine-actions">
-                <a href="/settings/routines/{{ .ID }}/edit" class="action-btn" title="Edit routine" aria-label="Edit routine">
+                <a href="/settings/routines/{{ .ID }}/edit" class="action-btn" title="Editar rotina" aria-label="Editar rotina">
                     <i class="bx bx-edit-alt"></i>
                 </a>
                 {{ if gt $usage 0 }}
                 <button type="button"
                         class="action-btn danger is-disabled"
-                        title="Move linked nodes before deleting this routine."
-                        aria-label="Delete unavailable while routine is in use"
+                        title="Mude os nodes de rotina antes de apagar."
+                        aria-label="Não dá para apagar enquanto estiver em uso"
                         disabled>
                     <i class="bx bx-trash"></i>
                 </button>
                 {{ else }}
                 <button type="button"
                         hx-delete="/settings/routines/{{ .ID }}"
-                        hx-confirm="Delete this unused routine?"
+                        hx-confirm="Apagar esta rotina?"
                         hx-target="closest .routine-card"
                         hx-swap="delete"
                         class="action-btn danger"
-                        title="Delete routine"
-                        aria-label="Delete routine">
+                        title="Apagar rotina"
+                        aria-label="Apagar rotina">
                     <i class="bx bx-trash"></i>
                 </button>
                 {{ end }}
@@ -174,17 +174,17 @@
 
     <div class="routines-empty" x-show="countVisible() === 0" x-cloak>
         <i class="bx bx-search"></i>
-        <strong>No matching routines</strong>
-        <span>Adjust the search or filter to widen the list.</span>
+        <strong>Nenhuma rotina encontrada</strong>
+        <span>Mude a busca ou o filtro.</span>
     </div>
     {{ else }}
     <div class="routines-empty">
         <i class="bx bx-time-five"></i>
-        <strong>No routines yet</strong>
-        <span>Create a shared schedule, then assign it from the node form.</span>
+        <strong>Nenhuma rotina ainda</strong>
+        <span>Crie um horário e depois escolha-o no cadastro do node.</span>
         <a href="/settings/routines/new" class="btn btn-primary btn-sm">
             <i class="bx bx-plus"></i>
-            New Routine
+            Nova rotina
         </a>
     </div>
     {{ end }}

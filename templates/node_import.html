@@ -1,14 +1,14 @@
 <div class="page-enter node-import-page">
     <div class="page-header node-import-header">
         <div class="flex items-center gap-3">
-            <a href="/nodes" class="btn btn-ghost btn-icon" aria-label="Back to nodes"><i class="bx bx-arrow-back"></i></a>
+            <a href="/nodes" class="btn btn-ghost btn-icon" aria-label="Voltar para os nodes"><i class="bx bx-arrow-back"></i></a>
             <div>
                 <div class="nodes-eyebrow">
                     <i class="bx bx-upload"></i>
-                    Bulk import
+                    Importação em lote
                 </div>
-                <h1 class="page-title">Import Nodes via CSV</h1>
-                <p class="page-desc">Add multiple devices at once using a structured CSV file.</p>
+                <h1 class="page-title">Importar nodes por CSV</h1>
+                <p class="page-desc">Cadastre vários equipamentos de uma vez com um arquivo CSV.</p>
             </div>
         </div>
     </div>
@@ -19,17 +19,17 @@
             <i class="bx bx-check-circle"></i>
         </div>
         <div class="node-import-result-copy">
-            <span>Import complete</span>
+            <span>Importação concluída</span>
             <strong>{{ .Success }}</strong>
             {{ if .ErrorCount }}
-            <p>{{ .ErrorCount }} row(s) need attention. Review the details below.</p>
+            <p>{{ .ErrorCount }} linha(s) precisam de atenção. Veja os detalhes abaixo.</p>
             {{ else }}
-            <p>All valid rows were added to the inventory.</p>
+            <p>Todas as linhas válidas foram cadastradas.</p>
             {{ end }}
         </div>
         <a href="/nodes" class="btn btn-primary">
             <i class="bx bx-server"></i>
-            View Nodes
+            Ver nodes
         </a>
     </div>
 
@@ -39,8 +39,8 @@
             <div class="node-card-title">
                 <i class="bx bx-error-circle"></i>
                 <div>
-                    <strong>Rows with warnings or errors</strong>
-                    <span>These rows were skipped or imported with fallback behavior.</span>
+                    <strong>Linhas com avisos ou erros</strong>
+                    <span>Estas linhas foram puladas ou importadas com valores padrão.</span>
                 </div>
             </div>
         </div>
@@ -66,8 +66,8 @@
             <div class="node-card-title">
                 <i class="bx bx-error-circle"></i>
                 <div>
-                    <strong>Rows with errors</strong>
-                    <span>Fix these rows and upload the CSV again.</span>
+                    <strong>Linhas com erro</strong>
+                    <span>Corrija estas linhas e envie o CSV de novo.</span>
                 </div>
             </div>
         </div>
@@ -85,8 +85,8 @@
                 <div class="node-card-title">
                     <i class="bx bx-file"></i>
                     <div>
-                        <strong>Upload CSV</strong>
-                        <span>Choose the file and start the import.</span>
+                        <strong>Enviar CSV</strong>
+                        <span>Escolha o arquivo e comece a importação.</span>
                     </div>
                 </div>
             </div>
@@ -95,30 +95,30 @@
                     <label class="node-file-drop">
                         <input type="file" name="csv_file" accept=".csv" required />
                         <i class="bx bx-cloud-upload"></i>
-                        <strong>Select a CSV file</strong>
-                        <span>Required columns: name, vendor and ip.</span>
+                        <strong>Escolha um arquivo CSV</strong>
+                        <span>Colunas obrigatórias: name, vendor e ip.</span>
                     </label>
 
                     <div class="node-import-checklist">
                         <div>
                             <i class="bx bx-check"></i>
-                            Header row included
+                            Com a linha de cabeçalho
                         </div>
                         <div>
                             <i class="bx bx-check"></i>
-                            Vendor values match supported drivers
+                            Marcas iguais às suportadas
                         </div>
                         <div>
                             <i class="bx bx-check"></i>
-                            Credential, routine and agent names already exist when referenced
+                            Credenciais, rotinas e agentes citados já cadastrados
                         </div>
                     </div>
 
                     <div class="form-actions node-import-actions">
-                        <a href="/nodes" class="btn btn-secondary">Cancel</a>
+                        <a href="/nodes" class="btn btn-secondary">Cancelar</a>
                         <button type="submit" class="btn btn-primary">
                             <i class="bx bx-upload"></i>
-                            Import Nodes
+                            Importar nodes
                         </button>
                     </div>
                 </form>
@@ -127,19 +127,19 @@
 
         <aside class="node-import-guide">
             <div class="node-import-guide-card">
-                <span>Required</span>
+                <span>Obrigatório</span>
                 <strong>name, vendor, ip</strong>
-                <p>Rows without name or IP are skipped. Port defaults to 22.</p>
+                <p>Linhas sem nome ou IP são puladas. A porta padrão é 22.</p>
             </div>
             <div class="node-import-guide-card">
-                <span>Defaults</span>
+                <span>Valores padrão</span>
                 <strong>group: General</strong>
-                <p>enabled defaults to true, and schedule_type defaults to individual.</p>
+                <p>enabled começa como true e schedule_type como individual.</p>
             </div>
             <div class="node-import-guide-card">
-                <span>Security</span>
-                <strong>password is encrypted</strong>
-                <p>Plain text passwords are accepted only in the uploaded CSV and stored encrypted.</p>
+                <span>Segurança</span>
+                <strong>a senha é criptografada</strong>
+                <p>A senha em texto só é aceita no CSV enviado e é salva criptografada.</p>
             </div>
         </aside>
     </div>
@@ -149,8 +149,8 @@
             <div class="node-card-title">
                 <i class="bx bx-table"></i>
                 <div>
-                    <strong>CSV structure</strong>
-                    <span>Use this exact header order for predictable imports.</span>
+                    <strong>Formato do CSV</strong>
+                    <span>Use o cabeçalho exatamente nesta ordem.</span>
                 </div>
             </div>
         </div>
@@ -163,31 +163,31 @@
 
             <div class="node-import-columns">
                 <div class="node-import-column-group">
-                    <h3>Core fields</h3>
-                    <div class="node-import-column-row is-required"><span>name</span><strong>Required</strong><small>Device label in inventory.</small></div>
-                    <div class="node-import-column-row is-required"><span>vendor</span><strong>Required</strong><small>cisco, mikrotik, huawei or juniper.</small></div>
-                    <div class="node-import-column-row is-required"><span>ip</span><strong>Required</strong><small>IP address or hostname.</small></div>
-                    <div class="node-import-column-row"><span>port</span><strong>Default 22</strong><small>SSH port.</small></div>
-                    <div class="node-import-column-row"><span>group</span><strong>Default General</strong><small>Inventory grouping.</small></div>
-                    <div class="node-import-column-row"><span>tags</span><strong>Optional</strong><small>Search labels for inventory filters.</small></div>
-                    <div class="node-import-column-row"><span>enabled</span><strong>Default true</strong><small>false, 0 or no disables the node.</small></div>
+                    <h3>Campos principais</h3>
+                    <div class="node-import-column-row is-required"><span>name</span><strong>Obrigatório</strong><small>Nome do equipamento.</small></div>
+                    <div class="node-import-column-row is-required"><span>vendor</span><strong>Obrigatório</strong><small>cisco, mikrotik, huawei ou juniper.</small></div>
+                    <div class="node-import-column-row is-required"><span>ip</span><strong>Obrigatório</strong><small>IP ou hostname.</small></div>
+                    <div class="node-import-column-row"><span>port</span><strong>Padrão 22</strong><small>Porta SSH.</small></div>
+                    <div class="node-import-column-row"><span>group</span><strong>Padrão General</strong><small>Grupo do equipamento.</small></div>
+                    <div class="node-import-column-row"><span>tags</span><strong>Opcional</strong><small>Etiquetas para os filtros.</small></div>
+                    <div class="node-import-column-row"><span>enabled</span><strong>Padrão true</strong><small>false, 0 ou no desativa o node.</small></div>
                 </div>
 
                 <div class="node-import-column-group">
-                    <h3>Authentication</h3>
-                    <div class="node-import-column-row"><span>credential_name</span><strong>Optional</strong><small>Links an existing credential by name.</small></div>
-                    <div class="node-import-column-row"><span>username</span><strong>Optional</strong><small>Used when credential_name is empty.</small></div>
-                    <div class="node-import-column-row"><span>password</span><strong>Optional</strong><small>Encrypted after import.</small></div>
-                    <div class="node-import-column-row"><span>agent_name</span><strong>Optional</strong><small>Links an existing access agent by name.</small></div>
+                    <h3>Autenticação</h3>
+                    <div class="node-import-column-row"><span>credential_name</span><strong>Opcional</strong><small>Usa uma credencial já cadastrada, pelo nome.</small></div>
+                    <div class="node-import-column-row"><span>username</span><strong>Opcional</strong><small>Usado quando credential_name está vazio.</small></div>
+                    <div class="node-import-column-row"><span>password</span><strong>Opcional</strong><small>Criptografada depois da importação.</small></div>
+                    <div class="node-import-column-row"><span>agent_name</span><strong>Opcional</strong><small>Usa um agente já cadastrado, pelo nome.</small></div>
                 </div>
 
                 <div class="node-import-column-group">
-                    <h3>Scheduling</h3>
-                    <div class="node-import-column-row"><span>schedule_type</span><strong>Default individual</strong><small>individual or routine.</small></div>
-                    <div class="node-import-column-row"><span>routine_name</span><strong>Optional</strong><small>Recommended when using routine.</small></div>
-                    <div class="node-import-column-row"><span>frequency</span><strong>Default 24</strong><small>1, 6, 12, 24 or 168 hours.</small></div>
-                    <div class="node-import-column-row"><span>backup_hour</span><strong>Optional</strong><small>HH:MM format.</small></div>
-                    <div class="node-import-column-row"><span>backup_day</span><strong>Optional</strong><small>0-6, where 0 is Monday.</small></div>
+                    <h3>Agendamento</h3>
+                    <div class="node-import-column-row"><span>schedule_type</span><strong>Padrão individual</strong><small>individual ou routine.</small></div>
+                    <div class="node-import-column-row"><span>routine_name</span><strong>Opcional</strong><small>Recomendado ao usar rotina.</small></div>
+                    <div class="node-import-column-row"><span>frequency</span><strong>Padrão 24</strong><small>1, 6, 12, 24 ou 168 horas.</small></div>
+                    <div class="node-import-column-row"><span>backup_hour</span><strong>Opcional</strong><small>Formato HH:MM.</small></div>
+                    <div class="node-import-column-row"><span>backup_day</span><strong>Opcional</strong><small>0 a 6, em que 0 é segunda-feira.</small></div>
                 </div>
             </div>
         </div>

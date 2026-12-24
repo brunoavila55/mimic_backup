@@ -36,6 +36,8 @@ export function AppShell() {
   const handleLogout = async () => {
     try { await logout(); navigate('/login', { replace: true }) } catch (error) { notify(error.message || 'Could not sign out. Please try again.', 'error') }
   }
+  // The network screens are a separate page of the same server.
+  const external = (href, label, icon) => <a href={href} className="sidebar-link"><Icon name={icon}/><span>{label}</span><Icon name="arrow" size={14} className="nav-chevron"/></a>
   const nav = (to, label, icon, end = false) => <NavLink end={end} to={to} className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={() => setSidebarOpen(false)}><Icon name={icon}/><span>{label}</span><Icon name="arrow" size={14} className="nav-chevron"/></NavLink>
 
   return <div className={`layout react-layout ${sidebarOpen ? 'sidebar-open' : ''}`}>
@@ -47,6 +49,10 @@ export function AppShell() {
         <div className="sidebar-section">Workspace</div>
         {nav('/', 'Overview', 'dashboard', true)}
         {nav('/nodes', 'Nodes', 'nodes')}
+        <div className="sidebar-section">Network</div>
+        {external('/network/mapa', 'Network map', 'network')}
+        {external('/network/achados', 'Findings', 'alert')}
+        {external('/network/conectar', 'Connect your AI', 'plug')}
         <div className="sidebar-section">Administration</div>
         {nav('/settings', 'Settings', 'settings')}
       </nav>
@@ -57,7 +63,7 @@ export function AppShell() {
     <main className="main" inert={sidebarOpen ? true : undefined}>
       <header className="header"><div className="header-left"><button ref={menuRef} type="button" className="mobile-menu-btn" aria-label="Open navigation" aria-expanded={sidebarOpen} aria-controls="workspace-navigation" onClick={() => setSidebarOpen(true)}><Icon name="menu"/></button><div className="breadcrumb"><span className="breadcrumb-root">Workspace</span><Icon name="arrow" size={13}/><span className="breadcrumb-current">{title}</span></div></div><div className="header-right"><span className="react-live"><Icon name="shield" size={15}/>Authenticated session</span><span className="header-divider"/><span className="header-avatar" aria-hidden="true">{user.username.slice(0, 2).toUpperCase()}</span></div></header>
       <div className="content page-enter" id="workspace-content" tabIndex={-1}><Outlet /></div>
-      <footer className="app-footer"><span>Mimic Backup Systems</span><span>Configuration clarity. Recovery confidence. <span className="footer-version">v0.8.2</span></span></footer>
+      <footer className="app-footer"><span>Mimic Backup Systems</span><span>Configuration clarity. Recovery confidence. <span className="footer-version">v0.9.0</span></span></footer>
     </main>
   </div>
 }

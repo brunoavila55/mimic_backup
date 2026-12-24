@@ -371,7 +371,6 @@ type CredentialListStats struct {
 	Total       int
 	LinkedNodes int
 	Unused      int
-	CustomPorts int
 }
 
 type RoutineListStats struct {
@@ -517,9 +516,6 @@ func (h *SettingsHandler) GetCredentialsTab(c *fiber.Ctx) error {
 		stats.LinkedNodes += nodeCount
 		if nodeCount == 0 {
 			stats.Unused++
-		}
-		if credential.Port != 22 {
-			stats.CustomPorts++
 		}
 	}
 

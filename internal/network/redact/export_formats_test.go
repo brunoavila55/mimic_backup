@@ -65,3 +65,28 @@ func TestOrdinaryLinesStayReadable(t *testing.T) {
 		}
 	}
 }
+
+// Nothing after the first part of a value may stay visible.
+func TestWholeValueIsMasked(t *testing.T) {
+	for _, s := range []string{
+		`password cipher Ab1;$`, `password simple Ab1'$`, `password 0 Ab1"$`, `enable secret 0 Ab1;$`, `api-token=Ab1&$`,
+		` snmp-agent community read cipher Ab1;$`, `set password=Ab1\;$`, `password plain $`,
+		`ntp authentication-key 1 md5 $`, `ntp authentication-key 1 md5 $ 7`, `area 0 authentication-mode md5 1 plain $`,
+		`isis authentication-mode simple plain $`, `standby 1 authentication $`, `standby 1 authentication md5 key-string $`,
+		`standby 1 authentication md5 key-string 7 $`, `vrrp 1 authentication text $`,
+		`snmp-server user u g v3 auth sha $ priv aes 128 $`, `snmp-server user u g auth md5 $ priv $ localizedkey`,
+		`crypto isakmp key $ address 192.0.2.1`, `tacacs-server host 192.0.2.1 key 7 $`,
+	} {
+		for _, secret := range []string{"Kx9vQ2pLm", "84720193"} {
+			line := strings.ReplaceAll(s, "$", secret)
+			e := New([]byte("test"))
+			g := e.Apply([]string{line}, nil)
+			if strings.Contains(g.Lines[0], secret) || len(g.Suspicions) > 0 {
+				t.Errorf("%s -> %s (suspicions=%d)", line, g.Lines[0], len(g.Suspicions))
+			}
+			if again := e.Apply(g.Lines, nil); again.Lines[0] != g.Lines[0] {
+				t.Errorf("not idempotent: %s -> %s", g.Lines[0], again.Lines[0])
+			}
+		}
+	}
+}

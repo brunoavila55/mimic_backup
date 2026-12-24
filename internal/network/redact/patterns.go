@@ -20,8 +20,10 @@ var (
 		`(?:access[-_]?|auth[-_]?|api[-_]?|bot[-_]?|refresh[-_]?)?token|api[-_.]?key|authorization|bearer|chave|segredo|contraseña|` +
 		`(?:authentication-mode|authentication|auth)\s+(?:md5|hmac-sha256|simple)|irreversible-cipher|cipher|md5-password|tcp-md5|(?:ldp|ospf|bgp) md5` +
 		`)((?:\\?["'])?\s*[:=]\s*|\s+)`)
-	qualifier    = regexp.MustCompile(`(?i)^(?:read|write|ro|rw|simple|irreversible-cipher|cipher|encrypted|clear|plaintext|plain-text|ascii|hex|md5|sha[0-9]*|aes128|bearer|basic|0|5|6|7|8|9)\s+`)
-	keyID        = regexp.MustCompile(`^\d+\s+`)
+	qualifier = regexp.MustCompile(`(?i)^(?:read|write|ro|rw|simple|irreversible-cipher|cipher|encrypted|clear|plaintext|plain-text|ascii|hex|md5|sha[0-9]*|aes128|bearer|basic|plain|key-string|0|5|6|7|8|9)\s+`)
+	keyID     = regexp.MustCompile(`^\d+\s+`)
+	// "crypto isakmp key 123456 address 192.0.2.1": the number is the key itself.
+	notKeyID     = regexp.MustCompile(`(?i)^\d+\s+(?:address|hostname)\b`)
 	bgpCommunity = regexp.MustCompile(`^\d+:\d+(?::\d+)?(?:$|[,; \t])`)
 	urlLogin     = regexp.MustCompile(`(?i)\b[a-z][a-z0-9+.-]*://([^\s/@:"']+):([^\s/"']+)@`)
 	botToken     = regexp.MustCompile(`(?i)/bot([0-9]+:[a-z0-9_-]+)`)
@@ -53,6 +55,10 @@ func kindOf(key string) string {
 	return "senha"
 }
 
+// A quote or semicolon ends an unquoted value only when nothing else is glued to it.
+// Anywhere else it is part of the password, and stopping there would show the rest.
+var closing = regexp.MustCompile(`^(?:\\*["';])[\\"';)}\],]*(?:\s|$)`)
+
 // value locates the payload, excluding surrounding quotes, including the
 // escaped delimiters used for strings embedded in a RouterOS script.
 func value(s string, start int, kind string) interval {
@@ -80,16 +86,13 @@ func value(s string, start int, kind string) interval {
 	}
 	i := start
 	for i < len(s) {
-		if strings.ContainsRune(" \t\n\r\"';", rune(s[i])) {
+		if strings.IndexByte(" \t\n\r", s[i]) >= 0 || closing.MatchString(s[i:]) {
 			break
 		}
-		if s[i] == '&' && (kind == "token" || strings.Contains(s[max(0, start-128):start], "?")) {
+		if s[i] == '&' && strings.Contains(s[max(0, start-128):start], "?") {
 			break
 		}
-		if s[i] == '\\' && i+1 < len(s) {
-			if s[i+1] == '"' || s[i+1] == '\'' {
-				break
-			}
+		if s[i] == '\\' && i+1 < len(s) && strings.IndexByte(" \t\n\r", s[i+1]) < 0 {
 			i++
 		}
 		i++
@@ -123,7 +126,7 @@ func credentials(s string, snmp bool) []interval {
 				(key == "key" && strings.HasSuffix(before, "public")) {
 				continue
 			}
-			if strings.Contains(key, "md5") || strings.Contains(key, "sha256") || key == "key" {
+			if strings.Contains(key, "md5") || strings.Contains(key, "sha256") || strings.HasSuffix(key, "key") && !notKeyID.MatchString(s[i:]) {
 				if id := keyID.FindString(s[i:]); id != "" && i+len(id) < len(s) {
 					i += len(id)
 				}

@@ -204,7 +204,7 @@ func (e *Engine) replace(lines []string, s string, parts []part, found []interva
 	}
 }
 
-var safeTail = regexp.MustCompile(`(?i)^(?:(?:\\?["\x27])?\s*:\s*\\?["\x27]?\[SEGREDO:|(?:-auth|\s+(?:temp(?:orária)?|antiga|nova|provisória))?\s*[:=]?\s*["\x27]?\[SEGREDO:|-policy\b|-list\b|\s*[:=]\s*(?:""|'')|\s*[:= ]?\s*(?:(?:read|write|simple|cipher|irreversible-cipher|encrypted|md5|[0-9]+)\s+){0,4}[\\'"]*\[SEGREDO:|\s*[:= ]?\s*['"]?\\$)`)
+var safeTail = regexp.MustCompile(`(?i)^(?:(?:\\?["\x27])?\s*:\s*\\?["\x27]?\[SEGREDO:|(?:-auth|\s+(?:temp(?:orária)?|antiga|nova|provisória))?\s*[:=]?\s*["\x27]?\[SEGREDO:|-policy\b|-list\b|\s*[:=]\s*(?:""|'')|\s*[:= ]?\s*(?:(?:read|write|simple|cipher|irreversible-cipher|encrypted|plain|md5|[0-9]+)\s+){0,4}[\\'"]*\[SEGREDO:|\s*[:= ]?\s*['"]?\\$)`)
 
 func (r *Result) inspect(line int, s string) {
 	// Convert offsets incrementally, so many matches on one line stay linear.

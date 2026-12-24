@@ -243,6 +243,47 @@ func NextRunForSchedule(after time.Time, frequency, backupHour, backupDay string
 	return NextRunAfter(after, freqHours, backupHour, backupDay)
 }
 
+// saveVersion stores the configuration when it differs from the last version.
+func (s *SchedulerService) saveVersion(node *models.Node, config, configHash string) error {
+	var last models.NodeBackup
+	if err := s.db.Where("node_id = ? AND status = 'success'", node.ID).Order("version desc").First(&last).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return fmt.Errorf("load history: %w", err)
+	}
+	backup := models.NodeBackup{NodeID: node.ID, Config: config, Hash: configHash, Status: "success", Version: 1}
+	if last.ID == 0 {
+		return s.db.Create(&backup).Error
+	}
+	if last.Hash == configHash {
+		return nil
+	}
+	previous := last.Config
+	if driver, err := vendors.GetDriver(node.Vendor); err == nil {
+		// Versions stored by an older Mimic may still have lines that are now removed.
+		previous = driver.NormalizeConfig(previous)
+		if fmt.Sprintf("%x", sha256.Sum256([]byte(previous))) == configHash {
+			return nil
+		}
+	}
+	changes := diff.GenerateDiff(previous, config)
+	backup.Version, backup.DiffAdditions, backup.DiffDeletions = last.Version+1, changes.Additions, changes.Deletions
+	if err := s.db.Create(&backup).Error; err != nil {
+		return err
+	}
+	if node.IsSnoozed() {
+		log.Printf("[Scheduler] Alert suppressed for node %s (Drift) due to active snooze/maintenance mode.", node.Name)
+		return nil
+	}
+	var rules []models.AlertRule
+	s.db.Where("target_group = ? OR target_group = '*' OR target_group = 'Global'", node.Group).Find(&rules)
+	for _, rule := range rules {
+		if rule.Enabled && rule.AlertOnDiff {
+			msg := fmt.Sprintf("*Configuração alterada*\n\n*Equipamento:* %s\n*IP:* %s\n*Marca:* %s\n\n*Mudanças:* +%d linhas, -%d linhas\n*Nova versão:* v%d", node.Name, node.IP, node.Vendor, changes.Additions, changes.Deletions, backup.Version)
+			alert.Dispatch(s.db, rule, msg)
+		}
+	}
+	return nil
+}
+
 func (s *SchedulerService) runBackup(node *models.Node) {
 	log.Printf("Starting backup for node: %s", node.Name)
 	config, err := s.ssh.PerformBackup(node)
@@ -258,76 +299,18 @@ func (s *SchedulerService) runBackup(node *models.Node) {
 		configHash = fmt.Sprintf("%x", sha256.Sum256([]byte(config)))
 	}
 
-	// Logic for versioning: only create new backup if successful and hash changed
+	// A configuration that could not be stored is a failed backup: it must show on the
+	// screen and wait for the next run, not call the device again every minute.
 	if status == "success" {
-		var lastBackup models.NodeBackup
-		if err := s.db.Where("node_id = ? AND status = 'success'", node.ID).Order("version desc").First(&lastBackup).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-			log.Printf("[Scheduler] Failed to load backup history for node %s: %v", node.Name, err)
-			s.recordLog("error", "backup", fmt.Sprintf("Erro ao carregar o histórico de %s", node.Name), err.Error())
-			return
+		if err := s.saveVersion(node, config, configHash); err != nil {
+			log.Printf("[Scheduler] Failed to store backup for node %s: %v", node.Name, err)
+			s.recordLog("error", "backup", fmt.Sprintf("Erro ao salvar o backup de %s", node.Name), err.Error())
+			status = "error"
+			errorMessage = "A configuração foi lida, mas não pôde ser salva. Veja os registros."
 		}
+	}
 
-		if lastBackup.ID != 0 {
-			prevConfig := lastBackup.Config
-			prevHash := lastBackup.Hash
-			if prevHash != configHash {
-				if driver, err := vendors.GetDriver(node.Vendor); err == nil {
-					prevConfig = driver.NormalizeConfig(lastBackup.Config)
-					prevHash = fmt.Sprintf("%x", sha256.Sum256([]byte(prevConfig)))
-				}
-			}
-			if prevHash != configHash {
-				version := lastBackup.Version + 1
-
-				diffRes := diff.GenerateDiff(prevConfig, config)
-
-				backup := models.NodeBackup{
-					NodeID:        node.ID,
-					Config:        config,
-					Hash:          configHash,
-					Status:        status,
-					Error:         errorMessage,
-					Version:       version,
-					DiffAdditions: diffRes.Additions,
-					DiffDeletions: diffRes.Deletions,
-				}
-				if err := s.db.Create(&backup).Error; err != nil {
-					log.Printf("[Scheduler] Failed to persist backup for node %s: %v", node.Name, err)
-					s.recordLog("error", "backup", fmt.Sprintf("Erro ao salvar o backup de %s", node.Name), err.Error())
-					return
-				}
-
-				// Disparar alerta se o diff ocorreu
-				isSnoozed := node.AlertSnoozeUntil != nil && time.Now().Before(*node.AlertSnoozeUntil)
-				if !isSnoozed {
-					var rules []models.AlertRule
-					s.db.Where("target_group = ? OR target_group = '*' OR target_group = 'Global'", node.Group).Find(&rules)
-					for _, rule := range rules {
-						if rule.Enabled && rule.AlertOnDiff {
-							msg := fmt.Sprintf("*Configuração alterada*\n\n*Equipamento:* %s\n*IP:* %s\n*Marca:* %s\n\n*Mudanças:* +%d linhas, -%d linhas\n*Nova versão:* v%d", node.Name, node.IP, node.Vendor, diffRes.Additions, diffRes.Deletions, version)
-							alert.Dispatch(s.db, rule, msg)
-						}
-					}
-				} else {
-					log.Printf("[Scheduler] Alert suppressed for node %s (Drift) due to active snooze/maintenance mode.", node.Name)
-				}
-			}
-		} else {
-			backup := models.NodeBackup{
-				NodeID:  node.ID,
-				Config:  config,
-				Hash:    configHash,
-				Status:  status,
-				Error:   errorMessage,
-				Version: 1,
-			}
-			if err := s.db.Create(&backup).Error; err != nil {
-				log.Printf("[Scheduler] Failed to persist first backup for node %s: %v", node.Name, err)
-				s.recordLog("error", "backup", fmt.Sprintf("Erro ao salvar o backup de %s", node.Name), err.Error())
-				return
-			}
-		}
-
+	if status == "success" {
 		// Alerta de Recovery: Se o último status foi erro, significa que o serviço recuperou
 		if node.LastStatus == "error" {
 			isSnoozed := node.AlertSnoozeUntil != nil && time.Now().Before(*node.AlertSnoozeUntil)
@@ -445,7 +428,7 @@ func (s *SchedulerService) CheckExports() {
 	if strings.TrimSpace(settings.Host) == "" || strings.TrimSpace(settings.Username) == "" || strings.TrimSpace(settings.Password) == "" {
 		settings.LastExportStatus = "error"
 		settings.LastExportError = "Falta configurar o SFTP"
-		if err := s.db.Save(&settings).Error; err != nil {
+		if err := s.sftp.SaveStatus(&settings); err != nil {
 			log.Printf("[Scheduler] Failed to save incomplete SFTP status: %v", err)
 		}
 		return
@@ -483,8 +466,7 @@ func (s *SchedulerService) CheckExports() {
 	var lastErr string
 	for _, backup := range backups {
 		if err := s.sftp.Export(&backup, &settings); err == nil {
-			backup.Exported = true
-			if err := s.db.Save(&backup).Error; err != nil {
+			if err := s.db.Model(&models.NodeBackup{}).Where("id = ?", backup.ID).Update("exported", true).Error; err != nil {
 				lastErr = err.Error()
 				log.Printf("[Scheduler] Export completed but backup state could not be saved for ID %d: %v", backup.ID, err)
 				continue
@@ -508,7 +490,7 @@ func (s *SchedulerService) CheckExports() {
 		settings.LastExportStatus = "error"
 		settings.LastExportError = lastErr
 	}
-	if err := s.db.Save(&settings).Error; err != nil {
+	if err := s.sftp.SaveStatus(&settings); err != nil {
 		log.Printf("[Scheduler] Failed to save SFTP export status: %v", err)
 	}
 	if settings.LastExportStatus == "success" {

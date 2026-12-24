@@ -114,7 +114,17 @@ func New(ctx context.Context, dsn string) (*Module, error) {
 		DB:  db, Q: store.New(db), Auth: service, Log: log, MCP: mcpserver.New(db, service, base),
 	}
 	m := &Module{API: srv.API(), Public: srv.Public(), db: db, log: log}
-	m.nodes = nodes.New(db, backup.New(db, encryption, redaction, maxUpload), log)
+	backups := backup.New(db, encryption, redaction, maxUpload)
+	m.nodes = nodes.New(db, backups, log)
+	m.done.Go(func() {
+		n, err := backups.Remask(ctx)
+		if err != nil && ctx.Err() == nil {
+			log.Error("remask stored files", "error", err)
+		}
+		if n > 0 {
+			log.Info("stored files masked again", "count", n)
+		}
+	})
 	m.done.Go(func() { m.nodes.Run(ctx) })
 	m.done.Go(func() { m.sweep(ctx, service, log) })
 	return m, nil

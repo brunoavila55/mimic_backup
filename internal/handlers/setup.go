@@ -69,6 +69,12 @@ func setupAdminView(username, email, errMsg string) fiber.Map {
 	}
 }
 
+// bcrypt refuses anything longer. Accented letters take two bytes.
+const (
+	maxPasswordBytes = 72
+	passwordTooLong  = "A senha pode ter até 72 caracteres. Letras com acento contam como dois."
+)
+
 func validateInitialAdmin(username, email, password, confirm string) string {
 	if username == "" || password == "" || confirm == "" {
 		return "Informe o usuário, a senha e a repetição da senha."
@@ -88,8 +94,8 @@ func validateInitialAdmin(username, email, password, confirm string) string {
 	if len(password) < 8 {
 		return "A senha precisa ter pelo menos 8 caracteres."
 	}
-	if len(password) > 128 {
-		return "A senha pode ter até 128 caracteres."
+	if len(password) > maxPasswordBytes {
+		return passwordTooLong
 	}
 	if password != confirm {
 		return "As senhas são diferentes."

@@ -134,6 +134,23 @@ func (s *SftpService) TestConnection(settings *models.SftpSettings) error {
 	return nil
 }
 
+var unsafeName = regexp.MustCompile(`[^a-zA-Z0-9_-]`)
+
+// exportName has the backup ID because different names can become equal once
+// sanitized, and one file would replace the other.
+func exportName(backup *models.NodeBackup) string {
+	name := unsafeName.ReplaceAllString(backup.Node.Name, "_")
+	return fmt.Sprintf("%s_%s_%d.txt", name, backup.CreatedAt.Format("20060102_1504"), backup.ID)
+}
+
+// SaveStatus records how an export ended. It leaves the other settings alone,
+// because someone may have changed them while the files were being sent.
+func (s *SftpService) SaveStatus(settings *models.SftpSettings) error {
+	return s.DB.Model(&models.SftpSettings{}).Where("id = ?", settings.ID).Updates(map[string]any{
+		"last_export_at": settings.LastExportAt, "last_export_status": settings.LastExportStatus, "last_export_error": settings.LastExportError,
+	}).Error
+}
+
 func (s *SftpService) Export(backup *models.NodeBackup, settings *models.SftpSettings) error {
 	config, err := s.getClientConfig(settings)
 	if err != nil {
@@ -161,20 +178,18 @@ func (s *SftpService) Export(backup *models.NodeBackup, settings *models.SftpSet
 		}
 	}
 
-	// Sanitize Node Name to prevent Path Traversal
-	safeName := regexp.MustCompile(`[^a-zA-Z0-9_-]`).ReplaceAllString(backup.Node.Name, "_")
-
-	filename := fmt.Sprintf("%s_%v.txt", safeName, backup.CreatedAt.Format("20060102_1504"))
-	remotePath := path.Join(settings.Path, filename) // Use path.Join to ensure /
+	remotePath := path.Join(settings.Path, exportName(backup)) // Use path.Join to ensure /
 
 	f, err := client.Create(remotePath)
 	if err != nil {
 		return fmt.Errorf("erro ao criar o arquivo: %v", err)
 	}
-	defer f.Close()
-
 	if _, err := f.Write([]byte(backup.Config)); err != nil {
+		f.Close()
 		return fmt.Errorf("erro ao gravar o arquivo: %v", err)
+	}
+	if err := f.Close(); err != nil {
+		return fmt.Errorf("erro ao concluir o arquivo: %v", err)
 	}
 
 	return nil

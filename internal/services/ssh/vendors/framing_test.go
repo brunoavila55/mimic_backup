@@ -233,3 +233,14 @@ func TestVendorErrorOutputDetection(t *testing.T) {
 		})
 	}
 }
+
+func TestNXOSClockIsNotAChange(t *testing.T) {
+	d := &CiscoDriver{}
+	text := func(now string) string {
+		return "!Command: show running-config\n!Running configuration last done at: " + now + "\n!Time: " + now + "\n\nversion 9.3(5)\nhostname SW\n"
+	}
+	a, b := d.NormalizeConfig(text("Tue Jan  2 02:00:00 2026")), d.NormalizeConfig(text("Wed Jan  3 02:00:00 2026"))
+	if a != b || !strings.Contains(a, "hostname SW") {
+		t.Fatalf("%q\n%q", a, b)
+	}
+}

@@ -86,3 +86,10 @@ func TestWebhookDialRejectsPrivateDestination(t *testing.T) {
 		}
 	}
 }
+
+func TestTelegramHTML(t *testing.T) {
+	got := telegramHTML("*Falha no backup*\n\n*Equipamento:* core_01 <a> *x*")
+	if want := "<b>Falha no backup</b>\n\n<b>Equipamento:</b> core_01 &lt;a&gt; *x*"; got != want {
+		t.Fatalf("got %q", got)
+	}
+}

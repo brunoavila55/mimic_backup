@@ -82,3 +82,39 @@ func TestSyncBringsNodesAndBackups(t *testing.T) {
 	once()
 	expect("bad file skipped", `SELECT node_backup_id::text FROM devices WHERE node_id=2`, "5")
 }
+
+func TestRemaskReplacesOldMasks(t *testing.T) {
+	db := testdb.New(t)
+	b := backup.New(db, make([]byte, 32), []byte(strings.Repeat("k", 32)), 1<<20)
+	s := New(db, b, slog.New(slog.DiscardHandler))
+	if _, err := db.Exec(t.Context(), `INSERT INTO public.nodes(name, vendor) VALUES ('core-01', 'mikrotik')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(t.Context(), `INSERT INTO public.node_backups(node_id, config, status) VALUES (1, $1, 'success')`, config("")); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Once(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	var before, after string
+	read := func(v *string) {
+		t.Helper()
+		if err := db.QueryRow(t.Context(), `SELECT masked_text FROM backups`).Scan(v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	read(&before)
+	// As if an older Mimic had left part of the password visible.
+	if _, err := db.Exec(t.Context(), `UPDATE backups SET masked_text = masked_text || $1`, secret); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := b.Remask(t.Context()); err != nil || n != 1 {
+		t.Fatalf("changed=%d err=%v", n, err)
+	}
+	if read(&after); after != before {
+		t.Fatalf("got %q, want %q", after, before)
+	}
+	if n, err := b.Remask(t.Context()); err != nil || n != 0 {
+		t.Fatalf("second run: changed=%d err=%v", n, err)
+	}
+}

@@ -206,7 +206,7 @@ function Records({ tab, title, field = tab, empty, add, warning, view }) {
 
 const Credentials = () => (
   <Records tab="credentials" title="Credenciais" add="Nova credencial" empty="Nenhuma credencial cadastrada." warning="Uma credencial em uso não pode ser apagada: troque a dos equipamentos antes."
-    view={(c) => ({ title: c.name, text: `${c.username || 'Sem usuário'}, porta ${c.port} · ${usedBy(c.node_count)}`, tag: c.has_password ? 'Com senha' : 'Falta a senha', on: c.has_password })} />
+    view={(c) => ({ title: c.name, text: `${c.username || 'Sem usuário'} · ${usedBy(c.node_count)}`, tag: c.has_password ? 'Com senha' : 'Falta a senha', on: c.has_password })} />
 )
 const Routines = () => (
   <Records tab="routines" title="Rotinas de backup" add="Nova rotina" empty="Nenhuma rotina cadastrada." warning="Confira antes quais equipamentos seguem esta rotina."

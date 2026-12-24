@@ -6,10 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"log"
 	"net"
 	"net/http"
 	neturl "net/url"
+	"regexp"
 	"time"
 
 	"gorm.io/gorm"
@@ -161,13 +163,21 @@ func SendWebhook(url string, message string) error {
 	return nil
 }
 
+var boldLabel = regexp.MustCompile(`(?m)^\*([^*\n]+)\*`)
+
+// telegramHTML keeps the bold labels that start a line and escapes the rest. In
+// Markdown mode a name such as core_01 made Telegram refuse the whole message.
+func telegramHTML(message string) string {
+	return boldLabel.ReplaceAllString(html.EscapeString(message), "<b>$1</b>")
+}
+
 func SendTelegram(token string, chatID string, message string) error {
 	url := fmt.Sprintf("https://api.telegram.org/bot%s/sendMessage", token)
 
 	payload := map[string]string{
 		"chat_id":    chatID,
-		"text":       message,
-		"parse_mode": "Markdown",
+		"text":       telegramHTML(message),
+		"parse_mode": "HTML",
 	}
 
 	body, err := json.Marshal(payload)

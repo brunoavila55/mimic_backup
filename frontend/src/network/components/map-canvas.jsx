@@ -20,7 +20,7 @@ function edgeLook(e, selectedPath) {
   }
 }
 
-export function MapCanvas({ data, selected, selectedPath, picking, onSelect, onMove, onReset, onLink, onEdge }) {
+export function MapCanvas({ data, selected, selectedPath, picking, onSelect, onMove, onReset, onLink, onEdge, readOnly }) {
   const [expanded, setExpanded] = useState(() => new Set())
   const [moving, setMoving] = useState(null) // device following the pointer: {id, x, y}
   const settled = useMemo(() => layoutMap(data, expanded), [data, expanded])
@@ -94,7 +94,7 @@ export function MapCanvas({ data, selected, selectedPath, picking, onSelect, onM
     }
     const device = Number(e.target.closest('[data-device]')?.dataset.device) || null
     // On touch, dragging a device moves the map: positions are set on a computer and links in the list.
-    const type = !device || e.pointerType === 'touch' || picking ? 'pan' : e.target.closest('[data-link]') ? 'link' : 'move'
+    const type = !device || e.pointerType === 'touch' || picking || readOnly ? 'pan' : e.target.closest('[data-link]') ? 'link' : 'move'
     gesture.current = { type, device, x: e.clientX, y: e.clientY, view, moved: false }
     if (type === 'move') {
       const n = layout.nodes.get(device)
@@ -205,10 +205,10 @@ export function MapCanvas({ data, selected, selectedPath, picking, onSelect, onM
               <div key={n.id} data-device={d.id} style={{ left: n.x, top: n.y, width: n.w, height: n.h }} className={cx('group absolute', (moving?.id === d.id || selected === d.id) && 'z-10')}>
               <button
                 type="button"
-                aria-keyshortcuts={picking ? undefined : 'ArrowUp ArrowDown ArrowLeft ArrowRight'}
+                aria-keyshortcuts={picking || readOnly ? undefined : 'ArrowUp ArrowDown ArrowLeft ArrowRight'}
                 onKeyDown={(e) => {
                   const step = ARROWS[e.key]
-                  if (!step || picking) return
+                  if (!step || picking || readOnly) return
                   e.preventDefault()
                   const by = e.shiftKey ? 40 : 8
                   onMove(d.id, { x: snap(n.x + step[0] * by), y: snap(n.y + step[1] * by) })
@@ -217,7 +217,7 @@ export function MapCanvas({ data, selected, selectedPath, picking, onSelect, onM
                 onClick={() => onSelect(d.id)}
                 className={cx(
                   'flex size-full items-center gap-2 rounded-control border bg-surface px-2.5 text-left',
-                  picking ? 'cursor-copy' : moving?.id === d.id ? 'cursor-grabbing shadow-pop' : 'cursor-move',
+                  picking ? 'cursor-copy' : readOnly ? 'cursor-pointer' : moving?.id === d.id ? 'cursor-grabbing shadow-pop' : 'cursor-move',
                   step.length || selected === d.id || drag?.over === d.id ? 'border-action outline-1 outline-action' : pathDevices.has(d.id) ? 'border-action' : n.small ? 'border-line' : 'border-line-strong',
                   selectedPath && !pathDevices.has(d.id) && 'opacity-45',
                   'hover:bg-surface-2',
@@ -230,7 +230,7 @@ export function MapCanvas({ data, selected, selectedPath, picking, onSelect, onM
                 </span>
                 {d.worst_severity && <SeverityIcon severity={d.worst_severity} size={n.small ? 14 : 16} />}
               </button>
-              {!picking && (
+              {!picking && !readOnly && (
                 // Mouse shortcut. With the keyboard or on touch, links are made in the list or on the device page.
                 <span
                   data-link

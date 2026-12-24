@@ -6,9 +6,9 @@
         roleDescription() {
             const descriptions = {
                 Administrator: 'Acesso total a usuários, configurações e operação.',
-                Operator: 'Gerencia nodes, credenciais, rotinas, envios e backups.',
+                Operator: 'Gerencia equipamentos, credenciais, rotinas, envios e backups.',
                 Auditor: 'Só consulta os registros do sistema.',
-                Viewer: 'Só consulta nodes, backups e situação.'
+                Viewer: 'Só consulta equipamentos, backups e situação.'
             };
             return descriptions[this.role] || descriptions.Viewer;
         }
@@ -149,7 +149,7 @@
             {{ if .IsEdit }}
             <div class="user-side-card">
                 <div class="user-profile-preview">
-                    <img src="{{ if .EditUser.Avatar }}{{ .EditUser.Avatar }}{{ else }}https://ui-avatars.com/api/?name={{ .EditUser.Username }}&background=1c1f28&color=e8eaed&bold=true&size=96{{ end }}" alt="{{ .EditUser.Username }}" />
+                    <img src="{{ if .EditUser.Avatar }}{{ .EditUser.Avatar }}{{ else }}/static/img/avatar.svg{{ end }}" alt="{{ .EditUser.Username }}" />
                     <div>
                         <h2>{{ .EditUser.Username }}</h2>
                         <p>{{ if .EditUser.Email }}{{ .EditUser.Email }}{{ else }}Sem e-mail{{ end }}</p>

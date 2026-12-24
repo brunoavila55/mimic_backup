@@ -20,7 +20,7 @@
                 Agendamento
             </div>
             <h1 class="page-title">Rotinas de backup</h1>
-            <p class="page-desc">Horários de backup compartilhados. Pause quando precisar e veja quais nodes usam cada rotina.</p>
+            <p class="page-desc">Horários de backup compartilhados. Pause quando precisar e veja quais equipamentos usam cada rotina.</p>
         </div>
         <a href="/settings/routines/new" class="btn btn-primary">
             <i class="bx bx-plus"></i>
@@ -54,7 +54,7 @@
             <i class="bx bx-server"></i>
             <div>
                 <strong>{{ .RoutineStats.LinkedNodes }}</strong>
-                <span>Nodes que usam</span>
+                <span>Equipamentos que usam</span>
             </div>
         </div>
     </div>
@@ -64,7 +64,7 @@
             <i class="bx bx-search"></i>
             <input type="search"
                    class="form-input"
-                   placeholder="Buscar por rotina, frequência, horário ou node..."
+                   placeholder="Buscar por rotina, frequência, horário ou equipamento..."
                    x-model.debounce.150ms="query" />
         </div>
         <div class="routines-filter-group" role="group" aria-label="Filtro de rotinas">
@@ -132,14 +132,14 @@
             </div>
 
             <div class="routine-usage">
-                <span>Nodes que usam</span>
+                <span>Equipamentos que usam</span>
                 <strong>{{ $usage }}</strong>
                 {{ if gt $usage 0 }}
                 <small>
                     {{ range $idx, $node := .Nodes }}{{ if lt $idx 3 }}{{ if $idx }}, {{ end }}{{ $node.Name }}{{ end }}{{ end }}{{ if gt $usage 3 }} e mais{{ end }}
                 </small>
                 {{ else }}
-                <small>Pronta para usar no cadastro de um node.</small>
+                <small>Pronta para usar no cadastro de um equipamento.</small>
                 {{ end }}
             </div>
 
@@ -150,7 +150,7 @@
                 {{ if gt $usage 0 }}
                 <button type="button"
                         class="action-btn danger is-disabled"
-                        title="Mude os nodes de rotina antes de apagar."
+                        title="Mude os equipamentos de rotina antes de apagar."
                         aria-label="Não dá para apagar enquanto estiver em uso"
                         disabled>
                     <i class="bx bx-trash"></i>
@@ -181,7 +181,7 @@
     <div class="routines-empty">
         <i class="bx bx-time-five"></i>
         <strong>Nenhuma rotina ainda</strong>
-        <span>Crie um horário e depois escolha-o no cadastro do node.</span>
+        <span>Crie um horário e depois escolha-o no cadastro do equipamento.</span>
         <a href="/settings/routines/new" class="btn btn-primary btn-sm">
             <i class="bx bx-plus"></i>
             Nova rotina

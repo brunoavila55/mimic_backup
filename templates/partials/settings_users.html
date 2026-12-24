@@ -97,7 +97,7 @@
                  x-transition>
             <div class="user-card-main">
                 <div class="user-card-avatar">
-                    <img src="{{ if .Avatar }}{{ .Avatar }}{{ else }}https://ui-avatars.com/api/?name={{ .Username }}&background=1c1f28&color=e8eaed&bold=true&size=80{{ end }}" alt="{{ .Username }}" />
+                    <img src="{{ if .Avatar }}{{ .Avatar }}{{ else }}/static/img/avatar.svg{{ end }}" alt="{{ .Username }}" />
                 </div>
                 <div class="user-card-copy">
                     <div class="user-title-line">
@@ -126,7 +126,7 @@
             <div class="user-access">
                 <span>Nível de acesso</span>
                 <strong>{{ if eq .Role "Administrator" }}Total{{ else if eq .Role "Operator" }}Operação{{ else if eq .Role "Auditor" }}Auditoria{{ else }}Só consulta{{ end }}</strong>
-                <small>{{ if eq .Role "Administrator" }}Gerencia usuários, configurações e toda a operação.{{ else if eq .Role "Operator" }}Gerencia nodes, credenciais, rotinas e backups.{{ else if eq .Role "Auditor" }}Consulta os registros do sistema.{{ else }}Só vê nodes, backups e situação.{{ end }}</small>
+                <small>{{ if eq .Role "Administrator" }}Gerencia usuários, configurações e toda a operação.{{ else if eq .Role "Operator" }}Gerencia equipamentos, credenciais, rotinas e backups.{{ else if eq .Role "Auditor" }}Consulta os registros do sistema.{{ else }}Só vê equipamentos, backups e situação.{{ end }}</small>
             </div>
 
             <div class="user-actions">

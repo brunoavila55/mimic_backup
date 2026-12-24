@@ -118,11 +118,11 @@ func (h *NodeHandler) ListNodes(c *fiber.Ctx) error {
 	}
 	result, err := h.loadNodeList(filters, time.Now())
 	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).SendString("Não foi possível carregar os nodes")
+		return c.Status(fiber.StatusInternalServerError).SendString("Não foi possível carregar os equipamentos")
 	}
 
 	data := fiber.Map{
-		"Title":        "Nodes",
+		"Title":        "Equipamentos",
 		"Username":     c.Locals("username"),
 		"Avatar":       c.Locals("avatar"),
 		"Role":         c.Locals("role"),
@@ -149,7 +149,7 @@ func (h *NodeHandler) NodeDetails(c *fiber.Ctx) error {
 	if err := h.DB.Preload("Backups", func(db *gorm.DB) *gorm.DB {
 		return db.Order("version desc")
 	}).Preload("Credential").Where("id = ?", id).First(&node).Error; err != nil {
-		return c.Status(404).SendString("Node não encontrado")
+		return c.Status(404).SendString("Equipamento não encontrado")
 	}
 
 	data := fiber.Map{
@@ -207,7 +207,7 @@ func (h *NodeHandler) GetBackupDiff(c *fiber.Ctx) error {
 
 	// Compute initial diff
 	var leftContent string
-	var leftVersion string = "None"
+	var leftVersion = noVersion
 	var leftID uint
 	if hasPrev {
 		leftContent = prevBackup.Config
@@ -241,7 +241,7 @@ func (h *NodeHandler) CompareBackups(c *fiber.Ctx) error {
 	var rightBackup models.NodeBackup
 
 	var leftContent string
-	var leftVersion string = "None"
+	var leftVersion = noVersion
 	if leftID != "" && leftID != "0" {
 		if err := h.DB.Where("id = ?", leftID).First(&leftBackup).Error; err == nil {
 			leftContent = leftBackup.Config
@@ -443,19 +443,19 @@ func (h *SettingsHandler) GetSettings(c *fiber.Ctx) error {
 
 func (h *SettingsHandler) renderTab(c *fiber.Ctx, tab string, data fiber.Map) error {
 	titles := map[string]string{
-		"users":       "Users",
-		"credentials": "SSH Credentials",
-		"routines":    "Backup Routines",
+		"users":       "Usuários",
+		"credentials": "Credenciais SSH",
+		"routines":    "Rotinas de backup",
 		"sftp":        "Configuração do SFTP",
-		"export":      "Export",
-		"logs":        "System Logs",
-		"alerts":      "Alerting Rules",
-		"profile":     "My Profile",
+		"export":      "Envio",
+		"logs":        "Registros",
+		"alerts":      "Regras de alerta",
+		"profile":     "Meu perfil",
 	}
 
 	data["Title"] = titles[tab]
 	if data["Title"] == "" {
-		data["Title"] = "Settings"
+		data["Title"] = "Configurações"
 	}
 
 	data["Username"] = c.Locals("username")

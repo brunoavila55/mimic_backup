@@ -48,7 +48,7 @@
             <i class="bx bx-globe"></i>
             <div>
                 <strong>{{ .AlertStats.Global }}</strong>
-                <span>Para todos os nodes</span>
+                <span>Para todos os equipamentos</span>
             </div>
         </div>
         <div class="alerts-metric {{ if gt .AlertStats.MissingEvents 0 }}warning{{ end }}">
@@ -106,7 +106,7 @@
                         {{ end }}
                     </div>
                     <div class="alert-meta">
-                        <span><i class="bx bx-target-lock"></i>{{ if or (eq .TargetGroup "*") (eq .TargetGroup "Global") }}Todos os nodes{{ else }}{{ .TargetGroup }}{{ end }}</span>
+                        <span><i class="bx bx-target-lock"></i>{{ if or (eq .TargetGroup "*") (eq .TargetGroup "Global") }}Todos os equipamentos{{ else }}{{ .TargetGroup }}{{ end }}</span>
                         <span><i class="bx {{ if eq .Provider "telegram" }}bxl-telegram{{ else }}bx-world{{ end }}"></i>{{ if eq .Provider "telegram" }}Telegram{{ else }}Webhook{{ end }}</span>
                         <span><i class="bx bx-calendar"></i>Criado em {{ .CreatedAt.Format "02/01/2006" }}</span>
                     </div>

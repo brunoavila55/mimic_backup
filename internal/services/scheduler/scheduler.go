@@ -256,11 +256,9 @@ func (s *SchedulerService) runBackup(node *models.Node) {
 			return
 		}
 
-		version := 1
 		if lastBackup.ID != 0 {
-			version = lastBackup.Version
 			if lastBackup.Hash != configHash {
-				version++
+				version := lastBackup.Version + 1
 
 				diffRes := diff.GenerateDiff(lastBackup.Config, config)
 
@@ -287,7 +285,7 @@ func (s *SchedulerService) runBackup(node *models.Node) {
 					s.db.Where("target_group = ? OR target_group = '*' OR target_group = 'Global'", node.Group).Find(&rules)
 					for _, rule := range rules {
 						if rule.Enabled && rule.AlertOnDiff {
-							msg := fmt.Sprintf("*Configuração alterada*\n\n*Node:* %s\n*IP:* %s\n*Marca:* %s\n\n*Mudanças:* +%d linhas, -%d linhas\n*Nova versão:* v%d", node.Name, node.IP, node.Vendor, diffRes.Additions, diffRes.Deletions, version)
+							msg := fmt.Sprintf("*Configuração alterada*\n\n*Equipamento:* %s\n*IP:* %s\n*Marca:* %s\n\n*Mudanças:* +%d linhas, -%d linhas\n*Nova versão:* v%d", node.Name, node.IP, node.Vendor, diffRes.Additions, diffRes.Deletions, version)
 							alert.Dispatch(s.db, rule, msg)
 						}
 					}
@@ -319,7 +317,7 @@ func (s *SchedulerService) runBackup(node *models.Node) {
 				s.db.Where("target_group = ? OR target_group = '*' OR target_group = 'Global'", node.Group).Find(&rules)
 				for _, rule := range rules {
 					if rule.Enabled && rule.AlertOnFailure {
-						msg := fmt.Sprintf("*Backup normalizado*\n\n*Node:* %s\n*IP:* %s\n\nO backup voltou a funcionar.", node.Name, node.IP)
+						msg := fmt.Sprintf("*Backup normalizado*\n\n*Equipamento:* %s\n*IP:* %s\n\nO backup voltou a funcionar.", node.Name, node.IP)
 						alert.Dispatch(s.db, rule, msg)
 					}
 				}
@@ -347,7 +345,7 @@ func (s *SchedulerService) runBackup(node *models.Node) {
 				s.db.Where("target_group = ? OR target_group = '*' OR target_group = 'Global'", node.Group).Find(&rules)
 				for _, rule := range rules {
 					if rule.Enabled && rule.AlertOnFailure {
-						msg := fmt.Sprintf("*Falha no backup*\n\n*Node:* %s\n*IP:* %s\n*Erro:* %s", node.Name, node.IP, errorMessage)
+						msg := fmt.Sprintf("*Falha no backup*\n\n*Equipamento:* %s\n*IP:* %s\n*Erro:* %s", node.Name, node.IP, errorMessage)
 						alert.Dispatch(s.db, rule, msg)
 					}
 				}
@@ -363,11 +361,14 @@ func (s *SchedulerService) runBackup(node *models.Node) {
 	node.LastStatus = status
 	node.LastError = errorMessage
 	now := time.Now()
-	node.LastBackupAt = &now
+	if status == "success" {
+		// A failed attempt must not look like a recent backup.
+		node.LastBackupAt = &now
+	}
 
 	// Calculate next backup time based on frequency, anchored to the
 	// operator's preferred backup time/day when one is configured.
-	freqHours := 24
+	var freqHours int
 	backupHour := node.BackupHour
 	backupDay := node.BackupDay
 	if node.ScheduleType == "routine" && node.RoutineID != nil {
@@ -392,7 +393,7 @@ func (s *SchedulerService) runBackup(node *models.Node) {
 		"device_model": node.DeviceModel, "os_version": node.OSVersion, "serial": node.Serial,
 	}).Error; err != nil {
 		log.Printf("[Scheduler] Failed to update node %s after backup: %v", node.Name, err)
-		s.recordLog("error", "backup", fmt.Sprintf("Erro ao atualizar o node %s depois do backup", node.Name), err.Error())
+		s.recordLog("error", "backup", fmt.Sprintf("Erro ao atualizar %s depois do backup", node.Name), err.Error())
 		return
 	}
 	if status == "success" {

@@ -10,6 +10,7 @@ import (
 	"mimic/internal/middleware"
 	"mimic/internal/models"
 	"mimic/internal/network"
+	"mimic/internal/notify"
 	"mimic/internal/services/scheduler"
 	"mimic/internal/services/sftp"
 	appcrypto "mimic/pkg/crypto"
@@ -81,6 +82,10 @@ func main() {
 		"CREATE UNIQUE INDEX IF NOT EXISTS idx_node_backups_success_version ON node_backups (node_id, version) WHERE deleted_at IS NULL AND status = 'success'",
 		"CREATE INDEX IF NOT EXISTS idx_node_backups_lookup ON node_backups (node_id, status, created_at DESC)",
 		"CREATE INDEX IF NOT EXISTS idx_system_logs_created_at ON system_logs (created_at DESC)",
+		// Until 0.10 a failed attempt also moved last_backup_at. Put it back to the last version kept.
+		`UPDATE nodes n SET last_backup_at = (SELECT max(s.created_at) FROM node_backups s WHERE s.node_id = n.id AND s.status = 'success' AND s.deleted_at IS NULL)
+		 WHERE n.last_status = 'error' AND EXISTS (SELECT 1 FROM node_backups f WHERE f.node_id = n.id AND f.status = 'error'
+		   AND f.created_at BETWEEN n.last_backup_at - interval '5 seconds' AND n.last_backup_at)`,
 	} {
 		if err := db.Exec(statement).Error; err != nil {
 			log.Fatalf("failed to install database integrity constraint: %v", err)
@@ -134,13 +139,14 @@ func main() {
 
 	// Template Engine
 	engine := html.New("./templates", ".html")
-	engine.Reload(true)
+	engine.Reload(strings.EqualFold(os.Getenv("TEMPLATE_RELOAD"), "true")) // only while editing the templates
 	engine.AddFunc("AppVersion", func() string {
 		return appVersion
 	})
 	assetVersions := map[string]string{
-		"/static/css/style.css": assetFingerprint("./static/css/style.css"),
-		"/static/css/login.css": assetFingerprint("./static/css/login.css"),
+		"/static/css/style.css":     assetFingerprint("./static/css/style.css"),
+		"/static/css/login.css":     assetFingerprint("./static/css/login.css"),
+		"/static/css/workspace.css": assetFingerprint("./static/css/workspace.css"),
 	}
 	engine.AddFunc("label", handlers.Label)
 	engine.AddFunc("AssetVersion", func(path string) string {
@@ -193,7 +199,7 @@ func main() {
 	dashboardHandler := &handlers.DashboardHandler{DB: db}
 	nodeHandler := &handlers.NodeHandler{DB: db}
 	settingsHandler := &handlers.SettingsHandler{DB: db, Store: store, Sftp: sftpService}
-	formHandler := &handlers.FormHandler{DB: db, Store: store, Sftp: sftpService}
+	formHandler := &handlers.FormHandler{DB: db, Store: store, Sftp: sftpService, NodesChanged: networkModule.NodesChanged}
 	apiHandler := &handlers.APIHandler{DB: db, Store: store}
 
 	// ── Setup Middleware ───────────────────────────────
@@ -257,7 +263,9 @@ func main() {
 	app.Get("/network/*", networkHandler.Page)
 
 	// ── Auth Routes (public) ──────────────────────────
-	spaEnabled := strings.EqualFold(os.Getenv("SPA_ENABLED"), "true")
+	// The React screens are the default. Without them compiled, or with SPA_ENABLED=false, the older pages answer.
+	_, spaErr := os.Stat("./frontend/dist/index.html")
+	spaEnabled := strings.EqualFold(os.Getenv("SPA_ENABLED"), "true") || (os.Getenv("SPA_ENABLED") == "" && spaErr == nil)
 	serveSPA := func(c *fiber.Ctx) error {
 		if _, err := os.Stat("./frontend/dist/index.html"); err != nil {
 			return c.Status(fiber.StatusServiceUnavailable).SendString("A interface não foi compilada")
@@ -320,7 +328,8 @@ func main() {
 	// ── Settings Hub ──────────────────────────────────
 	spaOrLegacy := func(legacy fiber.Handler) fiber.Handler {
 		return func(c *fiber.Ctx) error {
-			if spaEnabled && c.Query("legacy") != "1" {
+			// A partial must never receive the whole React page.
+			if spaEnabled && c.Query("legacy") != "1" && c.Get("HX-Request") != "true" {
 				return serveSPA(c)
 			}
 			return legacy(c)
@@ -336,6 +345,12 @@ func main() {
 	app.Get("/settings/alerts", middleware.RequirePermission(access.ManageSystem), spaOrLegacy(settingsHandler.GetAlertsTab))
 	app.Get("/settings/logs", middleware.RequirePermission(access.ViewAudit), spaOrLegacy(settingsHandler.GetLogsTab))
 	app.Get("/settings/profile", spaOrLegacy(settingsHandler.GetProfileTab))
+	if spaEnabled {
+		// These exist only in React.
+		for _, tab := range []string{"ia", "mascaras", "locais", "historico"} {
+			app.Get("/settings/"+tab, serveSPA)
+		}
+	}
 
 	// ── Settings Forms ────────────────────────────────
 	app.Get("/settings/users/new", middleware.RequireAdmin(), formHandler.NewUser)
@@ -372,7 +387,7 @@ func main() {
 	// ── HTMX Actions ──────────────────────────────────
 	app.Post("/trigger-backups", middleware.RequirePermission(access.RunBackups), func(c *fiber.Ctx) error {
 		if !sch.StartBackupCycle() {
-			c.Set("HX-Trigger", `{"showNotification": {"message": "A backup cycle is already running", "type": "warning"}}`)
+			notify.Set(c, "Já existe uma rodada de backups em andamento.", "warning")
 			return c.SendStatus(fiber.StatusConflict)
 		}
 		return c.SendStatus(fiber.StatusAccepted)
@@ -382,14 +397,14 @@ func main() {
 		id := c.Params("id")
 		var node models.Node
 		if err := db.Preload("Credential").Preload("AccessAgent").Where("id = ?", id).First(&node).Error; err != nil {
-			c.Set("HX-Trigger", `{"showNotification": {"message": "Node não encontrado", "type": "error"}}`)
+			notify.Set(c, "Equipamento não encontrado", "error")
 			return c.SendStatus(fiber.StatusNotFound)
 		}
 		if !sch.StartBackup(&node) {
-			c.Set("HX-Trigger", `{"showNotification": {"message": "A backup for this node is already running", "type": "warning"}}`)
+			notify.Set(c, "O backup deste equipamento já está em andamento.", "warning")
 			return c.SendStatus(fiber.StatusConflict)
 		}
-		c.Set("HX-Trigger", `{"showNotification": {"message": "Manual backup started", "type": "success"}}`)
+		notify.Set(c, "Backup iniciado. O resultado aparece em instantes.", "success")
 		return c.SendStatus(200)
 	})
 

@@ -9,8 +9,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <link rel="icon" type="image/x-icon" href="/static/img/favicon.ico" />
     <link rel="stylesheet" href="/static/css/style.css?v={{ AssetVersion "/static/css/style.css" }}" />
-    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
-    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="/static/vendor/htmx-1.9.10.min.js"></script>
+    <script defer src="/static/vendor/alpine-3.17.6.min.js"></script>
     <style>[x-cloak] { display: none !important; }</style>
     <link rel="stylesheet" href="/static/css/workspace.css?v={{ AssetVersion "/static/css/workspace.css" }}" />
 </head>
@@ -23,23 +23,17 @@
         <aside class="sidebar">
             <div class="sidebar-logo">
                 <img src="/static/img/logo.svg" alt="Logo Mimic" style="height: 28px; width: auto;" />
-                <span class="sidebar-logo-text">mimic<span>BACKUP DE REDE</span></span>
+                <span class="sidebar-logo-text">mimic<span>INFRAESTRUTURA DE REDE</span></span>
             </div>
 
             <nav class="sidebar-nav" aria-label="Menu principal">
-                <div class="sidebar-section">Backups</div>
                 <a href="/" class="sidebar-link {{ if eq .CurrentRoute "dashboard" }}active{{ end }}">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
                     <span>Visão geral</span>
                 </a>
                 <a href="/nodes" class="sidebar-link {{ if eq .CurrentRoute "nodes" }}active{{ end }}">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="7" rx="2"/><path d="M8 6h1m-1 11h1"/></svg>
-                    <span>Nodes</span>
-                </a>
-                <div class="sidebar-section">Rede</div>
-                <a href="/network" class="sidebar-link">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
-                    <span>Análise</span>
+                    <span>Equipamentos</span>
                 </a>
                 <a href="/network/mapa" class="sidebar-link">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="m10.8 7.2-4.6 9.6M13.2 7.2l4.6 9.6M7.5 19h9"/></svg>
@@ -48,14 +42,6 @@
                 <a href="/network/achados" class="sidebar-link">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.6 2.4 17.4A1.8 1.8 0 0 0 4 20h16a1.8 1.8 0 0 0 1.6-2.6L13.7 3.6a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>
                     <span>Achados</span>
-                </a>
-                <a href="/network/equipamentos" class="sidebar-link">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="7" rx="2"/><path d="M8 6h1m-1 11h1"/></svg>
-                    <span>Equipamentos</span>
-                </a>
-                <a href="/network/configuracoes" class="sidebar-link">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5m6-5v5M6 8h12v3a6 6 0 0 1-12 0Zm6 9v4"/></svg>
-                    <span>Conexões de IA</span>
                 </a>
                 <div class="sidebar-section">Administração</div>
                 <a href="/settings" class="sidebar-link {{ if or (eq .CurrentRoute "settings") (eq .CurrentRoute "credentials") (eq .CurrentRoute "routines") (eq .CurrentRoute "users") (eq .CurrentRoute "sftp") (eq .CurrentRoute "alerts") (eq .CurrentRoute "export") (eq .CurrentRoute "logs") (eq .CurrentRoute "profile") }}active{{ end }}">
@@ -67,7 +53,7 @@
             <div class="sidebar-user">
                 <div class="sidebar-user-inner">
                     <div class="user-avatar">
-                        <img src="{{ if .Avatar }}{{ .Avatar }}{{ else }}https://ui-avatars.com/api/?name={{ .Username }}&background=1c1f28&color=e8eaed&bold=true&size=60{{ end }}"
+                        <img src="{{ if .Avatar }}{{ .Avatar }}{{ else }}/static/img/avatar.svg{{ end }}"
                              alt="{{ .Username }}" />
                     </div>
                     <div class="user-info">
@@ -82,7 +68,7 @@
                     </button>
                 </form>
                 <div style="padding: 12px 16px; font-size: 11px; font-weight: 500; color: var(--text-muted); opacity: 0.5; text-align: center;">
-                    Mimic Backup v{{ AppVersion }}
+                    Mimic v{{ AppVersion }}
                 </div>
             </div>
         </aside>
@@ -115,7 +101,7 @@
             </div>
 
             <footer class="app-footer">
-                &copy; 2026 Mimic Backup Systems v{{ AppVersion }}
+                &copy; 2026 Mimic v{{ AppVersion }}
             </footer>
         </main>
     </div>

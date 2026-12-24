@@ -3,8 +3,8 @@
             showPassword: false,
             removePhoto: false,
             photoName: '',
-            avatarPreview: '{{ if .ProfileUser.Avatar }}{{ .ProfileUser.Avatar | js }}{{ else }}https://ui-avatars.com/api/?name={{ .ProfileUser.Username | js }}&background=1c1f28&color=e8eaed&bold=true&size=240{{ end }}',
-            fallbackAvatar: 'https://ui-avatars.com/api/?name={{ .ProfileUser.Username | js }}&background=1c1f28&color=e8eaed&bold=true&size=240',
+            avatarPreview: '{{ if .ProfileUser.Avatar }}{{ .ProfileUser.Avatar | js }}{{ else }}/static/img/avatar.svg{{ end }}',
+            fallbackAvatar: '/static/img/avatar.svg',
             previewPhoto(event) {
                 const file = event.target.files[0];
                 if (!file) return;
@@ -65,16 +65,16 @@
                 <span>Permissão</span>
                 {{ if eq .ProfileUser.Role "Administrator" }}
                 <strong>Controle total</strong>
-                <p>Usuários, nodes, integrações e operação.</p>
+                <p>Usuários, equipamentos, integrações e operação.</p>
                 {{ else if eq .ProfileUser.Role "Operator" }}
                 <strong>Operação</strong>
-                <p>Nodes, credenciais, rotinas, envios e backups.</p>
+                <p>Equipamentos, credenciais, rotinas, envios e backups.</p>
                 {{ else if eq .ProfileUser.Role "Auditor" }}
                 <strong>Auditoria</strong>
                 <p>Registros do sistema.</p>
                 {{ else }}
                 <strong>Só consulta</strong>
-                <p>Nodes, backups e situação da rede.</p>
+                <p>Equipamentos, backups e situação da rede.</p>
                 {{ end }}
             </div>
         </aside>
@@ -112,7 +112,7 @@
             <div class="profile-photo-control">
                 <img :src="avatarPreview" alt="Foto escolhida" />
                 <div>
-                    <strong x-text="photoName || '{{ if .ProfileUser.Avatar }}Current profile photo{{ else }}Generated initials{{ end }}'"></strong>
+                    <strong x-text="photoName || '{{ if .ProfileUser.Avatar }}Foto atual{{ else }}Sem foto{{ end }}'"></strong>
                     <span>JPEG ou PNG, até 2 MB, de 32 a 4096 px.</span>
                     <div class="profile-photo-actions">
                         <label for="profile-avatar" class="btn btn-secondary btn-sm">

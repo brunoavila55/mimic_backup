@@ -232,8 +232,17 @@ func (s *Server) getOverview(w http.ResponseWriter, r *http.Request) {
 	staleCutoff := time.Now().Add(-staleBackupAge)
 	staleAll := make([]staleBackupJSON, 0)
 
-	for _, row := range devRows {
-		d := toDeviceJSON(row)
+	devices := make([]deviceJSON, len(devRows))
+	refs := make([]*deviceJSON, len(devRows))
+	for i, row := range devRows {
+		devices[i] = toDeviceJSON(row)
+		refs[i] = &devices[i]
+	}
+	if err := s.withCollection(ctx, nil, refs...); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	for _, d := range devices {
 		devByID[d.ID] = d
 
 		reading.Total++

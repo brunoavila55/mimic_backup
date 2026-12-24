@@ -12,7 +12,7 @@
                 Envio de backups
             </div>
             <h2>Envio por SFTP</h2>
-            <p>Acompanhe o último backup de cada node ativo e envie para outro servidor.</p>
+            <p>Acompanhe o último backup de cada equipamento ativo e envie para outro servidor.</p>
         </div>
         <div class="export-hero-actions">
             <a href="/settings/sftp" class="btn btn-secondary">
@@ -35,7 +35,7 @@
     <div class="export-metrics">
         <div class="export-metric">
             <i class="bx bx-server"></i>
-            <div><strong>{{ .ExportStats.ActiveNodes }}</strong><span>Nodes ativos</span></div>
+            <div><strong>{{ .ExportStats.ActiveNodes }}</strong><span>Equipamentos ativos</span></div>
         </div>
         <div class="export-metric warning">
             <i class="bx bx-time-five"></i>
@@ -89,8 +89,8 @@
             <input type="search"
                    class="form-input"
                    x-model.debounce.150ms="search"
-                   placeholder="Buscar por node, IP, marca ou grupo..."
-                   aria-label="Buscar nodes" />
+                   placeholder="Buscar por equipamento, IP, marca ou grupo..."
+                   aria-label="Buscar equipamentos" />
         </div>
         <select class="form-input export-filter" x-model="status" aria-label="Filtrar por situação">
             <option value="all">Todas as situações</option>
@@ -102,14 +102,14 @@
 
     <div class="export-table-card">
         <div class="export-table-meta">
-            <div><strong>Últimos backups</strong><span>Um backup por node ativo</span></div>
-            <span>{{ len .ExportNodes }} nodes</span>
+            <div><strong>Últimos backups</strong><span>Um backup por equipamento ativo</span></div>
+            <span>{{ len .ExportNodes }} equipamentos</span>
         </div>
         <div class="export-table-wrap">
             <table class="export-table">
                 <thead>
                     <tr>
-                        <th>Node</th>
+                        <th>Equipamento</th>
                         <th>Conexão</th>
                         <th>Último backup com sucesso</th>
                         <th>Situação do envio</th>
@@ -156,8 +156,8 @@
                     <tr>
                         <td colspan="4" class="export-empty">
                             <i class="bx bx-server"></i>
-                            <strong>Nenhum node ativo</strong>
-                            <span>Ative um node para incluir o backup dele no envio.</span>
+                            <strong>Nenhum equipamento ativo</strong>
+                            <span>Ative um equipamento para incluir o backup dele no envio.</span>
                         </td>
                     </tr>
                 {{ end }}

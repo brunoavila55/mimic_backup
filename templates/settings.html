@@ -10,13 +10,12 @@
         <nav class="settings-nav" aria-label="Seções das configurações">
             {{ if .CanManageOperations }}
             <div class="settings-nav-section">Operação</div>
-            <a href="/settings/credentials" hx-get="/settings/credentials" hx-target="#settings-content" hx-push-url="true" class="settings-tab {{ if eq .ActiveTab "credentials" }}active{{ end }}">Credenciais</a>
-            <a href="/settings/routines" hx-get="/settings/routines" hx-target="#settings-content" hx-push-url="true" class="settings-tab {{ if eq .ActiveTab "routines" }}active{{ end }}">Rotinas</a>
+            <a href="/settings/credentials" class="settings-tab {{ if eq .ActiveTab "credentials" }}active{{ end }}">Credenciais</a>
+            <a href="/settings/routines" class="settings-tab {{ if eq .ActiveTab "routines" }}active{{ end }}">Rotinas</a>
             {{ end }}
             {{ if .CanManageUsers }}
             <div class="settings-nav-section">Gerência</div>
             <a href="/settings/users"
-               hx-get="/settings/users" hx-target="#settings-content" hx-push-url="true"
                class="settings-tab {{ if eq .ActiveTab "users" }}active{{ end }}">
                 <i class="bx bx-group"></i> Usuários
             </a>
@@ -27,24 +26,21 @@
             {{ end }}
             {{ if .CanManageSystem }}
             <a href="/settings/sftp"
-               hx-get="/settings/sftp" hx-target="#settings-content" hx-push-url="true"
                class="settings-tab {{ if eq .ActiveTab "sftp" }}active{{ end }}">
                 <i class="bx bx-cloud-upload"></i> SFTP
             </a>
-            <a href="/settings/alerts" class="settings-tab {{ if eq .ActiveTab "alerts" }}active{{ end }}" hx-get="/settings/alerts" hx-target="#settings-content" hx-push-url="true" hx-swap="innerHTML">
+            <a href="/settings/alerts" class="settings-tab {{ if eq .ActiveTab "alerts" }}active{{ end }}">
                 <i class='bx bx-bell'></i> Regras de alerta
             </a>
             {{ end }}
             {{ if .CanExportBackups }}
             <a href="/settings/export"
-               hx-get="/settings/export" hx-target="#settings-content" hx-push-url="true"
                class="settings-tab {{ if eq .ActiveTab "export" }}active{{ end }}">
                 <i class="bx bx-export"></i> Envio
             </a>
             {{ end }}
             {{ if .CanViewAudit }}
             <a href="/settings/logs"
-               hx-get="/settings/logs" hx-target="#settings-content" hx-push-url="true"
                class="settings-tab {{ if eq .ActiveTab "logs" }}active{{ end }}">
                 <i class="bx bx-list-ul"></i> Registros
             </a>
@@ -52,7 +48,6 @@
 
             <div class="settings-nav-section">Conta</div>
             <a href="/settings/profile"
-               hx-get="/settings/profile" hx-target="#settings-content" hx-push-url="true"
                class="settings-tab {{ if eq .ActiveTab "profile" }}active{{ end }}">
                 <i class="bx bx-user"></i> Meu perfil
             </a>
@@ -71,16 +66,3 @@
         </div>
     </div>
 </div>
-
-<script>
-    // Update active tab on HTMX swap
-    document.body.addEventListener('htmx:afterSwap', function(evt) {
-        if (evt.detail.target.id === 'settings-content') {
-            const url = evt.detail.xhr.responseURL || '';
-            document.querySelectorAll('.settings-tab').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.settings-tab').forEach(t => {
-                if (url.includes(t.getAttribute('hx-get'))) t.classList.add('active');
-            });
-        }
-    });
-</script>

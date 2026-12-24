@@ -96,6 +96,9 @@
   display: block;
   vertical-align: middle;
 }
+.net table {
+  display: table;
+}
 .net :is(th, td) {
   color: inherit;
   font-size: inherit;
@@ -117,19 +120,16 @@
   outline-offset: 2px;
 }
 
-/* The network screens use the whole area next to the menu and scroll by themselves. */
-.main.is-network {
+/* The screens use the whole area next to the menu and scroll by themselves. */
+.main.is-app {
   height: 100dvh;
   min-height: 0;
 }
-.main.is-network .network-content {
+.main.is-app .app-content {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   outline: none;
-}
-.is-network .react-live {
-  display: none;
 }
 
 @utility tnum {

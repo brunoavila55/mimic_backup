@@ -1,3 +1,5 @@
+import { sessionGuard } from '../network/lib/api'
+
 export class ApiError extends Error {
   constructor(message, { status = 0, code = 'request_failed', fields = {} } = {}) {
     super(message)
@@ -9,6 +11,7 @@ export class ApiError extends Error {
 }
 
 export async function apiFetch(path, options = {}) {
+  const endSession = sessionGuard()
   const headers = new Headers(options.headers)
   const isForm = options.body instanceof FormData
   if (options.body && !isForm && !headers.has('Content-Type')) {
@@ -30,6 +33,7 @@ export async function apiFetch(path, options = {}) {
   const contentType = response.headers.get('content-type') || ''
   const payload = contentType.includes('application/json') ? await response.json() : null
   if (!response.ok) {
+    if (response.status === 401 && path !== '/auth/me' && path !== '/auth/login') endSession()
     const detail = payload?.error
     throw new ApiError(detail?.message || `O pedido falhou (${response.status}).`, {
       status: response.status,
@@ -40,15 +44,36 @@ export async function apiFetch(path, options = {}) {
   return payload?.data ?? payload
 }
 
+/**
+ * Runs an action of the pages rendered in Go, which answer with a message in a header instead of JSON.
+ * Returns the message, or throws it when the server refused.
+ */
+export async function action(path, { method = 'POST', body } = {}) {
+  const endSession = sessionGuard()
+  let response
+  try {
+    response = await fetch(path, { method, body, headers: { 'HX-Request': 'true' }, credentials: 'include' })
+  } catch {
+    throw new ApiError('Sem resposta do servidor. Confira a sua conexão.')
+  }
+  if (response.status === 401) {
+    endSession()
+    throw new ApiError('A sua sessão terminou. Entre de novo.', { status: 401 })
+  }
+  let notice
+  try { notice = JSON.parse(response.headers.get('HX-Trigger')).showNotification } catch { /* no message */ }
+  if (!response.ok && !notice) notice = { message: (await response.text()).slice(0, 200) }
+  if (!response.ok || notice?.type === 'error' || notice?.type === 'warning') {
+    throw new ApiError(notice?.message || `O pedido falhou (${response.status}).`, { status: response.status })
+  }
+  return notice?.message
+}
+
 export const api = {
   me: () => apiFetch('/auth/me'),
   login: (credentials) => apiFetch('/auth/login', { method: 'POST', body: JSON.stringify(credentials) }),
   logout: () => apiFetch('/auth/logout', { method: 'POST' }),
   dashboard: () => apiFetch('/dashboard'),
-  nodes: (params = {}) => {
-    const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value))
-    return apiFetch(`/nodes${query.size ? `?${query}` : ''}`)
-  },
   node: (id) => apiFetch(`/nodes/${id}`),
   backup: (id) => apiFetch(`/backups/${id}`),
   backupDiff: (id) => apiFetch(`/backups/${id}/diff`),

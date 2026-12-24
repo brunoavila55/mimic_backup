@@ -85,7 +85,7 @@ umask 022
 | Variável | Para que serve |
 | --- | --- |
 | `SECRET_KEY` | Criptografa as senhas dos equipamentos. Precisa ter 32 caracteres ou mais |
-| `SPA_ENABLED` | Liga as telas compiladas no passo 4. Sem isso, o mapa da rede não abre |
+| `SPA_ENABLED` | Usa as telas compiladas no passo 4. Já é o padrão quando elas existem; `false` volta às páginas antigas, sem o mapa da rede |
 | `COOKIE_SECURE` | Mude para `true` quando o acesso for por HTTPS |
 | `APP_ORIGIN` | O endereço de acesso, como `https://mimic.exemplo.com`. Obrigatório com HTTPS e para conectar o Claude ou o ChatGPT |
 
@@ -155,9 +155,9 @@ Troque `mimic.exemplo.com` pelo seu domínio ou pelo IP do servidor. O Mimic esc
 Abra `http://mimic.exemplo.com`. A tela de configuração inicial confere o ambiente e cria o administrador. Depois:
 
 1. Em **Configurações**, cadastre uma credencial SSH e uma rotina de backup.
-2. Em **Nodes**, cadastre os equipamentos ou importe um CSV.
+2. Em **Equipamentos**, clique em **Novo equipamento** para cadastrar por SSH, enviar arquivos ou importar um CSV.
 3. Faça o primeiro backup à mão e confira o resultado.
-4. Em **Rede**, abra o **Mapa da rede** e desenhe as ligações e os caminhos principais.
+4. Abra o **Mapa da rede** e desenhe as ligações e os caminhos principais.
 
 ## 10. HTTPS e conexão com o Claude ou o ChatGPT
 
@@ -201,7 +201,7 @@ Para a IA consultar a rede de qualquer lugar, os servidores do Claude ou do Chat
     }
 ```
 
-4. No Mimic, abra **Conexões de IA** e siga o passo a passo. Cada pessoa conecta a própria conta, uma única vez, a partir da rede interna ou da VPN.
+4. No Mimic, abra **Configurações → Conexões de IA** e siga o passo a passo. Cada pessoa conecta a própria conta, uma única vez, a partir da rede interna ou da VPN.
 
 ## Atualizar
 
@@ -224,7 +224,7 @@ systemctl restart mimic
 ### Instalações da versão 0.8 ou anterior
 
 - O Mimic agora usa o PostgreSQL 19. Instale-o com o passo 1, exporte com `pg_dump` do banco antigo e restaure no novo com `pg_restore --no-owner --role=mimic -d mimic_db`. Só remova o PostgreSQL antigo depois de conferir os dados.
-- `SPA_ENABLED=true` e a compilação das telas passaram a ser necessárias.
+- A compilação das telas passou a ser necessária.
 - **Mantenha a mesma `SECRET_KEY`.** Com outra chave, as senhas já salvas não abrem.
 
 O script `scripts/upgrade-postgres.sh` serve só para instalações com Docker.

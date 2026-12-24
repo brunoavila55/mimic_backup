@@ -54,3 +54,11 @@ SELECT config FROM public.node_backups WHERE id = $1;
 
 -- name: MarkNodeBackup :exec
 UPDATE devices SET node_backup_id = $2 WHERE id = $1;
+
+-- name: ListCollections :many
+-- How Mimic collects each device by SSH. Only for the screens: the AI does not need it.
+SELECT d.id AS device_id, n.id AS node_id, COALESCE(n.ip, '')::text AS ip, COALESCE(n.port, 22)::int AS port,
+  COALESCE(n.enabled, false)::boolean AS enabled, COALESCE(n.last_status, 'never')::text AS last_status, COALESCE(n.last_error, '')::text AS last_error,
+  n.last_backup_at, n.next_backup_at, n.alert_snooze_until, COALESCE(n.tags, '')::text AS tags
+FROM devices d JOIN public.nodes n ON n.id = d.node_id AND n.deleted_at IS NULL
+WHERE sqlc.narg(device_id)::bigint IS NULL OR d.id = sqlc.narg(device_id);

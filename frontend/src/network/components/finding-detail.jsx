@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { api } from '../lib/api'
 import { fmtAgo, fmtDate, lineRange } from '../lib/format'
 import { severityLabel, statusLabel } from '../lib/labels'
+import { useSession } from '../lib/session'
 import { Excerpt } from './config-viewer'
 import { Button, CommandBlock, ConfidenceText, Dialog, Field, inputClass, Notice, QueryState, SeverityBadge, SkeletonRows, StatusBadge, useAction } from './ui'
 
@@ -88,6 +89,7 @@ function ReasonDialog({ status, onClose, onSave, busy }) {
 }
 
 export function FindingDetail({ id, closeButton }) {
+  const { user } = useSession()
   const q = useQuery({ queryKey: ['finding', id], queryFn: ({ signal }) => api(`/findings/${id}`, { signal }) })
   const { run, busy } = useAction()
   const [asking, setAsking] = useState(null)
@@ -158,7 +160,7 @@ export function FindingDetail({ id, closeButton }) {
             </Part>
             {f.undo_commands && <Part title="Como desfazer"><CommandBlock label="Volta ao que era antes" text={f.undo_commands} /></Part>}
           </div>
-          <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3 lg:px-6">
+          {user.can_write && <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3 lg:px-6">
             {f.status === 'aberto' || f.status === 'confirmado' ? (
               <>
                 <Button look="primary" icon={Check} disabled={busy} onClick={() => change('resolvido')}>Resolvido</Button>
@@ -171,7 +173,7 @@ export function FindingDetail({ id, closeButton }) {
                 {f.previous_status ? `Voltar para ${statusLabel[f.previous_status].toLowerCase()}` : 'Reabrir'}
               </Button>
             )}
-          </div>
+          </div>}
           {asking && <ReasonDialog status={asking} busy={busy} onClose={() => setAsking(null)} onSave={(r) => change(asking, r)} />}
         </>
       )}

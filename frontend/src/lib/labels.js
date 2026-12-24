@@ -4,7 +4,7 @@ const labels = {
   success: 'Sucesso', error: 'Erro', warning: 'Aviso', info: 'Informação', pending: 'Pendente',
   partial: 'Parcial', never: 'Nunca', exported: 'Enviado', unavailable: 'Sem backup',
   auth: 'Acesso', alert: 'Alerta', backup: 'Backup', credential: 'Credencial', export: 'Envio',
-  network: 'Rede', node: 'Node', routine: 'Rotina', sftp: 'SFTP', system: 'Sistema', user: 'Usuário',
+  network: 'Rede', node: 'Equipamento', routine: 'Rotina', sftp: 'SFTP', system: 'Sistema', user: 'Usuário',
   telegram: 'Telegram', webhook: 'Webhook',
 }
 

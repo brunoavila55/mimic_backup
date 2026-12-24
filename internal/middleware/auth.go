@@ -6,6 +6,7 @@ import (
 
 	"mimic/internal/access"
 	"mimic/internal/models"
+	"mimic/internal/notify"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/session"
@@ -109,7 +110,7 @@ func RequirePermission(permission access.Permission) fiber.Handler {
 		role, _ := c.Locals("role").(string)
 		if !access.Allows(role, permission) {
 			if c.Get("HX-Request") == "true" {
-				c.Set("HX-Trigger", `{"showNotification": {"message": "Access denied for your permission level.", "type": "error"}}`)
+				notify.Set(c, "Você não tem permissão para fazer isso.", "error")
 				return c.SendStatus(fiber.StatusForbidden)
 			}
 			return c.Status(fiber.StatusForbidden).SendString("Você não tem permissão para fazer isso")

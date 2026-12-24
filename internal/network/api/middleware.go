@@ -39,7 +39,7 @@ func requireUser(next http.Handler) http.Handler {
 	})
 }
 
-const readOnly = "Seu usuário só pode consultar. Peça a um administrador o papel Operator."
+const readOnly = "Seu usuário só pode consultar. Peça a um administrador o perfil Operador."
 
 // writersOnly lets every role read, and only those who manage nodes change anything.
 func writersOnly(next http.Handler) http.Handler {

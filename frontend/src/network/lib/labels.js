@@ -34,6 +34,16 @@ export const readingLabel = {
   lido: 'Lido',
 }
 
+// How the SSH backup of a device is going. "manual" is a device that Mimic does not reach.
+export const collectionLabel = {
+  em_dia: 'Em dia',
+  atrasado: 'Atrasado',
+  falhou: 'Falhou',
+  sem_backup: 'Sem backup',
+  pausado: 'Pausado',
+  manual: 'Manual',
+}
+
 const vendors = {
   mikrotik: 'MikroTik',
   huawei: 'Huawei',

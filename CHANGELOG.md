@@ -1,5 +1,24 @@
 # Changelog
 
+## Não lançado
+
+### Um app só
+
+- Uma visão geral, uma lista de equipamentos, uma ficha por equipamento e uma tela de configurações. Antes, backups e rede tinham cada um a sua. Os endereços antigos levam aos novos.
+- A ficha reúne coleta por SSH, histórico, inventário, ligações e achados. Nela dá para fazer backup agora, silenciar alertas, enviar por SFTP e apagar.
+- "Novo equipamento" mostra num lugar só as formas de cadastrar: SSH, arquivo, só o nome ou CSV.
+- Quem só consulta não vê mais botões que o servidor recusaria.
+
+### Correções
+
+- Um backup que falhou não aparece mais como se toda a configuração tivesse sido apagada, nem esconde as versões guardadas.
+- Falhas não contam mais como "último backup". Na atualização, as datas antigas são corrigidas.
+- Backup semanal no prazo e configuração sem mudança não aparecem mais como atrasados.
+- Avisos com acento não saem mais embaralhados.
+- Sessão encerrada leva ao login em todas as telas.
+- As atividades recentes só aparecem para quem pode ver os registros.
+- Os nomes de usuário não são mais enviados a um site externo de avatares, e HTMX e Alpine vêm do próprio Mimic.
+
 ## 0.10.0 — 2026-12-24
 
 ### Interface em português

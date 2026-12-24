@@ -18,7 +18,7 @@ function UploadProgress() {
   )
 }
 
-/** Files dropped anywhere in the network screens go to the upload screen. */
+/** Files dropped anywhere go to the upload screen. */
 function DropZone() {
   const [over, setOver] = useState(false)
   const depth = useRef(0)
@@ -62,8 +62,8 @@ function DropZone() {
   )
 }
 
-/** Search and upload, shown in Mimic's header while a network screen is open. */
-export function NetworkTools() {
+/** Search and upload, shown in the header of every screen. */
+export function HeaderTools() {
   const { user } = useSession()
   const [search, setSearch] = useState(false)
   useEffect(() => {
@@ -89,7 +89,7 @@ export function NetworkTools() {
         <kbd className="rounded border border-line px-1.5 text-xs max-lg:hidden">Ctrl K</kbd>
       </button>
       {user.can_write && (
-        <Link to="/network/enviar" className={buttonClass('primary')}>
+        <Link to="/network/enviar" className={buttonClass()}>
           <Upload size={16} aria-hidden />
           <span>
             Enviar<span className="max-sm:hidden"> backups</span>

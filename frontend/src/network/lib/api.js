@@ -8,6 +8,12 @@ export const sessionChanged = () => {
   generation++
 }
 
+/** Call it before a request. The result ends the session, unless another one started meanwhile. */
+export const sessionGuard = () => {
+  const started = generation
+  return () => started === generation && window.dispatchEvent(new Event('session-ended'))
+}
+
 export class ApiError extends Error {
   constructor(status, code, message) {
     super(message)
@@ -19,7 +25,7 @@ export class ApiError extends Error {
 const OFFLINE = 'Sem resposta do servidor. Confira a rede ou a VPN e tente de novo.'
 
 export async function api(path, { method = 'GET', body, signal } = {}) {
-  const started = generation
+  const endSession = sessionGuard()
   const headers = {}
   const isForm = body instanceof FormData
   if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
@@ -40,7 +46,7 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
   const data = await res.json().catch(() => null)
   if (!res.ok) {
     const err = data?.error
-    if (started === generation && res.status === 401) window.dispatchEvent(new Event('session-ended'))
+    if (res.status === 401) endSession()
     throw new ApiError(res.status, err?.code ?? 'erro', err?.message ?? 'O servidor não conseguiu responder. Tente de novo.')
   }
   return data

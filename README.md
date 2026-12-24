@@ -127,14 +127,14 @@ The `/health` endpoint is used by the container healthchecks. See also the [Dock
 
 ## Network map and AI analysis
 
-Mimic turns the backups it already collects into a network map that your own AI can read to find problems. The screens are in the **Rede** (Network) section of the menu.
+Mimic turns the backups it already collects into a network map that your own AI can read to find problems. It is part of the same screens: each device has one page with its SSH backup, history, inventory, links and findings.
 
 - **Automatic:** the newest successful backup of each node enters the map within seconds. Nothing else to configure.
 - **Manual:** you can also add devices without SSH, upload `.txt` files, or paste a configuration.
 - **Masked:** passwords, keys, and communities are masked before any AI reads the text. The first file of each vendor, and any suspicious one, waits until someone reviews it and releases it. IP addresses, names, and descriptions are not masked.
 - **Read only for devices:** this module never connects to a device. Fixes are suggestions for a person to review.
 
-Each person connects their own Claude or ChatGPT account in **Conexões de IA** (AI connections), signing in with their Mimic user. There is nothing to install.
+Each person connects their own Claude or ChatGPT account in **Configurações → Conexões de IA** (Settings, AI connections), signing in with their Mimic user. There is nothing to install.
 
 ### Publishing for the AI apps
 
@@ -200,7 +200,7 @@ npm run dev
 
 Vite serves the frontend at **[http://localhost:5173](http://localhost:5173)** and proxies requests to the backend on port 3000. Complete the initial setup through the backend at [http://localhost:3000](http://localhost:3000) before using the development frontend.
 
-To serve the compiled frontend directly through Go, run `npm run build` inside `frontend/`, then start the backend with `SPA_ENABLED=true`. The Docker image already enables this mode. Some forms still use Go templates during the interface migration.
+To serve the compiled frontend directly through Go, run `npm run build` inside `frontend/`, then start the backend. The compiled screens are used whenever they exist; `SPA_ENABLED=false` goes back to the older pages. Some forms still use Go templates during the interface migration.
 
 ### Checks
 

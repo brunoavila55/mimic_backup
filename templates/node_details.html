@@ -1,7 +1,7 @@
 <div class="page-enter">
     <div class="page-header">
         <div class="flex items-center gap-3">
-            <a href="/nodes" class="btn btn-ghost btn-icon" aria-label="Voltar para os nodes"><i class="bx bx-arrow-back"></i></a>
+            <a href="/nodes" class="btn btn-ghost btn-icon" aria-label="Voltar para os equipamentos"><i class="bx bx-arrow-back"></i></a>
             <div>
                 <h1 class="page-title">{{ .Node.Name }}</h1>
                 <p class="page-desc">{{ .Node.Vendor }} &mdash; <span class="font-mono">{{ .Node.IP }}:{{ .Node.Port }}</span></p>
@@ -112,7 +112,7 @@
         {{ else }}
         <div class="card-body">
             <div class="text-center text-muted" style="padding: 24px 0;">
-                Este node ainda não tem backup.
+                Este equipamento ainda não tem backup.
             </div>
         </div>
         {{ end }}

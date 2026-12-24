@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mimic | Create administrator</title>
+    <title>Mimic | Criar administrador</title>
     <link rel="icon" type="image/x-icon" href="/static/img/favicon.ico" />
     <link rel="stylesheet" href="/static/css/style.css?v={{ AssetVersion "/static/css/style.css" }}" />
     <link rel="stylesheet" href="/static/css/login.css?v={{ AssetVersion "/static/css/login.css" }}" />
@@ -14,27 +14,27 @@
         <aside class="setup-aside">
             <div class="setup-aside-top">
                 <img src="/static/img/logo_texto.svg" alt="Mimic Backup Systems" class="setup-logo" />
-                <span class="setup-edition">Backup infrastructure</span>
+                <span class="setup-edition">Backup de rede</span>
             </div>
 
             <div class="setup-aside-copy">
-                <span class="setup-eyebrow">One final step</span>
-                <h1>Create the account that owns the environment.</h1>
-                <p>The first user receives full administrative access. Additional users and permission levels can be configured afterward.</p>
+                <span class="setup-eyebrow">Última etapa</span>
+                <h1>Crie a conta que vai gerenciar tudo.</h1>
+                <p>O primeiro usuário tem acesso total. Depois você cadastra o resto da equipe.</p>
             </div>
 
             <div class="setup-security-note">
                 <span class="setup-security-icon">✓</span>
                 <div>
-                    <strong>Environment verified</strong>
-                    <p>Database, schema, and credential encryption are ready.</p>
+                    <strong>Ambiente conferido</strong>
+                    <p>Banco, tabelas e criptografia estão prontos.</p>
                 </div>
             </div>
 
             <div class="setup-role-summary">
-                <span>Initial role</span>
-                <strong>Administrator</strong>
-                <small>Users · Nodes · Policies · Exports · System</small>
+                <span>Perfil inicial</span>
+                <strong>Administrador</strong>
+                <small>Usuários · Nodes · Envios · Sistema</small>
             </div>
 
             <p class="setup-aside-footer">Mimic Backup Systems · v{{ AppVersion }}</p>
@@ -43,66 +43,66 @@
         <section class="setup-main">
             <div class="setup-card setup-card-account">
                 <header class="setup-card-header">
-                    <div class="setup-progress" aria-label="Setup progress">
-                        <div class="setup-progress-step done"><span>✓</span><strong>System check</strong></div>
+                    <div class="setup-progress" aria-label="Andamento">
+                        <div class="setup-progress-step done"><span>✓</span><strong>Verificação</strong></div>
                         <div class="setup-progress-line done"></div>
-                        <div class="setup-progress-step active"><span>2</span><strong>Administrator</strong></div>
+                        <div class="setup-progress-step active"><span>2</span><strong>Administrador</strong></div>
                     </div>
-                    <span class="setup-progress-label">Step 2 of 2</span>
+                    <span class="setup-progress-label">Etapa 2 de 2</span>
                 </header>
 
                 <div class="setup-heading">
-                    <span class="setup-kicker">Primary account</span>
-                    <h2>Create your Administrator</h2>
-                    <p>Use a personal account so operational changes remain attributable in the audit log.</p>
+                    <span class="setup-kicker">Conta principal</span>
+                    <h2>Crie o administrador</h2>
+                    <p>Use uma conta pessoal, para o registro mostrar quem fez cada mudança.</p>
                 </div>
 
                 {{ if .Error }}
                 <div class="setup-alert" role="alert">
                     <span>!</span>
-                    <div><strong>Review the account details</strong><p>{{ .Error }}</p></div>
+                    <div><strong>Confira os dados</strong><p>{{ .Error }}</p></div>
                 </div>
                 {{ end }}
 
                 <form action="/setup/superuser" method="POST" class="setup-form" id="setup-admin-form">
                     <div class="setup-form-grid">
                         <div class="setup-field">
-                            <label for="setup-user">Username <span>Required</span></label>
-                            <input id="setup-user" type="text" name="username" value="{{ .UsernameValue }}" placeholder="e.g. bruno" required minlength="3" maxlength="64" autocomplete="username" autofocus />
-                            <small>No spaces; 3–64 characters.</small>
+                            <label for="setup-user">Usuário <span>Obrigatório</span></label>
+                            <input id="setup-user" type="text" name="username" value="{{ .UsernameValue }}" placeholder="Ex.: maria" required minlength="3" maxlength="64" autocomplete="username" autofocus />
+                            <small>Sem espaços, de 3 a 64 caracteres.</small>
                         </div>
                         <div class="setup-field">
-                            <label for="setup-email">Email <span>Optional</span></label>
-                            <input id="setup-email" type="email" name="email" value="{{ .EmailValue }}" placeholder="admin@company.com" autocomplete="email" />
-                            <small>Used as account identification.</small>
+                            <label for="setup-email">E-mail <span>Opcional</span></label>
+                            <input id="setup-email" type="email" name="email" value="{{ .EmailValue }}" placeholder="admin@empresa.com" autocomplete="email" />
+                            <small>Serve para identificar a conta.</small>
                         </div>
                     </div>
 
                     <div class="setup-form-grid">
                         <div class="setup-field">
-                            <label for="setup-pass">Password <span>Required</span></label>
+                            <label for="setup-pass">Senha <span>Obrigatório</span></label>
                             <div class="setup-password">
-                                <input id="setup-pass" type="password" name="password" placeholder="At least 8 characters" required minlength="8" maxlength="128" autocomplete="new-password" />
-                                <button type="button" class="setup-reveal" data-target="setup-pass" aria-label="Show password">Show</button>
+                                <input id="setup-pass" type="password" name="password" placeholder="Pelo menos 8 caracteres" required minlength="8" maxlength="128" autocomplete="new-password" />
+                                <button type="button" class="setup-reveal" data-target="setup-pass" aria-label="Mostrar senha">Mostrar</button>
                             </div>
                         </div>
                         <div class="setup-field">
-                            <label for="setup-confirm">Confirm password <span>Required</span></label>
+                            <label for="setup-confirm">Repita a senha <span>Obrigatório</span></label>
                             <div class="setup-password">
-                                <input id="setup-confirm" type="password" name="confirm_password" placeholder="Repeat the password" required minlength="8" maxlength="128" autocomplete="new-password" />
-                                <button type="button" class="setup-reveal" data-target="setup-confirm" aria-label="Show password confirmation">Show</button>
+                                <input id="setup-confirm" type="password" name="confirm_password" placeholder="Digite de novo" required minlength="8" maxlength="128" autocomplete="new-password" />
+                                <button type="button" class="setup-reveal" data-target="setup-confirm" aria-label="Mostrar a senha repetida">Mostrar</button>
                             </div>
                         </div>
                     </div>
 
                     <div class="setup-password-quality" aria-live="polite">
                         <div class="setup-quality-bar"><span id="password-quality-bar"></span></div>
-                        <div><strong id="password-quality-label">Password strength</strong><small id="password-match-label">Use a unique password for this environment.</small></div>
+                        <div><strong id="password-quality-label">Força da senha</strong><small id="password-match-label">Use uma senha só para o Mimic.</small></div>
                     </div>
 
                     <div class="setup-submit-row">
-                        <a href="/setup" class="setup-back">← Back to system check</a>
-                        <button type="submit" class="setup-primary">Create account <span>→</span></button>
+                        <a href="/setup" class="setup-back">← Voltar para a verificação</a>
+                        <button type="submit" class="setup-primary">Criar conta <span>→</span></button>
                     </div>
                 </form>
             </div>
@@ -115,8 +115,8 @@
                 const input = document.getElementById(button.dataset.target);
                 const show = input.type === 'password';
                 input.type = show ? 'text' : 'password';
-                button.textContent = show ? 'Hide' : 'Show';
-                button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+                button.textContent = show ? 'Ocultar' : 'Mostrar';
+                button.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
             });
         });
 
@@ -134,17 +134,17 @@
             if (/[A-Z]/.test(value) && /[a-z]/.test(value)) score++;
             if (/\d/.test(value)) score++;
             if (/[^A-Za-z0-9]/.test(value)) score++;
-            const labels = ['Password strength', 'Weak', 'Fair', 'Good', 'Strong', 'Excellent'];
+            const labels = ['Força da senha', 'Fraca', 'Razoável', 'Boa', 'Forte', 'Excelente'];
             qualityBar.style.width = value ? `${Math.max(20, score * 20)}%` : '0';
             qualityBar.dataset.score = String(score);
             qualityLabel.textContent = labels[score];
 
             if (confirmation.value) {
                 const matches = value === confirmation.value;
-                matchLabel.textContent = matches ? 'Passwords match.' : 'Passwords do not match yet.';
+                matchLabel.textContent = matches ? 'As senhas são iguais.' : 'As senhas ainda são diferentes.';
                 matchLabel.className = matches ? 'is-valid' : 'is-invalid';
             } else {
-                matchLabel.textContent = 'Use a unique password for this environment.';
+                matchLabel.textContent = 'Use uma senha só para o Mimic.';
                 matchLabel.className = '';
             }
         }

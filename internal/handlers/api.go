@@ -144,7 +144,7 @@ func (h *APIHandler) Login(c *fiber.Ctx) error {
 		Password string `json:"password"`
 	}
 	if err := c.BodyParser(&input); err != nil {
-		return writeAPIError(c, fiber.StatusBadRequest, "invalid_request", "The request body is invalid.", nil)
+		return writeAPIError(c, fiber.StatusBadRequest, "invalid_request", "O pedido é inválido.", nil)
 	}
 	input.Username = strings.TrimSpace(input.Username)
 
@@ -156,13 +156,13 @@ func (h *APIHandler) Login(c *fiber.Ctx) error {
 	}
 	passwordMatches := bcrypt.CompareHashAndPassword([]byte(hash), []byte(input.Password)) == nil
 	if !userFound || !passwordMatches {
-		writeAuditLog(h.DB, c, "warning", "auth", "Failed API login attempt", "username="+input.Username)
-		return writeAPIError(c, fiber.StatusUnauthorized, "invalid_credentials", "Invalid username or password.", nil)
+		writeAuditLog(h.DB, c, "warning", "auth", "Falha de login", "username="+input.Username)
+		return writeAPIError(c, fiber.StatusUnauthorized, "invalid_credentials", "Usuário ou senha incorretos.", nil)
 	}
 
 	sess, err := h.Store.Get(c)
 	if err != nil || sess.Regenerate() != nil {
-		return writeAPIError(c, fiber.StatusInternalServerError, "session_error", "Could not create the session.", nil)
+		return writeAPIError(c, fiber.StatusInternalServerError, "session_error", "Não foi possível criar a sessão.", nil)
 	}
 	sess.Set("user_id", user.ID)
 	sess.Set("session_version", user.SessionVersion)
@@ -170,9 +170,9 @@ func (h *APIHandler) Login(c *fiber.Ctx) error {
 	sess.Set("role", user.Role)
 	sess.Set("avatar", user.Avatar)
 	if err := sess.Save(); err != nil {
-		return writeAPIError(c, fiber.StatusInternalServerError, "session_error", "Could not save the session.", nil)
+		return writeAPIError(c, fiber.StatusInternalServerError, "session_error", "Não foi possível salvar a sessão.", nil)
 	}
-	writeAuditLog(h.DB, c, "success", "auth", "User logged in through API", "username="+user.Username)
+	writeAuditLog(h.DB, c, "success", "auth", "Usuário entrou", "username="+user.Username)
 	return c.JSON(fiber.Map{"data": apiUserDTO{
 		ID: user.ID, Username: user.Username, Email: user.Email, Role: user.Role,
 		Avatar: user.Avatar, Permissions: access.PermissionsForRole(user.Role),
@@ -180,13 +180,13 @@ func (h *APIHandler) Login(c *fiber.Ctx) error {
 }
 
 func (h *APIHandler) Logout(c *fiber.Ctx) error {
-	writeAuditLog(h.DB, c, "info", "auth", "User logged out through API", "")
+	writeAuditLog(h.DB, c, "info", "auth", "Usuário saiu", "")
 	sess, err := h.Store.Get(c)
 	if err != nil {
-		return writeAPIError(c, fiber.StatusInternalServerError, "session_error", "Could not open the session.", nil)
+		return writeAPIError(c, fiber.StatusInternalServerError, "session_error", "Não foi possível abrir a sessão.", nil)
 	}
 	if err := sess.Destroy(); err != nil {
-		return writeAPIError(c, fiber.StatusInternalServerError, "session_error", "Could not destroy the session.", nil)
+		return writeAPIError(c, fiber.StatusInternalServerError, "session_error", "Não foi possível encerrar a sessão.", nil)
 	}
 	return c.JSON(fiber.Map{"data": fiber.Map{"logged_out": true}})
 }
@@ -223,7 +223,7 @@ type apiActivityDTO struct {
 func (h *APIHandler) Dashboard(c *fiber.Ctx) error {
 	snapshot, err := (&DashboardHandler{DB: h.DB}).loadDashboard(time.Now())
 	if err != nil {
-		return writeAPIError(c, fiber.StatusInternalServerError, "dashboard_unavailable", "Dashboard data could not be loaded.", nil)
+		return writeAPIError(c, fiber.StatusInternalServerError, "dashboard_unavailable", "Não foi possível carregar o painel.", nil)
 	}
 	dto := apiDashboardDTO{
 		Stats: snapshot.Stats, Trend: snapshot.Trend, SFTP: snapshot.SFTP,
@@ -261,7 +261,7 @@ func (h *APIHandler) ListNodes(c *fiber.Ctx) error {
 	}
 	result, err := (&NodeHandler{DB: h.DB}).loadNodeList(filters, time.Now())
 	if err != nil {
-		return writeAPIError(c, fiber.StatusInternalServerError, "nodes_unavailable", "Nodes could not be loaded.", nil)
+		return writeAPIError(c, fiber.StatusInternalServerError, "nodes_unavailable", "Não foi possível carregar os nodes.", nil)
 	}
 	nodes := make([]apiNodeDTO, 0, len(result.Nodes))
 	for _, node := range result.Nodes {
@@ -276,11 +276,11 @@ func (h *APIHandler) ListNodes(c *fiber.Ctx) error {
 func (h *APIHandler) Node(c *fiber.Ctx) error {
 	var node models.Node
 	if err := h.DB.Preload("Routine").Preload("Credential").Where("id = ?", c.Params("id")).First(&node).Error; err != nil {
-		return writeAPIError(c, fiber.StatusNotFound, "not_found", "Node not found.", nil)
+		return writeAPIError(c, fiber.StatusNotFound, "not_found", "Node não encontrado.", nil)
 	}
 	var backups []models.NodeBackup
 	if err := h.DB.Where("node_id = ?", node.ID).Order("version desc").Limit(100).Find(&backups).Error; err != nil {
-		return writeAPIError(c, fiber.StatusInternalServerError, "backups_unavailable", "Backup history could not be loaded.", nil)
+		return writeAPIError(c, fiber.StatusInternalServerError, "backups_unavailable", "Não foi possível carregar o histórico.", nil)
 	}
 	items := make([]apiBackupDTO, 0, len(backups))
 	for _, backup := range backups {
@@ -292,7 +292,7 @@ func (h *APIHandler) Node(c *fiber.Ctx) error {
 func (h *APIHandler) Backup(c *fiber.Ctx) error {
 	var backup models.NodeBackup
 	if err := h.DB.Preload("Node").Where("id = ?", c.Params("id")).First(&backup).Error; err != nil {
-		return writeAPIError(c, fiber.StatusNotFound, "not_found", "Backup not found.", nil)
+		return writeAPIError(c, fiber.StatusNotFound, "not_found", "Backup não encontrado.", nil)
 	}
 	return c.JSON(fiber.Map{"data": backupDTO(backup, true)})
 }
@@ -327,7 +327,7 @@ func diffPayload(result diff.DiffResult, leftVersion, rightVersion string) fiber
 func (h *APIHandler) BackupDiff(c *fiber.Ctx) error {
 	var current models.NodeBackup
 	if err := h.DB.Where("id = ?", c.Params("id")).First(&current).Error; err != nil {
-		return writeAPIError(c, fiber.StatusNotFound, "not_found", "Backup not found.", nil)
+		return writeAPIError(c, fiber.StatusNotFound, "not_found", "Backup não encontrado.", nil)
 	}
 	var previous models.NodeBackup
 	err := h.DB.Where("node_id = ? AND version < ? AND status = ?", current.NodeID, current.Version, "success").Order("version desc").First(&previous).Error
@@ -335,7 +335,7 @@ func (h *APIHandler) BackupDiff(c *fiber.Ctx) error {
 	if err == nil {
 		left, label = previous.Config, fmt.Sprintf("v%d", previous.Version)
 	} else if err != gorm.ErrRecordNotFound {
-		return writeAPIError(c, fiber.StatusInternalServerError, "diff_unavailable", "The comparison could not be loaded.", nil)
+		return writeAPIError(c, fiber.StatusInternalServerError, "diff_unavailable", "Não foi possível comparar.", nil)
 	}
 	return c.JSON(fiber.Map{"data": diffPayload(diff.GenerateDiff(left, current.Config), label, fmt.Sprintf("v%d", current.Version))})
 }
@@ -343,17 +343,17 @@ func (h *APIHandler) BackupDiff(c *fiber.Ctx) error {
 func (h *APIHandler) CompareBackups(c *fiber.Ctx) error {
 	rightID := c.Query("right_id")
 	if rightID == "" {
-		return writeAPIError(c, fiber.StatusBadRequest, "validation_error", "right_id is required.", map[string]string{"right_id": "Select a target backup."})
+		return writeAPIError(c, fiber.StatusBadRequest, "validation_error", "Falta o right_id.", map[string]string{"right_id": "Escolha o backup para comparar."})
 	}
 	var right models.NodeBackup
 	if err := h.DB.Where("id = ?", rightID).First(&right).Error; err != nil {
-		return writeAPIError(c, fiber.StatusNotFound, "not_found", "Target backup not found.", nil)
+		return writeAPIError(c, fiber.StatusNotFound, "not_found", "O backup escolhido não foi encontrado.", nil)
 	}
 	leftContent, leftLabel := "", "None"
 	if leftID := c.Query("left_id"); leftID != "" && leftID != "0" {
 		var left models.NodeBackup
 		if err := h.DB.Where("id = ? AND node_id = ?", leftID, right.NodeID).First(&left).Error; err != nil {
-			return writeAPIError(c, fiber.StatusNotFound, "not_found", "Base backup not found for this node.", nil)
+			return writeAPIError(c, fiber.StatusNotFound, "not_found", "O backup base não foi encontrado neste node.", nil)
 		}
 		leftContent, leftLabel = left.Config, fmt.Sprintf("v%d", left.Version)
 	}
@@ -363,7 +363,7 @@ func (h *APIHandler) CompareBackups(c *fiber.Ctx) error {
 func (h *APIHandler) Profile(c *fiber.Ctx) error {
 	var user models.User
 	if err := h.DB.Select("id", "username", "email", "role", "avatar", "created_at").First(&user, c.Locals("user_id")).Error; err != nil {
-		return writeAPIError(c, fiber.StatusNotFound, "not_found", "Profile not found.", nil)
+		return writeAPIError(c, fiber.StatusNotFound, "not_found", "Perfil não encontrado.", nil)
 	}
 	return c.JSON(fiber.Map{"data": fiber.Map{
 		"id": user.ID, "username": user.Username, "email": user.Email,
@@ -374,7 +374,7 @@ func (h *APIHandler) Profile(c *fiber.Ctx) error {
 func (h *APIHandler) Credentials(c *fiber.Ctx) error {
 	var credentials []models.Credential
 	if err := h.DB.Preload("Nodes", func(db *gorm.DB) *gorm.DB { return db.Select("id", "name", "credential_id").Order("name asc") }).Order("name asc").Find(&credentials).Error; err != nil {
-		return writeAPIError(c, fiber.StatusInternalServerError, "credentials_unavailable", "Credentials could not be loaded.", nil)
+		return writeAPIError(c, fiber.StatusInternalServerError, "credentials_unavailable", "Não foi possível carregar as credenciais.", nil)
 	}
 	items := make([]fiber.Map, 0, len(credentials))
 	for _, credential := range credentials {
@@ -394,7 +394,7 @@ func (h *APIHandler) Credentials(c *fiber.Ctx) error {
 func (h *APIHandler) Routines(c *fiber.Ctx) error {
 	var routines []models.BackupRoutine
 	if err := h.DB.Preload("Nodes", func(db *gorm.DB) *gorm.DB { return db.Select("id", "name", "routine_id").Order("name asc") }).Order("name asc").Find(&routines).Error; err != nil {
-		return writeAPIError(c, fiber.StatusInternalServerError, "routines_unavailable", "Routines could not be loaded.", nil)
+		return writeAPIError(c, fiber.StatusInternalServerError, "routines_unavailable", "Não foi possível carregar as rotinas.", nil)
 	}
 	items := make([]fiber.Map, 0, len(routines))
 	for _, routine := range routines {
@@ -415,7 +415,7 @@ func (h *APIHandler) Routines(c *fiber.Ctx) error {
 func (h *APIHandler) Users(c *fiber.Ctx) error {
 	var users []models.User
 	if err := h.DB.Select("id", "username", "email", "role", "avatar", "created_at").Order("created_at asc").Find(&users).Error; err != nil {
-		return writeAPIError(c, fiber.StatusInternalServerError, "users_unavailable", "Users could not be loaded.", nil)
+		return writeAPIError(c, fiber.StatusInternalServerError, "users_unavailable", "Não foi possível carregar os usuários.", nil)
 	}
 	items := make([]fiber.Map, 0, len(users))
 	for _, user := range users {
@@ -430,7 +430,7 @@ func (h *APIHandler) Users(c *fiber.Ctx) error {
 func (h *APIHandler) Logs(c *fiber.Ctx) error {
 	var logs []models.SystemLog
 	if err := h.DB.Order("created_at desc").Limit(200).Find(&logs).Error; err != nil {
-		return writeAPIError(c, fiber.StatusInternalServerError, "logs_unavailable", "Audit logs could not be loaded.", nil)
+		return writeAPIError(c, fiber.StatusInternalServerError, "logs_unavailable", "Não foi possível carregar os registros.", nil)
 	}
 	items := make([]fiber.Map, 0, len(logs))
 	for _, entry := range logs {
@@ -445,7 +445,7 @@ func (h *APIHandler) Logs(c *fiber.Ctx) error {
 func (h *APIHandler) Alerts(c *fiber.Ctx) error {
 	var rules []models.AlertRule
 	if err := h.DB.Order("enabled desc, name asc").Find(&rules).Error; err != nil {
-		return writeAPIError(c, fiber.StatusInternalServerError, "alerts_unavailable", "Alert rules could not be loaded.", nil)
+		return writeAPIError(c, fiber.StatusInternalServerError, "alerts_unavailable", "Não foi possível carregar as regras de alerta.", nil)
 	}
 	items := make([]fiber.Map, 0, len(rules))
 	for _, rule := range rules {
@@ -463,7 +463,7 @@ func (h *APIHandler) Alerts(c *fiber.Ctx) error {
 func (h *APIHandler) SFTPSettings(c *fiber.Ctx) error {
 	var settings models.SftpSettings
 	if err := h.DB.First(&settings).Error; err != nil && err != gorm.ErrRecordNotFound {
-		return writeAPIError(c, fiber.StatusInternalServerError, "sftp_unavailable", "SFTP settings could not be loaded.", nil)
+		return writeAPIError(c, fiber.StatusInternalServerError, "sftp_unavailable", "Não foi possível carregar o SFTP.", nil)
 	}
 	hasPassword := strings.TrimSpace(settings.Password) != ""
 	return c.JSON(fiber.Map{"data": fiber.Map{
@@ -479,7 +479,7 @@ func (h *APIHandler) SFTPSettings(c *fiber.Ctx) error {
 func (h *APIHandler) ExportStatus(c *fiber.Ctx) error {
 	var nodes []models.Node
 	if err := h.DB.Where("enabled = ?", true).Order("name asc").Find(&nodes).Error; err != nil {
-		return writeAPIError(c, fiber.StatusInternalServerError, "export_unavailable", "Export status could not be loaded.", nil)
+		return writeAPIError(c, fiber.StatusInternalServerError, "export_unavailable", "Não foi possível carregar a situação dos envios.", nil)
 	}
 	rows := make([]fiber.Map, 0, len(nodes))
 	for _, node := range nodes {
@@ -495,7 +495,7 @@ func (h *APIHandler) ExportStatus(c *fiber.Ctx) error {
 				state = "exported"
 			}
 		} else if err != gorm.ErrRecordNotFound {
-			return writeAPIError(c, fiber.StatusInternalServerError, "export_unavailable", "Export status could not be loaded.", nil)
+			return writeAPIError(c, fiber.StatusInternalServerError, "export_unavailable", "Não foi possível carregar a situação dos envios.", nil)
 		}
 		rows = append(rows, fiber.Map{
 			"id": node.ID, "name": node.Name, "vendor": node.Vendor, "ip": node.IP,

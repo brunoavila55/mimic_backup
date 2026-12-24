@@ -3,10 +3,10 @@
         <div>
             <div class="nodes-eyebrow">
                 <i class="bx bx-pulse"></i>
-                Operational activity
+                Atividade
             </div>
-            <h2>System Logs</h2>
-            <p>Review recent backup, export, authentication and system events in one timeline.</p>
+            <h2>Registros do sistema</h2>
+            <p>Eventos recentes de backup, envio, acesso e sistema.</p>
         </div>
         <button type="button"
                 class="btn btn-secondary"
@@ -15,7 +15,7 @@
                 hx-swap="innerHTML"
                 hx-disabled-elt="this">
             <i class="bx bx-refresh"></i>
-            <span>Refresh activity</span>
+            <span>Atualizar</span>
             <i class="bx bx-loader-alt bx-spin htmx-indicator"></i>
         </button>
     </div>
@@ -23,19 +23,19 @@
     <div class="logs-metrics">
         <div class="logs-metric">
             <i class="bx bx-list-ul"></i>
-            <div><strong>{{ .LogStats.Loaded }}</strong><span>Records loaded</span></div>
+            <div><strong>{{ .LogStats.Loaded }}</strong><span>Registros</span></div>
         </div>
         <div class="logs-metric danger">
             <i class="bx bx-error-circle"></i>
-            <div><strong>{{ .LogStats.Errors }}</strong><span>Errors</span></div>
+            <div><strong>{{ .LogStats.Errors }}</strong><span>Erros</span></div>
         </div>
         <div class="logs-metric warning">
             <i class="bx bx-error"></i>
-            <div><strong>{{ .LogStats.Warnings }}</strong><span>Warnings</span></div>
+            <div><strong>{{ .LogStats.Warnings }}</strong><span>Avisos</span></div>
         </div>
         <div class="logs-metric success">
             <i class="bx bx-check-circle"></i>
-            <div><strong>{{ .LogStats.Success }}</strong><span>Successful events</span></div>
+            <div><strong>{{ .LogStats.Success }}</strong><span>Com sucesso</span></div>
         </div>
     </div>
 
@@ -45,19 +45,19 @@
             <input type="search"
                    class="form-input"
                    x-model.debounce.150ms="search"
-                   placeholder="Search messages, details or categories..."
-                   aria-label="Search system logs" />
+                   placeholder="Buscar por mensagem, detalhe ou categoria..."
+                   aria-label="Buscar nos registros" />
         </div>
         <div class="logs-filter-group">
-            <select class="form-input logs-filter" x-model="level" aria-label="Filter by log level">
-                <option value="all">All levels</option>
-                <option value="error">Errors</option>
-                <option value="warning">Warnings</option>
-                <option value="success">Success</option>
-                <option value="info">Information</option>
+            <select class="form-input logs-filter" x-model="level" aria-label="Filtrar por nível">
+                <option value="all">Todos os níveis</option>
+                <option value="error">Erros</option>
+                <option value="warning">Avisos</option>
+                <option value="success">Sucesso</option>
+                <option value="info">Informação</option>
             </select>
-            <select class="form-input logs-filter" x-model="category" aria-label="Filter by log category">
-                <option value="all">All categories</option>
+            <select class="form-input logs-filter" x-model="category" aria-label="Filtrar por categoria">
+                <option value="all">Todas as categorias</option>
                 {{ range .LogCategories }}
                 <option value="{{ . }}">{{ . }}</option>
                 {{ end }}
@@ -68,10 +68,10 @@
     <div class="logs-feed-card">
         <div class="logs-feed-meta">
             <div>
-                <strong>Activity feed</strong>
-                <span>Most recent events appear first</span>
+                <strong>Atividade</strong>
+                <span>Os mais recentes primeiro</span>
             </div>
-            <span>Latest 200 records</span>
+            <span>Últimos 200 registros</span>
         </div>
 
         {{ if .Logs }}
@@ -87,18 +87,18 @@
                 <div class="log-entry-body">
                     <div class="log-entry-heading">
                         <div class="log-entry-tags">
-                            <span class="log-level">{{ .Level }}</span>
-                            <span class="log-category"><i class="bx bx-folder"></i>{{ if .Category }}{{ .Category }}{{ else }}system{{ end }}</span>
+                            <span class="log-level">{{ label .Level }}</span>
+                            <span class="log-category"><i class="bx bx-folder"></i>{{ if .Category }}{{ label .Category }}{{ else }}Sistema{{ end }}</span>
                         </div>
                         <time datetime="{{ .CreatedAt.Format "2006-01-02T15:04:05Z07:00" }}">
-                            <strong>{{ .CreatedAt.Format "Jan 02, 2006" }}</strong>
+                            <strong>{{ .CreatedAt.Format "02/01/2006" }}</strong>
                             <span>{{ .CreatedAt.Format "15:04:05" }}</span>
                         </time>
                     </div>
                     <p class="log-message">{{ .Message }}</p>
                     {{ if .Details }}
                     <details class="log-details">
-                        <summary><i class="bx bx-code-alt"></i>View technical details</summary>
+                        <summary><i class="bx bx-code-alt"></i>Ver detalhes técnicos</summary>
                         <pre>{{ .Details }}</pre>
                     </details>
                     {{ end }}
@@ -109,8 +109,8 @@
         {{ else }}
         <div class="logs-empty">
             <i class="bx bx-list-check"></i>
-            <strong>No system activity recorded</strong>
-            <span>Backup, export and system events will appear here automatically.</span>
+            <strong>Nenhuma atividade registrada</strong>
+            <span>Os eventos aparecem aqui sozinhos.</span>
         </div>
         {{ end }}
     </div>

@@ -45,7 +45,7 @@ func main() {
 	fmt.Println(`   /  |/  (_)___ ___  (_)____  `)
 	fmt.Println(`  / /|_/ / / __ ` + "`" + `__ \/ / ___/  `)
 	fmt.Println(` / /  / / / / / / / / / /__    `)
-	fmt.Println(`/_/  /_/_/_/ /_/ /_/_/\___/  Backup Systems v0.9.0`)
+	fmt.Println(`/_/  /_/_/_/ /_/ /_/_/\___/  Backup Systems v0.10.0`)
 	fmt.Println("===================================================")
 
 	// Database connection
@@ -129,7 +129,7 @@ func main() {
 	// Get Version from Git or Build Flags
 	appVersion := AppVersion
 	if appVersion == "" {
-		appVersion = "0.9.0"
+		appVersion = "0.10.0"
 	}
 
 	// Template Engine
@@ -142,6 +142,7 @@ func main() {
 		"/static/css/style.css": assetFingerprint("./static/css/style.css"),
 		"/static/css/login.css": assetFingerprint("./static/css/login.css"),
 	}
+	engine.AddFunc("label", handlers.Label)
 	engine.AddFunc("AssetVersion", func(path string) string {
 		if version, ok := assetVersions[path]; ok {
 			return version
@@ -166,7 +167,7 @@ func main() {
 
 	app := fiber.New(fiber.Config{
 		Views:     engine,
-		AppName:   "Mimic Backup Systems v0.9.0",
+		AppName:   "Mimic Backup Systems v0.10.0",
 		BodyLimit: 8 * 1024 * 1024,
 	})
 	// AI apps call these from their own servers, without cookies or Origin, so they come before
@@ -203,7 +204,7 @@ func main() {
 	api.Get("/health", func(c *fiber.Ctx) error {
 		if err := sqlDB.Ping(); err != nil {
 			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
-				"error": fiber.Map{"code": "database_unavailable", "message": "Database is unavailable."},
+				"error": fiber.Map{"code": "database_unavailable", "message": "Banco de dados indisponível."},
 			})
 		}
 		return c.JSON(fiber.Map{"data": fiber.Map{"status": "ok"}})
@@ -212,7 +213,7 @@ func main() {
 		Max: 10, Expiration: time.Minute,
 		LimitReached: func(c *fiber.Ctx) error {
 			return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
-				"error": fiber.Map{"code": "rate_limited", "message": "Too many login attempts. Try again in one minute."},
+				"error": fiber.Map{"code": "rate_limited", "message": "Muitas tentativas. Aguarde um minuto e tente de novo."},
 			})
 		},
 	})
@@ -240,7 +241,7 @@ func main() {
 	protectedAPI.Get("/export", middleware.RequireAPIPermission(access.ExportBackups), apiHandler.ExportStatus)
 	api.All("/*", func(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": fiber.Map{"code": "not_found", "message": "API endpoint not found."},
+			"error": fiber.Map{"code": "not_found", "message": "Endereço da API não encontrado."},
 		})
 	})
 
@@ -259,7 +260,7 @@ func main() {
 	spaEnabled := strings.EqualFold(os.Getenv("SPA_ENABLED"), "true")
 	serveSPA := func(c *fiber.Ctx) error {
 		if _, err := os.Stat("./frontend/dist/index.html"); err != nil {
-			return c.Status(fiber.StatusServiceUnavailable).SendString("React frontend is not built")
+			return c.Status(fiber.StatusServiceUnavailable).SendString("A interface não foi compilada")
 		}
 		return c.SendFile("./frontend/dist/index.html")
 	}
@@ -273,7 +274,7 @@ func main() {
 		Expiration: time.Minute,
 		LimitReached: func(c *fiber.Ctx) error {
 			return c.Status(fiber.StatusTooManyRequests).Render("login", fiber.Map{
-				"Title": "Login", "Error": "Too many login attempts. Try again in one minute.",
+				"Title": "Login", "Error": "Muitas tentativas. Aguarde um minuto e tente de novo.",
 			})
 		},
 	})
@@ -381,7 +382,7 @@ func main() {
 		id := c.Params("id")
 		var node models.Node
 		if err := db.Preload("Credential").Preload("AccessAgent").Where("id = ?", id).First(&node).Error; err != nil {
-			c.Set("HX-Trigger", `{"showNotification": {"message": "Node not found", "type": "error"}}`)
+			c.Set("HX-Trigger", `{"showNotification": {"message": "Node não encontrado", "type": "error"}}`)
 			return c.SendStatus(fiber.StatusNotFound)
 		}
 		if !sch.StartBackup(&node) {

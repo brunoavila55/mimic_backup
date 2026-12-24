@@ -105,7 +105,7 @@ func (s *SSHService) Connect(node *models.Node) (*ssh.Client, error) {
 	addr := net.JoinHostPort(node.IP, strconv.Itoa(node.Port))
 	client, err := sshclient.Dial(addr, config, 2*time.Minute)
 	if err != nil {
-		return nil, translateSSHError(fmt.Errorf("failed to dial: %v", err))
+		return nil, translateSSHError(fmt.Errorf("não conectou: %v", err))
 	}
 
 	return client, nil
@@ -271,22 +271,22 @@ func translateSSHError(err error) error {
 	errStr := err.Error()
 
 	if strings.Contains(errStr, "unable to authenticate") || strings.Contains(errStr, "handshake failed") {
-		return fmt.Errorf("Authentication failed: invalid username or password for this device.")
+		return fmt.Errorf("Usuário ou senha incorretos neste equipamento.")
 	}
 	if strings.Contains(errStr, "connection refused") {
-		return fmt.Errorf("Connection refused: the SSH port may be closed on the device.")
+		return fmt.Errorf("Conexão recusada: a porta SSH pode estar fechada no equipamento.")
 	}
 	if strings.Contains(errStr, "i/o timeout") || strings.Contains(errStr, "timed out") {
-		return fmt.Errorf("Timeout exceeded: the device did not respond (may be offline).")
+		return fmt.Errorf("O equipamento não respondeu a tempo. Pode estar fora do ar.")
 	}
 	if strings.Contains(errStr, "no route to host") {
-		return fmt.Errorf("Route not found: the device IP is incorrect or unreachable.")
+		return fmt.Errorf("Sem rota: o IP está errado ou não é alcançado.")
 	}
 	if strings.Contains(errStr, "host key mismatch") {
-		return fmt.Errorf("Security alert: the device's SSH key has changed (possible replacement or attack).")
+		return fmt.Errorf("Atenção: a chave SSH do equipamento mudou. Pode ter sido trocado ou ser um ataque.")
 	}
 	if strings.Contains(errStr, "network is unreachable") {
-		return fmt.Errorf("Network unreachable: no network route to reach the device.")
+		return fmt.Errorf("Rede inacessível: não há rota até o equipamento.")
 	}
 
 	// Caso não reconheça, retorna o erro original (ou uma versão simplificada)
@@ -307,10 +307,10 @@ func (b *limitedBuffer) Write(p []byte) (int, error) {
 	defer b.mu.Unlock()
 	lines := bytes.Count(p, []byte{'\n'})
 	if b.lines+lines >= 20000 {
-		return 0, fmt.Errorf("device configuration exceeds the line limit")
+		return 0, fmt.Errorf("a configuração passou do limite de linhas")
 	}
 	if len(p) > maxConfigBytes-b.buffer.Len() {
-		return 0, fmt.Errorf("device configuration exceeds %d bytes", maxConfigBytes)
+		return 0, fmt.Errorf("a configuração passou de %d bytes", maxConfigBytes)
 	}
 	b.lines += lines
 	return b.buffer.Write(p)

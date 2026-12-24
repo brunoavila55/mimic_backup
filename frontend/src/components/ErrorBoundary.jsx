@@ -9,10 +9,10 @@ export class ErrorBoundary extends Component {
     if (this.state.error) {
       return <main className="react-screen-center">
         <div className="react-fatal">
-          <span className="dashboard-eyebrow">Application error</span>
-          <h1>This view stopped unexpectedly</h1>
+          <span className="dashboard-eyebrow">Erro na tela</span>
+          <h1>Esta tela parou de funcionar</h1>
           <p>{this.state.error.message}</p>
-          <button className="btn btn-primary" type="button" onClick={() => window.location.reload()}>Reload application</button>
+          <button className="btn btn-primary" type="button" onClick={() => window.location.reload()}>Recarregar</button>
         </div>
       </main>
     }

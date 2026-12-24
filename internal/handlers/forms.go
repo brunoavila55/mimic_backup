@@ -141,20 +141,20 @@ func normalizeNodeTags(value string) string {
 
 func validateNodeSchedule(scheduleType, frequency, backupHour, backupDay string) error {
 	if scheduleType != "individual" && scheduleType != "routine" {
-		return fmt.Errorf("invalid schedule type")
+		return fmt.Errorf("tipo de agendamento inválido")
 	}
 	if frequency != "" && !supportedNodeFrequencies[frequency] {
-		return fmt.Errorf("invalid backup frequency")
+		return fmt.Errorf("frequência inválida")
 	}
 	if backupHour != "" {
 		if _, err := time.Parse("15:04", backupHour); err != nil {
-			return fmt.Errorf("invalid backup time")
+			return fmt.Errorf("horário inválido")
 		}
 	}
 	if backupDay != "" {
 		parsedDay, err := strconv.Atoi(backupDay)
 		if err != nil || parsedDay < 0 || parsedDay > 6 {
-			return fmt.Errorf("invalid backup day")
+			return fmt.Errorf("dia da semana inválido")
 		}
 	}
 	return nil
@@ -179,7 +179,7 @@ func detectCSVDelimiter(reader *bufio.Reader) rune {
 }
 
 func renderNodeImport(c *fiber.Ctx, data fiber.Map) error {
-	data["Title"] = "Import Nodes"
+	data["Title"] = "Importar nodes"
 	data["Username"] = c.Locals("username")
 	data["Avatar"] = c.Locals("avatar")
 	data["Role"] = c.Locals("role")
@@ -216,7 +216,7 @@ func (h *FormHandler) EditNode(c *fiber.Ctx) error {
 	id := c.Params("id")
 	var node models.Node
 	if err := h.DB.Where("id = ?", id).First(&node).Error; err != nil {
-		return c.Status(404).SendString("Node not found")
+		return c.Status(404).SendString("Node não encontrado")
 	}
 
 	return h.renderNodeForm(c, node, "", 0)
@@ -242,7 +242,7 @@ func (h *FormHandler) renderNodeForm(c *fiber.Ctx, node models.Node, errMsg stri
 
 	groups := h.nodeGroups()
 
-	title := "New Node"
+	title := "Novo node"
 	if node.ID != 0 {
 		title = "Edit " + node.Name
 	}
@@ -268,7 +268,7 @@ func (h *FormHandler) SaveNode(c *fiber.Ctx) error {
 
 	if id != "" {
 		if err := h.DB.Where("id = ?", id).First(&node).Error; err != nil {
-			return c.Status(404).SendString("Node not found")
+			return c.Status(404).SendString("Node não encontrado")
 		}
 	}
 
@@ -278,17 +278,17 @@ func (h *FormHandler) SaveNode(c *fiber.Ctx) error {
 	node.Username = strings.TrimSpace(c.FormValue("username"))
 
 	if node.Name == "" || node.IP == "" {
-		return h.renderNodeForm(c, node, "Node name and IP are required.", fiber.StatusBadRequest)
+		return h.renderNodeForm(c, node, "Informe o nome e o IP do node.", fiber.StatusBadRequest)
 	}
 	if !supportedNodeVendors[node.Vendor] {
-		return h.renderNodeForm(c, node, "Invalid node vendor.", fiber.StatusBadRequest)
+		return h.renderNodeForm(c, node, "Marca inválida.", fiber.StatusBadRequest)
 	}
 
 	rawPass := c.FormValue("password")
 	if rawPass != "" {
 		encPass, err := crypto.Encrypt(rawPass)
 		if err != nil {
-			return h.renderNodeForm(c, node, "Error encrypting password: "+err.Error(), fiber.StatusInternalServerError)
+			return h.renderNodeForm(c, node, "Erro ao criptografar a senha: "+err.Error(), fiber.StatusInternalServerError)
 		}
 		node.Password = encPass
 	}
@@ -348,11 +348,11 @@ func (h *FormHandler) SaveNode(c *fiber.Ctx) error {
 
 	if err := h.DB.Save(&node).Error; err != nil {
 		log.Printf("[Node] Failed to save node: %v", err)
-		return h.renderNodeForm(c, node, "Could not save node.", fiber.StatusInternalServerError)
+		return h.renderNodeForm(c, node, "Não foi possível salvar o node.", fiber.StatusInternalServerError)
 	}
-	writeAuditLog(h.DB, c, "success", "node", "Node saved", "node="+node.Name)
+	writeAuditLog(h.DB, c, "success", "node", "Node salvo", "node="+node.Name)
 
-	setNotification(c, "Node saved successfully", "success")
+	setNotification(c, "Node salvo", "success")
 	return c.Redirect("/nodes")
 }
 
@@ -360,7 +360,7 @@ func (h *FormHandler) DeleteNodeConfirm(c *fiber.Ctx) error {
 	id := c.Params("id")
 	var node models.Node
 	if err := h.DB.Where("id = ?", id).First(&node).Error; err != nil {
-		return c.Status(404).SendString("Node not found")
+		return c.Status(404).SendString("Node não encontrado")
 	}
 
 	return c.Render("node_confirm_delete", fiber.Map{
@@ -382,12 +382,12 @@ func (h *FormHandler) DeleteNode(c *fiber.Ctx) error {
 		return tx.Where("id = ?", id).Delete(&models.Node{}).Error
 	})
 	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).SendString("Could not delete node")
+		return c.Status(fiber.StatusInternalServerError).SendString("Não foi possível apagar o node")
 	}
-	writeAuditLog(h.DB, c, "warning", "node", "Node deleted", "node_id="+id)
+	writeAuditLog(h.DB, c, "warning", "node", "Node apagado", "node_id="+id)
 
 	if c.Get("HX-Request") == "true" {
-		setNotification(c, "Node deleted", "success")
+		setNotification(c, "Node apagado", "success")
 		return c.SendString("")
 	}
 
@@ -403,12 +403,12 @@ func (h *FormHandler) ImportNodesForm(c *fiber.Ctx) error {
 func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 	file, err := c.FormFile("csv_file")
 	if err != nil {
-		return renderNodeImport(c, fiber.Map{"Error": "No file selected."})
+		return renderNodeImport(c, fiber.Map{"Error": "Nenhum arquivo escolhido."})
 	}
 
 	f, err := file.Open()
 	if err != nil {
-		return c.Status(500).SendString("Error opening file")
+		return c.Status(500).SendString("Erro ao abrir o arquivo")
 	}
 	defer f.Close()
 
@@ -422,7 +422,7 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 	// Read header row
 	header, err := reader.Read()
 	if err != nil {
-		return renderNodeImport(c, fiber.Map{"Error": "Empty or invalid CSV file."})
+		return renderNodeImport(c, fiber.Map{"Error": "O CSV está vazio ou é inválido."})
 	}
 
 	// Map header columns to indices
@@ -438,7 +438,7 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 	requiredCols := []string{"name", "ip", "vendor"}
 	for _, col := range requiredCols {
 		if _, ok := colMap[col]; !ok {
-			return renderNodeImport(c, fiber.Map{"Error": fmt.Sprintf("Required column '%s' not found in CSV.", col)})
+			return renderNodeImport(c, fiber.Map{"Error": fmt.Sprintf("Falta a coluna '%s' no CSV.", col)})
 		}
 	}
 
@@ -457,7 +457,7 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 		lineNum++
 		if err != nil {
 			errorCount++
-			errors = append(errors, fmt.Sprintf("Line %d: read error: %v", lineNum, err))
+			errors = append(errors, fmt.Sprintf("Linha %d: erro de leitura: %v", lineNum, err))
 			continue
 		}
 
@@ -486,13 +486,13 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 
 		if nodeName == "" || nodeIP == "" || nodeVendor == "" {
 			errorCount++
-			errors = append(errors, fmt.Sprintf("Line %d: name, vendor and ip are required.", lineNum))
+			errors = append(errors, fmt.Sprintf("Linha %d: informe name, vendor e ip.", lineNum))
 			continue
 		}
 
 		if !supportedNodeVendors[nodeVendor] {
 			errorCount++
-			errors = append(errors, fmt.Sprintf("Line %d (%s): unsupported vendor '%s'. Use cisco, mikrotik, huawei or juniper.", lineNum, nodeName, getCol("vendor")))
+			errors = append(errors, fmt.Sprintf("Linha %d (%s): marca '%s' não suportada. Use cisco, mikrotik, huawei ou juniper.", lineNum, nodeName, getCol("vendor")))
 			continue
 		}
 
@@ -501,7 +501,7 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 			parsedPort, err := strconv.Atoi(rawPort)
 			if err != nil || parsedPort < 1 || parsedPort > 65535 {
 				errorCount++
-				errors = append(errors, fmt.Sprintf("Line %d (%s): invalid SSH port '%s'.", lineNum, nodeName, rawPort))
+				errors = append(errors, fmt.Sprintf("Linha %d (%s): porta SSH '%s' inválida.", lineNum, nodeName, rawPort))
 				continue
 			}
 			port = parsedPort
@@ -516,7 +516,7 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 		}
 		if scheduleType != "individual" && scheduleType != "routine" {
 			errorCount++
-			errors = append(errors, fmt.Sprintf("Line %d (%s): invalid schedule_type '%s'. Use individual or routine.", lineNum, nodeName, getCol("schedule_type")))
+			errors = append(errors, fmt.Sprintf("Linha %d (%s): schedule_type '%s' inválido. Use individual ou routine.", lineNum, nodeName, getCol("schedule_type")))
 			continue
 		}
 
@@ -526,7 +526,7 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 		}
 		if !supportedNodeFrequencies[frequency] {
 			errorCount++
-			errors = append(errors, fmt.Sprintf("Line %d (%s): invalid frequency '%s'. Use 1, 6, 12, 24 or 168.", lineNum, nodeName, frequency))
+			errors = append(errors, fmt.Sprintf("Linha %d (%s): frequency '%s' inválida. Use 1, 6, 12, 24 ou 168.", lineNum, nodeName, frequency))
 			continue
 		}
 
@@ -534,7 +534,7 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 		if backupHour != "" {
 			if _, err := time.Parse("15:04", backupHour); err != nil {
 				errorCount++
-				errors = append(errors, fmt.Sprintf("Line %d (%s): invalid backup_hour '%s'. Use HH:MM.", lineNum, nodeName, backupHour))
+				errors = append(errors, fmt.Sprintf("Linha %d (%s): backup_hour '%s' inválido. Use HH:MM.", lineNum, nodeName, backupHour))
 				continue
 			}
 		}
@@ -544,7 +544,7 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 			parsedDay, err := strconv.Atoi(backupDay)
 			if err != nil || parsedDay < 0 || parsedDay > 6 {
 				errorCount++
-				errors = append(errors, fmt.Sprintf("Line %d (%s): invalid backup_day '%s'. Use 0-6.", lineNum, nodeName, backupDay))
+				errors = append(errors, fmt.Sprintf("Linha %d (%s): backup_day '%s' inválido. Use 0-6.", lineNum, nodeName, backupDay))
 				continue
 			}
 		}
@@ -554,7 +554,7 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 		enabled, ok := parseCSVBool(getCol("enabled"), true)
 		if !ok {
 			errorCount++
-			errors = append(errors, fmt.Sprintf("Line %d (%s): invalid enabled value '%s'. Use true/false, yes/no or 1/0.", lineNum, nodeName, getCol("enabled")))
+			errors = append(errors, fmt.Sprintf("Linha %d (%s): enabled '%s' inválido. Use true/false, yes/no ou 1/0.", lineNum, nodeName, getCol("enabled")))
 			continue
 		}
 
@@ -579,7 +579,7 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 			encPass, err := crypto.Encrypt(rawPass)
 			if err != nil {
 				errorCount++
-				errors = append(errors, fmt.Sprintf("Line %d (%s): failed to encrypt password: %v", lineNum, nodeName, err))
+				errors = append(errors, fmt.Sprintf("Linha %d (%s): erro ao criptografar a senha: %v", lineNum, nodeName, err))
 				continue
 			}
 			node.Password = encPass
@@ -593,7 +593,7 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 				node.CredentialID = &cred.ID
 			} else {
 				warningCount++
-				errors = append(errors, fmt.Sprintf("Line %d (%s): Credential '%s' not found, imported without credential.", lineNum, nodeName, credName))
+				errors = append(errors, fmt.Sprintf("Linha %d (%s): credencial '%s' não encontrada; importado sem credencial.", lineNum, nodeName, credName))
 			}
 		}
 
@@ -601,7 +601,7 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 		if scheduleType == "routine" || routineName != "" {
 			if routineName == "" {
 				warningCount++
-				errors = append(errors, fmt.Sprintf("Line %d (%s): schedule_type is routine but routine_name is empty, falling back to individual schedule.", lineNum, nodeName))
+				errors = append(errors, fmt.Sprintf("Linha %d (%s): schedule_type é routine, mas falta routine_name; importado com horário individual.", lineNum, nodeName))
 				node.ScheduleType = "individual"
 			} else {
 				var routine models.BackupRoutine
@@ -610,7 +610,7 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 					node.ScheduleType = "routine"
 				} else {
 					warningCount++
-					errors = append(errors, fmt.Sprintf("Line %d (%s): Routine '%s' not found, falling back to individual schedule.", lineNum, nodeName, routineName))
+					errors = append(errors, fmt.Sprintf("Linha %d (%s): rotina '%s' não encontrada; importado com horário individual.", lineNum, nodeName, routineName))
 					node.ScheduleType = "individual"
 				}
 			}
@@ -623,7 +623,7 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 				node.AccessAgentID = &agent.ID
 			} else {
 				warningCount++
-				errors = append(errors, fmt.Sprintf("Line %d (%s): Access Agent '%s' not found.", lineNum, nodeName, agentName))
+				errors = append(errors, fmt.Sprintf("Linha %d (%s): agente de acesso '%s' não encontrado.", lineNum, nodeName, agentName))
 			}
 		}
 
@@ -638,19 +638,19 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 
 	issueCount := errorCount + warningCount
 	if rowCount == 0 {
-		return renderNodeImport(c, fiber.Map{"Error": "No nodes found in CSV file."})
+		return renderNodeImport(c, fiber.Map{"Error": "Nenhum node no CSV."})
 	}
 
 	if successCount == 0 {
 		return renderNodeImport(c, fiber.Map{
-			"Error":      "No nodes were imported. Review the row errors below.",
+			"Error":      "Nenhum node foi importado. Veja os erros abaixo.",
 			"ErrorCount": issueCount,
 			"Errors":     errors,
 		})
 	}
 
 	return renderNodeImport(c, fiber.Map{
-		"Success":    fmt.Sprintf("%d nodes successfully imported.", successCount),
+		"Success":    fmt.Sprintf("%d nodes importados.", successCount),
 		"ErrorCount": issueCount,
 		"Errors":     errors,
 	})
@@ -663,7 +663,7 @@ func (h *FormHandler) renderUserForm(c *fiber.Ctx, user models.User, errMsg stri
 		c.Status(status)
 	}
 
-	title := "New User"
+	title := "Novo usuário"
 	if user.ID != 0 {
 		title = "Edit " + user.Username
 	}
@@ -694,7 +694,7 @@ func (h *FormHandler) EditUser(c *fiber.Ctx) error {
 	id := c.Params("id")
 	var user models.User
 	if err := h.DB.Where("id = ?", id).First(&user).Error; err != nil {
-		return c.Status(404).SendString("User not found")
+		return c.Status(404).SendString("Usuário não encontrado")
 	}
 
 	return h.renderUserForm(c, user, "", 0)
@@ -708,7 +708,7 @@ func (h *FormHandler) SaveUser(c *fiber.Ctx) error {
 
 	if id != "" {
 		if err := h.DB.Where("id = ?", id).First(&user).Error; err != nil {
-			return c.Status(404).SendString("User not found")
+			return c.Status(404).SendString("Usuário não encontrado")
 		}
 	}
 
@@ -720,17 +720,17 @@ func (h *FormHandler) SaveUser(c *fiber.Ctx) error {
 	}
 
 	if user.Username == "" {
-		return h.renderUserForm(c, user, "Username is required.", fiber.StatusBadRequest)
+		return h.renderUserForm(c, user, "Informe o usuário.", fiber.StatusBadRequest)
 	}
 	if !access.ValidRole(user.Role) {
-		return h.renderUserForm(c, user, "Invalid user role.", fiber.StatusBadRequest)
+		return h.renderUserForm(c, user, "Perfil inválido.", fiber.StatusBadRequest)
 	}
 	if strings.ContainsAny(user.Username, " \t\r\n") {
-		return h.renderUserForm(c, user, "Username cannot contain spaces.", fiber.StatusBadRequest)
+		return h.renderUserForm(c, user, "O usuário não pode ter espaços.", fiber.StatusBadRequest)
 	}
 	if user.Email != "" {
 		if _, err := mail.ParseAddress(user.Email); err != nil {
-			return h.renderUserForm(c, user, "Enter a valid email address.", fiber.StatusBadRequest)
+			return h.renderUserForm(c, user, "Informe um e-mail válido.", fiber.StatusBadRequest)
 		}
 	}
 
@@ -741,27 +741,27 @@ func (h *FormHandler) SaveUser(c *fiber.Ctx) error {
 	}
 	duplicateQuery.Count(&duplicateCount)
 	if duplicateCount > 0 {
-		return h.renderUserForm(c, user, "A user with this username already exists.", fiber.StatusBadRequest)
+		return h.renderUserForm(c, user, "Já existe um usuário com esse nome.", fiber.StatusBadRequest)
 	}
 
 	rawPass := c.FormValue("password")
 	if rawPass == "" && user.Password == "" {
-		return h.renderUserForm(c, user, "Password is required for new users.", fiber.StatusBadRequest)
+		return h.renderUserForm(c, user, "Informe uma senha para o novo usuário.", fiber.StatusBadRequest)
 	}
 	if rawPass != "" {
 		if len(rawPass) < 8 {
-			return h.renderUserForm(c, user, "Password must be at least 8 characters long.", fiber.StatusBadRequest)
+			return h.renderUserForm(c, user, "A senha precisa ter pelo menos 8 caracteres.", fiber.StatusBadRequest)
 		}
 		hash, err := bcrypt.GenerateFromPassword([]byte(rawPass), bcrypt.DefaultCost)
 		if err != nil {
-			return h.renderUserForm(c, user, "Error hashing password.", fiber.StatusInternalServerError)
+			return h.renderUserForm(c, user, "Erro ao proteger a senha.", fiber.StatusInternalServerError)
 		}
 		user.Password = string(hash)
 	}
 
 	isSelf := fmt.Sprintf("%v", user.ID) == fmt.Sprintf("%v", c.Locals("user_id"))
 	if isSelf && user.Role != access.RoleAdministrator {
-		return h.renderUserForm(c, user, "You cannot remove your own administrator access.", fiber.StatusBadRequest)
+		return h.renderUserForm(c, user, "Você não pode tirar o seu próprio acesso de administrador.", fiber.StatusBadRequest)
 	}
 
 	if user.ID != 0 && user.Role != access.RoleAdministrator {
@@ -770,7 +770,7 @@ func (h *FormHandler) SaveUser(c *fiber.Ctx) error {
 			var otherAdmins int64
 			h.DB.Model(&models.User{}).Where("role = ? AND id <> ?", access.RoleAdministrator, user.ID).Count(&otherAdmins)
 			if otherAdmins == 0 {
-				return h.renderUserForm(c, user, "At least one administrator must remain.", fiber.StatusBadRequest)
+				return h.renderUserForm(c, user, "Precisa ficar pelo menos um administrador.", fiber.StatusBadRequest)
 			}
 		}
 	}
@@ -778,9 +778,9 @@ func (h *FormHandler) SaveUser(c *fiber.Ctx) error {
 	user.SessionVersion++
 	if err := h.DB.Save(&user).Error; err != nil {
 		log.Printf("[User] Failed to save user: %v", err)
-		return h.renderUserForm(c, user, "Could not save user.", fiber.StatusInternalServerError)
+		return h.renderUserForm(c, user, "Não foi possível salvar o usuário.", fiber.StatusInternalServerError)
 	}
-	writeAuditLog(h.DB, c, "success", "user", "User saved", "username="+user.Username+" role="+user.Role)
+	writeAuditLog(h.DB, c, "success", "user", "Usuário salvo", "username="+user.Username+" role="+user.Role)
 
 	if isSelf {
 		sess, err := h.Store.Get(c)
@@ -795,12 +795,12 @@ func (h *FormHandler) SaveUser(c *fiber.Ctx) error {
 			sess.Set("session_version", user.SessionVersion)
 			sess.Set("avatar", user.Avatar)
 			if err := sess.Save(); err != nil {
-				return h.renderUserForm(c, user, "User saved, but the session could not be updated.", fiber.StatusInternalServerError)
+				return h.renderUserForm(c, user, "Usuário salvo, mas a sessão não foi atualizada.", fiber.StatusInternalServerError)
 			}
 		}
 	}
 
-	setNotification(c, "User saved successfully", "success")
+	setNotification(c, "Usuário salvo", "success")
 	return c.Redirect("/settings/users")
 }
 
@@ -812,22 +812,22 @@ func (h *FormHandler) DeleteUser(c *fiber.Ctx) error {
 		localId := fmt.Sprintf("%v", c.Locals("user_id"))
 		if id == localId {
 			if c.Get("HX-Request") == "true" {
-				setNotification(c, "You cannot delete your own user.", "error")
+				setNotification(c, "Você não pode apagar o seu próprio usuário.", "error")
 				c.Set("HX-Reswap", "none")
 				return c.SendString("")
 			}
-			return c.Status(400).SendString("Cannot delete your own user")
+			return c.Status(400).SendString("Você não pode apagar o seu próprio usuário")
 		}
 	}
 
 	var user models.User
 	if err := h.DB.Where("id = ?", id).First(&user).Error; err != nil {
 		if c.Get("HX-Request") == "true" {
-			setNotification(c, "User not found", "error")
+			setNotification(c, "Usuário não encontrado", "error")
 			c.Set("HX-Reswap", "none")
 			return c.SendString("")
 		}
-		return c.Status(404).SendString("User not found")
+		return c.Status(404).SendString("Usuário não encontrado")
 	}
 
 	if user.Role == access.RoleAdministrator {
@@ -835,26 +835,26 @@ func (h *FormHandler) DeleteUser(c *fiber.Ctx) error {
 		h.DB.Model(&models.User{}).Where("role = ?", access.RoleAdministrator).Count(&adminCount)
 		if adminCount <= 1 {
 			if c.Get("HX-Request") == "true" {
-				setNotification(c, "At least one administrator must remain.", "error")
+				setNotification(c, "Precisa ficar pelo menos um administrador.", "error")
 				c.Set("HX-Reswap", "none")
 				return c.SendString("")
 			}
-			return c.Status(fiber.StatusConflict).SendString("At least one administrator must remain")
+			return c.Status(fiber.StatusConflict).SendString("Precisa ficar pelo menos um administrador")
 		}
 	}
 
 	if err := h.DB.Delete(&user).Error; err != nil {
 		if c.Get("HX-Request") == "true" {
-			setNotification(c, "Could not delete user", "error")
+			setNotification(c, "Não foi possível apagar o usuário", "error")
 			c.Set("HX-Reswap", "none")
 			return c.SendString("")
 		}
-		return c.Status(500).SendString("Could not delete user")
+		return c.Status(500).SendString("Não foi possível apagar o usuário")
 	}
-	writeAuditLog(h.DB, c, "warning", "user", "User deleted", "username="+user.Username)
+	writeAuditLog(h.DB, c, "warning", "user", "Usuário apagado", "username="+user.Username)
 
 	if c.Get("HX-Request") == "true" {
-		setNotification(c, "User deleted", "success")
+		setNotification(c, "Usuário apagado", "success")
 		return c.SendString("")
 	}
 
@@ -872,7 +872,7 @@ func (h *FormHandler) renderCredentialForm(c *fiber.Ctx, credential models.Crede
 		h.DB.Where("credential_id = ?", credential.ID).Order("name asc").Find(&credential.Nodes)
 	}
 
-	title := "New Credential"
+	title := "Nova credencial"
 	if credential.ID != 0 {
 		title = "Edit " + credential.Name
 	}
@@ -900,7 +900,7 @@ func (h *FormHandler) EditCredential(c *fiber.Ctx) error {
 	if err := h.DB.Preload("Nodes", func(db *gorm.DB) *gorm.DB {
 		return db.Order("name asc")
 	}).Where("id = ?", id).First(&credential).Error; err != nil {
-		return c.Status(404).SendString("Credential not found")
+		return c.Status(404).SendString("Credencial não encontrada")
 	}
 
 	return h.renderCredentialForm(c, credential, "", 0)
@@ -912,7 +912,7 @@ func (h *FormHandler) SaveCredential(c *fiber.Ctx) error {
 
 	if id != "" {
 		if err := h.DB.Where("id = ?", id).First(&credential).Error; err != nil {
-			return c.Status(404).SendString("Credential not found")
+			return c.Status(404).SendString("Credencial não encontrada")
 		}
 	}
 
@@ -920,10 +920,10 @@ func (h *FormHandler) SaveCredential(c *fiber.Ctx) error {
 	credential.Username = strings.TrimSpace(c.FormValue("username"))
 
 	if credential.Name == "" {
-		return h.renderCredentialForm(c, credential, "Credential name is required.", fiber.StatusBadRequest)
+		return h.renderCredentialForm(c, credential, "Informe o nome da credencial.", fiber.StatusBadRequest)
 	}
 	if credential.Username == "" {
-		return h.renderCredentialForm(c, credential, "Username is required.", fiber.StatusBadRequest)
+		return h.renderCredentialForm(c, credential, "Informe o usuário.", fiber.StatusBadRequest)
 	}
 
 	var duplicateCount int64
@@ -933,17 +933,17 @@ func (h *FormHandler) SaveCredential(c *fiber.Ctx) error {
 	}
 	duplicateQuery.Count(&duplicateCount)
 	if duplicateCount > 0 {
-		return h.renderCredentialForm(c, credential, "A credential with this name already exists.", fiber.StatusBadRequest)
+		return h.renderCredentialForm(c, credential, "Já existe uma credencial com esse nome.", fiber.StatusBadRequest)
 	}
 
 	rawPass := c.FormValue("password")
 	if rawPass == "" && credential.Password == "" {
-		return h.renderCredentialForm(c, credential, "Password is required for new credentials.", fiber.StatusBadRequest)
+		return h.renderCredentialForm(c, credential, "Informe a senha da nova credencial.", fiber.StatusBadRequest)
 	}
 	if rawPass != "" {
 		encPass, err := crypto.Encrypt(rawPass)
 		if err != nil {
-			return h.renderCredentialForm(c, credential, "Error encrypting password: "+err.Error(), fiber.StatusInternalServerError)
+			return h.renderCredentialForm(c, credential, "Erro ao criptografar a senha: "+err.Error(), fiber.StatusInternalServerError)
 		}
 		credential.Password = encPass
 	}
@@ -953,7 +953,7 @@ func (h *FormHandler) SaveCredential(c *fiber.Ctx) error {
 	if rawPort != "" {
 		parsedPort, err := strconv.Atoi(rawPort)
 		if err != nil || parsedPort < 1 || parsedPort > 65535 {
-			return h.renderCredentialForm(c, credential, "SSH port must be a number between 1 and 65535.", fiber.StatusBadRequest)
+			return h.renderCredentialForm(c, credential, "A porta SSH precisa ser um número de 1 a 65535.", fiber.StatusBadRequest)
 		}
 		port = parsedPort
 	}
@@ -961,11 +961,11 @@ func (h *FormHandler) SaveCredential(c *fiber.Ctx) error {
 
 	if err := h.DB.Save(&credential).Error; err != nil {
 		log.Printf("[Credential] Failed to save credential: %v", err)
-		return h.renderCredentialForm(c, credential, "Could not save credential.", fiber.StatusInternalServerError)
+		return h.renderCredentialForm(c, credential, "Não foi possível salvar a credencial.", fiber.StatusInternalServerError)
 	}
-	writeAuditLog(h.DB, c, "success", "credential", "SSH credential saved", "name="+credential.Name)
+	writeAuditLog(h.DB, c, "success", "credential", "Credencial SSH salva", "name="+credential.Name)
 
-	setNotification(c, "Credential saved successfully", "success")
+	setNotification(c, "Credencial salva", "success")
 	return c.Redirect("/settings/credentials")
 }
 
@@ -974,17 +974,17 @@ func (h *FormHandler) DeleteCredential(c *fiber.Ctx) error {
 	var credential models.Credential
 	if err := h.DB.Where("id = ?", id).First(&credential).Error; err != nil {
 		if c.Get("HX-Request") == "true" {
-			setNotification(c, "Credential not found", "error")
+			setNotification(c, "Credencial não encontrada", "error")
 			c.Set("HX-Reswap", "none")
 			return c.SendString("")
 		}
-		return c.Status(404).SendString("Credential not found")
+		return c.Status(404).SendString("Credencial não encontrada")
 	}
 
 	var linkedNodes int64
 	h.DB.Model(&models.Node{}).Where("credential_id = ?", credential.ID).Count(&linkedNodes)
 	if linkedNodes > 0 {
-		message := fmt.Sprintf("Credential is linked to %d node(s). Remove it from nodes before deleting.", linkedNodes)
+		message := fmt.Sprintf("%d node(s) usam esta credencial. Tire-a dos nodes antes de apagar.", linkedNodes)
 		if c.Get("HX-Request") == "true" {
 			setNotification(c, message, "error")
 			c.Set("HX-Reswap", "none")
@@ -995,16 +995,16 @@ func (h *FormHandler) DeleteCredential(c *fiber.Ctx) error {
 
 	if err := h.DB.Delete(&credential).Error; err != nil {
 		if c.Get("HX-Request") == "true" {
-			setNotification(c, "Could not delete credential", "error")
+			setNotification(c, "Não foi possível apagar a credencial", "error")
 			c.Set("HX-Reswap", "none")
 			return c.SendString("")
 		}
-		return c.Status(500).SendString("Could not delete credential")
+		return c.Status(500).SendString("Não foi possível apagar a credencial")
 	}
-	writeAuditLog(h.DB, c, "warning", "credential", "SSH credential deleted", "name="+credential.Name)
+	writeAuditLog(h.DB, c, "warning", "credential", "Credencial SSH apagada", "name="+credential.Name)
 
 	if c.Get("HX-Request") == "true" {
-		setNotification(c, "Credential deleted", "success")
+		setNotification(c, "Credencial apagada", "success")
 		return c.SendString("")
 	}
 
@@ -1022,7 +1022,7 @@ func (h *FormHandler) renderRoutineForm(c *fiber.Ctx, routine models.BackupRouti
 		h.DB.Where("routine_id = ?", routine.ID).Order("name asc").Find(&routine.Nodes)
 	}
 
-	title := "New Routine"
+	title := "Nova rotina"
 	if routine.ID != 0 {
 		title = "Edit " + routine.Name
 	}
@@ -1050,7 +1050,7 @@ func (h *FormHandler) EditRoutine(c *fiber.Ctx) error {
 	if err := h.DB.Preload("Nodes", func(db *gorm.DB) *gorm.DB {
 		return db.Order("name asc")
 	}).Where("id = ?", id).First(&routine).Error; err != nil {
-		return c.Status(404).SendString("Routine not found")
+		return c.Status(404).SendString("Rotina não encontrada")
 	}
 
 	return h.renderRoutineForm(c, routine, "", 0)
@@ -1062,7 +1062,7 @@ func (h *FormHandler) SaveRoutine(c *fiber.Ctx) error {
 
 	if id != "" {
 		if err := h.DB.Where("id = ?", id).First(&routine).Error; err != nil {
-			return c.Status(404).SendString("Routine not found")
+			return c.Status(404).SendString("Rotina não encontrada")
 		}
 	}
 
@@ -1082,20 +1082,20 @@ func (h *FormHandler) SaveRoutine(c *fiber.Ctx) error {
 	routine.Enabled = c.FormValue("enabled") == "on"
 
 	if routine.Name == "" {
-		return h.renderRoutineForm(c, routine, "Routine name is required.", fiber.StatusBadRequest)
+		return h.renderRoutineForm(c, routine, "Informe o nome da rotina.", fiber.StatusBadRequest)
 	}
 	if !supportedNodeFrequencies[routine.Frequency] {
-		return h.renderRoutineForm(c, routine, "Invalid backup frequency.", fiber.StatusBadRequest)
+		return h.renderRoutineForm(c, routine, "Frequência inválida.", fiber.StatusBadRequest)
 	}
 	if routine.BackupHour != "" {
 		if _, err := time.Parse("15:04", routine.BackupHour); err != nil {
-			return h.renderRoutineForm(c, routine, "Backup time must use HH:MM format.", fiber.StatusBadRequest)
+			return h.renderRoutineForm(c, routine, "O horário precisa estar no formato HH:MM.", fiber.StatusBadRequest)
 		}
 	}
 	if routine.BackupDay != "" {
 		parsedDay, err := strconv.Atoi(routine.BackupDay)
 		if err != nil || parsedDay < 0 || parsedDay > 6 {
-			return h.renderRoutineForm(c, routine, "Backup day must be between Monday and Sunday.", fiber.StatusBadRequest)
+			return h.renderRoutineForm(c, routine, "O dia precisa ser de segunda a domingo.", fiber.StatusBadRequest)
 		}
 	}
 
@@ -1106,16 +1106,16 @@ func (h *FormHandler) SaveRoutine(c *fiber.Ctx) error {
 	}
 	duplicateQuery.Count(&duplicateCount)
 	if duplicateCount > 0 {
-		return h.renderRoutineForm(c, routine, "A routine with this name already exists.", fiber.StatusBadRequest)
+		return h.renderRoutineForm(c, routine, "Já existe uma rotina com esse nome.", fiber.StatusBadRequest)
 	}
 
 	if err := h.DB.Save(&routine).Error; err != nil {
 		log.Printf("[Routine] Failed to save routine: %v", err)
-		return h.renderRoutineForm(c, routine, "Could not save routine.", fiber.StatusInternalServerError)
+		return h.renderRoutineForm(c, routine, "Não foi possível salvar a rotina.", fiber.StatusInternalServerError)
 	}
-	writeAuditLog(h.DB, c, "success", "routine", "Backup routine saved", "name="+routine.Name)
+	writeAuditLog(h.DB, c, "success", "routine", "Rotina de backup salva", "name="+routine.Name)
 
-	setNotification(c, "Routine saved successfully", "success")
+	setNotification(c, "Rotina salva", "success")
 	return c.Redirect("/settings/routines")
 }
 
@@ -1124,17 +1124,17 @@ func (h *FormHandler) DeleteRoutine(c *fiber.Ctx) error {
 	var routine models.BackupRoutine
 	if err := h.DB.Where("id = ?", id).First(&routine).Error; err != nil {
 		if c.Get("HX-Request") == "true" {
-			setNotification(c, "Routine not found", "error")
+			setNotification(c, "Rotina não encontrada", "error")
 			c.Set("HX-Reswap", "none")
 			return c.SendString("")
 		}
-		return c.Status(404).SendString("Routine not found")
+		return c.Status(404).SendString("Rotina não encontrada")
 	}
 
 	var linkedNodes int64
 	h.DB.Model(&models.Node{}).Where("routine_id = ?", routine.ID).Count(&linkedNodes)
 	if linkedNodes > 0 {
-		message := fmt.Sprintf("Routine is linked to %d node(s). Move those nodes before deleting.", linkedNodes)
+		message := fmt.Sprintf("%d node(s) usam esta rotina. Mude-os de rotina antes de apagar.", linkedNodes)
 		if c.Get("HX-Request") == "true" {
 			setNotification(c, message, "error")
 			c.Set("HX-Reswap", "none")
@@ -1145,16 +1145,16 @@ func (h *FormHandler) DeleteRoutine(c *fiber.Ctx) error {
 
 	if err := h.DB.Delete(&routine).Error; err != nil {
 		if c.Get("HX-Request") == "true" {
-			setNotification(c, "Could not delete routine", "error")
+			setNotification(c, "Não foi possível apagar a rotina", "error")
 			c.Set("HX-Reswap", "none")
 			return c.SendString("")
 		}
-		return c.Status(500).SendString("Could not delete routine")
+		return c.Status(500).SendString("Não foi possível apagar a rotina")
 	}
-	writeAuditLog(h.DB, c, "warning", "routine", "Backup routine deleted", "name="+routine.Name)
+	writeAuditLog(h.DB, c, "warning", "routine", "Rotina de backup apagada", "name="+routine.Name)
 
 	if c.Get("HX-Request") == "true" {
-		setNotification(c, "Routine deleted", "success")
+		setNotification(c, "Rotina apagada", "success")
 		return c.SendString("")
 	}
 
@@ -1196,7 +1196,7 @@ func (h *FormHandler) renderSFTPSettings(c *fiber.Ctx, settings models.SftpSetti
 	}
 
 	return c.Render("settings", fiber.Map{
-		"Title":        "SFTP Configuration",
+		"Title":        "Configuração do SFTP",
 		"Username":     c.Locals("username"),
 		"Avatar":       c.Locals("avatar"),
 		"Role":         c.Locals("role"),
@@ -1210,25 +1210,25 @@ func (h *FormHandler) renderSFTPSettings(c *fiber.Ctx, settings models.SftpSetti
 
 func validateSFTPSettings(settings models.SftpSettings, requireConnection bool) error {
 	if settings.Port < 1 || settings.Port > 65535 {
-		return fmt.Errorf("SFTP port must be between 1 and 65535")
+		return fmt.Errorf("a porta do SFTP precisa ser de 1 a 65535")
 	}
 	if settings.SyncTime != "" {
 		if _, err := time.Parse("15:04", settings.SyncTime); err != nil {
-			return fmt.Errorf("sync time must use HH:MM format")
+			return fmt.Errorf("o horário do envio precisa estar no formato HH:MM")
 		}
 	}
 	if requireConnection || settings.Enabled {
 		if strings.TrimSpace(settings.Host) == "" {
-			return fmt.Errorf("SFTP host is required")
+			return fmt.Errorf("informe o servidor SFTP")
 		}
 		if strings.ContainsAny(settings.Host, " \t\r\n") {
-			return fmt.Errorf("SFTP host cannot contain spaces")
+			return fmt.Errorf("o servidor SFTP não pode ter espaços")
 		}
 		if strings.TrimSpace(settings.Username) == "" {
-			return fmt.Errorf("SFTP username is required")
+			return fmt.Errorf("informe o usuário do SFTP")
 		}
 		if strings.TrimSpace(settings.Password) == "" {
-			return fmt.Errorf("SFTP password is required")
+			return fmt.Errorf("informe a senha do SFTP")
 		}
 	}
 	return nil
@@ -1237,7 +1237,7 @@ func validateSFTPSettings(settings models.SftpSettings, requireConnection bool) 
 func (h *FormHandler) SaveSettings(c *fiber.Ctx) error {
 	var settings models.SftpSettings
 	if err := h.DB.First(&settings).Error; err != nil {
-		return c.Status(fiber.StatusInternalServerError).SendString("Could not load SFTP settings")
+		return c.Status(fiber.StatusInternalServerError).SendString("Não foi possível carregar o SFTP")
 	}
 	previousHost := settings.Host
 	previousPort := settings.Port
@@ -1257,7 +1257,7 @@ func (h *FormHandler) SaveSettings(c *fiber.Ctx) error {
 	if rawPass != "" {
 		encPass, err := crypto.Encrypt(rawPass)
 		if err != nil {
-			return h.renderSFTPSettings(c, settings, "Error encrypting password: "+err.Error(), fiber.StatusInternalServerError)
+			return h.renderSFTPSettings(c, settings, "Erro ao criptografar a senha: "+err.Error(), fiber.StatusInternalServerError)
 		}
 		settings.Password = encPass
 	}
@@ -1275,10 +1275,10 @@ func (h *FormHandler) SaveSettings(c *fiber.Ctx) error {
 
 	if err := h.DB.Save(&settings).Error; err != nil {
 		log.Printf("[SFTP] Failed to save settings: %v", err)
-		return h.renderSFTPSettings(c, settings, "Could not save SFTP settings.", fiber.StatusInternalServerError)
+		return h.renderSFTPSettings(c, settings, "Não foi possível salvar o SFTP.", fiber.StatusInternalServerError)
 	}
-	writeAuditLog(h.DB, c, "success", "system", "SFTP settings updated", "host="+settings.Host)
-	setNotification(c, "SFTP settings saved", "success")
+	writeAuditLog(h.DB, c, "success", "system", "SFTP atualizado", "host="+settings.Host)
+	setNotification(c, "SFTP salvo", "success")
 	return c.Redirect("/settings/sftp")
 }
 
@@ -1287,7 +1287,7 @@ func (h *FormHandler) TestSFTPConnection(c *fiber.Ctx) error {
 
 	// We populate from form, but fallback to DB for password if empty
 	if err := h.DB.First(&settings).Error; err != nil {
-		setNotification(c, "Connection failed: could not load SFTP settings", "error")
+		setNotification(c, "Falha na conexão: não foi possível carregar o SFTP", "error")
 		return c.SendStatus(fiber.StatusOK)
 	}
 	previousHost := settings.Host
@@ -1300,7 +1300,7 @@ func (h *FormHandler) TestSFTPConnection(c *fiber.Ctx) error {
 	}
 	settings.Port = port
 	if !strings.EqualFold(previousHost, settings.Host) || previousPort != settings.Port {
-		setNotification(c, "Save the SFTP server address before testing it", "warning")
+		setNotification(c, "Salve o endereço do servidor antes de testar", "warning")
 		return c.SendStatus(fiber.StatusOK)
 	}
 	settings.Username = strings.TrimSpace(c.FormValue("username"))
@@ -1311,23 +1311,23 @@ func (h *FormHandler) TestSFTPConnection(c *fiber.Ctx) error {
 	if rawPass != "" {
 		settings.Password, err = crypto.Encrypt(rawPass)
 		if err != nil {
-			setNotification(c, "Connection failed: could not protect the supplied password", "error")
+			setNotification(c, "Falha na conexão: não foi possível proteger a senha informada", "error")
 			return c.SendStatus(fiber.StatusOK)
 		}
 	}
 
 	if err := validateSFTPSettings(settings, true); err != nil {
-		setNotification(c, "Connection failed: "+err.Error(), "error")
+		setNotification(c, "Falha na conexão: "+err.Error(), "error")
 		return c.SendStatus(200)
 	}
 
 	err = h.Sftp.TestConnection(&settings)
 	if err != nil {
-		setNotification(c, fmt.Sprintf("Connection failed: %v", err), "error")
+		setNotification(c, fmt.Sprintf("Falha na conexão: %v", err), "error")
 		return c.SendStatus(200)
 	}
 
-	setNotification(c, "Connection successful! Directory verified.", "success")
+	setNotification(c, "Conectou! A pasta foi conferida.", "success")
 	return c.SendStatus(200)
 }
 
@@ -1343,7 +1343,7 @@ type avatarUpload struct {
 func readAvatarUpload(c *fiber.Ctx) (*avatarUpload, error) {
 	form, err := c.MultipartForm()
 	if err != nil {
-		return nil, fmt.Errorf("invalid profile form")
+		return nil, fmt.Errorf("formulário inválido")
 	}
 	files := form.File["avatar"]
 	if len(files) == 0 || files[0].Size == 0 {
@@ -1351,18 +1351,18 @@ func readAvatarUpload(c *fiber.Ctx) (*avatarUpload, error) {
 	}
 	fileHeader := files[0]
 	if fileHeader.Size > maxAvatarSize {
-		return nil, fmt.Errorf("profile photo must be 2 MB or smaller")
+		return nil, fmt.Errorf("a foto pode ter até 2 MB")
 	}
 
 	file, err := fileHeader.Open()
 	if err != nil {
-		return nil, fmt.Errorf("could not read the profile photo")
+		return nil, fmt.Errorf("não foi possível ler a foto")
 	}
 	defer file.Close()
 
 	data, err := io.ReadAll(io.LimitReader(file, maxAvatarSize+1))
 	if err != nil || len(data) > maxAvatarSize {
-		return nil, fmt.Errorf("could not read the profile photo")
+		return nil, fmt.Errorf("não foi possível ler a foto")
 	}
 
 	var ext string
@@ -1372,12 +1372,12 @@ func readAvatarUpload(c *fiber.Ctx) (*avatarUpload, error) {
 	case "image/png":
 		ext = ".png"
 	default:
-		return nil, fmt.Errorf("profile photo must be a JPEG or PNG image")
+		return nil, fmt.Errorf("a foto precisa ser JPEG ou PNG")
 	}
 
 	config, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil || config.Width < 32 || config.Height < 32 || config.Width > 4096 || config.Height > 4096 {
-		return nil, fmt.Errorf("profile photo dimensions must be between 32 and 4096 pixels")
+		return nil, fmt.Errorf("a foto precisa ter de 32 a 4096 pixels")
 	}
 
 	return &avatarUpload{data: data, ext: ext}, nil
@@ -1386,11 +1386,11 @@ func readAvatarUpload(c *fiber.Ctx) (*avatarUpload, error) {
 func storeAvatar(userID uint, upload *avatarUpload) (string, error) {
 	directory := filepath.Join("static", "uploads", "avatars")
 	if err := os.MkdirAll(directory, 0o755); err != nil {
-		return "", fmt.Errorf("could not prepare profile photo storage")
+		return "", fmt.Errorf("não foi possível preparar a pasta das fotos")
 	}
 	filename := fmt.Sprintf("user-%d-%d%s", userID, time.Now().UnixNano(), upload.ext)
 	if err := os.WriteFile(filepath.Join(directory, filename), upload.data, 0o644); err != nil {
-		return "", fmt.Errorf("could not save the profile photo")
+		return "", fmt.Errorf("não foi possível salvar a foto")
 	}
 	return "/static/uploads/avatars/" + filename, nil
 }
@@ -1416,7 +1416,7 @@ func (h *FormHandler) renderProfileForm(c *fiber.Ctx, user models.User, errMsg s
 	}
 	role, _ := c.Locals("role").(string)
 	return c.Render("settings", fiber.Map{
-		"Title":               "My Profile",
+		"Title":               "Meu perfil",
 		"Username":            c.Locals("username"),
 		"Avatar":              c.Locals("avatar"),
 		"Role":                role,
@@ -1438,7 +1438,7 @@ func (h *FormHandler) SaveProfile(c *fiber.Ctx) error {
 	userID := c.Locals("user_id")
 	var user models.User
 	if err := h.DB.First(&user, userID).Error; err != nil {
-		return c.Status(404).SendString("User not found")
+		return c.Status(404).SendString("Usuário não encontrado")
 	}
 	if version, ok := c.Locals("session_version").(uint64); !ok || version != user.SessionVersion {
 		return c.SendStatus(fiber.StatusUnauthorized)
@@ -1450,14 +1450,14 @@ func (h *FormHandler) SaveProfile(c *fiber.Ctx) error {
 	user.Username = strings.TrimSpace(c.FormValue("username"))
 	user.Email = strings.TrimSpace(c.FormValue("email"))
 	if user.Username == "" {
-		return h.renderProfileForm(c, user, "Username is required.", fiber.StatusBadRequest)
+		return h.renderProfileForm(c, user, "Informe o usuário.", fiber.StatusBadRequest)
 	}
 	if strings.ContainsAny(user.Username, " \t\r\n") {
-		return h.renderProfileForm(c, user, "Username cannot contain spaces.", fiber.StatusBadRequest)
+		return h.renderProfileForm(c, user, "O usuário não pode ter espaços.", fiber.StatusBadRequest)
 	}
 	if user.Email != "" {
 		if _, err := mail.ParseAddress(user.Email); err != nil {
-			return h.renderProfileForm(c, user, "Enter a valid email address.", fiber.StatusBadRequest)
+			return h.renderProfileForm(c, user, "Informe um e-mail válido.", fiber.StatusBadRequest)
 		}
 	}
 
@@ -1466,7 +1466,7 @@ func (h *FormHandler) SaveProfile(c *fiber.Ctx) error {
 		Where("LOWER(username) = ? AND id <> ?", strings.ToLower(user.Username), user.ID).
 		Count(&duplicateCount)
 	if duplicateCount > 0 {
-		return h.renderProfileForm(c, user, "A user with this username already exists.", fiber.StatusConflict)
+		return h.renderProfileForm(c, user, "Já existe um usuário com esse nome.", fiber.StatusConflict)
 	}
 
 	upload, err := readAvatarUpload(c)
@@ -1489,12 +1489,12 @@ func (h *FormHandler) SaveProfile(c *fiber.Ctx) error {
 	if rawPass != "" {
 		if len(rawPass) < 8 {
 			removeStoredAvatar(newAvatar)
-			return h.renderProfileForm(c, user, "New password must be at least 8 characters long.", fiber.StatusBadRequest)
+			return h.renderProfileForm(c, user, "A nova senha precisa ter pelo menos 8 caracteres.", fiber.StatusBadRequest)
 		}
 		hash, err := bcrypt.GenerateFromPassword([]byte(rawPass), bcrypt.DefaultCost)
 		if err != nil {
 			removeStoredAvatar(newAvatar)
-			return h.renderProfileForm(c, user, "Error hashing password.", fiber.StatusInternalServerError)
+			return h.renderProfileForm(c, user, "Erro ao proteger a senha.", fiber.StatusInternalServerError)
 		}
 		user.Password = string(hash)
 	}
@@ -1508,12 +1508,12 @@ func (h *FormHandler) SaveProfile(c *fiber.Ctx) error {
 	result := h.DB.Model(&models.User{}).Where("id = ? AND session_version = ?", user.ID, expectedVersion).Updates(updates)
 	if result.Error != nil || result.RowsAffected != 1 {
 		removeStoredAvatar(newAvatar)
-		return h.renderProfileForm(c, user, "Could not save the profile.", fiber.StatusInternalServerError)
+		return h.renderProfileForm(c, user, "Não foi possível salvar o perfil.", fiber.StatusInternalServerError)
 	}
 	if oldAvatar != "" && oldAvatar != user.Avatar {
 		removeStoredAvatar(oldAvatar)
 	}
-	writeAuditLog(h.DB, c, "success", "user", "Profile updated", "username="+user.Username)
+	writeAuditLog(h.DB, c, "success", "user", "Perfil atualizado", "username="+user.Username)
 
 	// Update session with new info
 	sess, err := h.Store.Get(c)
@@ -1527,11 +1527,11 @@ func (h *FormHandler) SaveProfile(c *fiber.Ctx) error {
 		sess.Set("username", user.Username)
 		sess.Set("avatar", user.Avatar)
 		if err := sess.Save(); err != nil {
-			return c.Status(500).SendString("Error saving session")
+			return c.Status(500).SendString("Erro ao salvar a sessão")
 		}
 	}
 
-	setNotification(c, "Profile updated", "success")
+	setNotification(c, "Perfil atualizado", "success")
 	return c.Redirect("/settings/profile")
 }
 
@@ -1541,16 +1541,16 @@ func (h *FormHandler) ExportBackup(c *fiber.Ctx) error {
 	backupID := c.Params("backup_id")
 	var backup models.NodeBackup
 	if err := h.DB.Preload("Node").Where("id = ?", backupID).First(&backup).Error; err != nil {
-		return c.Status(404).SendString("Backup not found")
+		return c.Status(404).SendString("Backup não encontrado")
 	}
 
 	var settings models.SftpSettings
 	if err := h.DB.First(&settings).Error; err != nil {
-		return c.Status(400).SendString("SFTP not configured")
+		return c.Status(400).SendString("SFTP não configurado")
 	}
 	if err := validateSFTPSettings(settings, true); err != nil {
 		if c.Get("HX-Request") == "true" {
-			setNotification(c, "Export failed: "+err.Error(), "error")
+			setNotification(c, "O envio falhou: "+err.Error(), "error")
 			return c.SendStatus(200)
 		}
 		return c.Status(400).SendString(err.Error())
@@ -1558,24 +1558,24 @@ func (h *FormHandler) ExportBackup(c *fiber.Ctx) error {
 
 	if err := h.Sftp.Export(&backup, &settings); err != nil {
 		if c.Get("HX-Request") == "true" {
-			setNotification(c, fmt.Sprintf("Export failed: %v", err), "error")
+			setNotification(c, fmt.Sprintf("O envio falhou: %v", err), "error")
 			return c.SendStatus(200)
 		}
-		return c.Status(500).SendString(fmt.Sprintf("Export failed: %v", err))
+		return c.Status(500).SendString(fmt.Sprintf("O envio falhou: %v", err))
 	}
 
 	backup.Exported = true
 	if err := h.DB.Save(&backup).Error; err != nil {
-		return c.Status(fiber.StatusInternalServerError).SendString("Backup exported, but its state could not be saved")
+		return c.Status(fiber.StatusInternalServerError).SendString("Backup enviado, mas a situação não foi salva")
 	}
-	writeAuditLog(h.DB, c, "success", "export", "Backup exported", fmt.Sprintf("backup_id=%d node=%s", backup.ID, backup.Node.Name))
+	writeAuditLog(h.DB, c, "success", "export", "Backup enviado", fmt.Sprintf("backup_id=%d node=%s", backup.ID, backup.Node.Name))
 
 	if c.Get("HX-Request") == "true" {
-		setNotification(c, "Backup successfully exported", "success")
+		setNotification(c, "Backup enviado", "success")
 		return c.SendStatus(200)
 	}
 
-	return c.SendString("Backup successfully exported")
+	return c.SendString("Backup enviado")
 }
 
 func (h *FormHandler) PostSync(c *fiber.Ctx) error {
@@ -1584,10 +1584,10 @@ func (h *FormHandler) PostSync(c *fiber.Ctx) error {
 
 	var settings models.SftpSettings
 	if err := h.DB.First(&settings).Error; err != nil {
-		return c.Status(400).SendString("SFTP not configured")
+		return c.Status(400).SendString("SFTP não configurado")
 	}
 	if err := validateSFTPSettings(settings, true); err != nil {
-		setNotification(c, "Sync failed: "+err.Error(), "error")
+		setNotification(c, "O envio falhou: "+err.Error(), "error")
 		return c.SendStatus(200)
 	}
 
@@ -1623,14 +1623,14 @@ func (h *FormHandler) PostSync(c *fiber.Ctx) error {
 		settings.LastExportError = lastErr
 	}
 	if err := h.DB.Save(&settings).Error; err != nil {
-		return c.Status(fiber.StatusInternalServerError).SendString("Sync completed, but its state could not be saved")
+		return c.Status(fiber.StatusInternalServerError).SendString("Envio concluído, mas a situação não foi salva")
 	}
-	writeAuditLog(h.DB, c, "success", "export", "Manual SFTP sync completed", fmt.Sprintf("exported=%d failed=%d", successCount, failureCount))
+	writeAuditLog(h.DB, c, "success", "export", "Envio manual por SFTP concluído", fmt.Sprintf("exported=%d failed=%d", successCount, failureCount))
 
 	if failureCount > 0 {
-		setNotificationWithEvents(c, fmt.Sprintf("Sync partial: %d exported, %d failed", successCount, failureCount), "warning", "exportSyncCompleted")
+		setNotificationWithEvents(c, fmt.Sprintf("Envio parcial: %d enviados, %d com falha", successCount, failureCount), "warning", "exportSyncCompleted")
 	} else {
-		setNotificationWithEvents(c, fmt.Sprintf("Sync complete: %d nodes exported", successCount), "success", "exportSyncCompleted")
+		setNotificationWithEvents(c, fmt.Sprintf("Envio concluído: %d nodes", successCount), "success", "exportSyncCompleted")
 	}
 	return c.SendStatus(200)
 }
@@ -1647,7 +1647,7 @@ func (h *FormHandler) renderAlertRuleForm(c *fiber.Ctx, rule models.AlertRule, e
 		c.Status(status)
 	}
 
-	title := "New Alert Rule"
+	title := "Nova regra de alerta"
 	if rule.ID != 0 {
 		title = "Edit " + rule.Name
 	}
@@ -1690,25 +1690,25 @@ func validateAlertURL(value string) error {
 
 func validateAlertRule(rule models.AlertRule, hasWebhook bool, hasTelegramToken bool, hasTelegramChat bool) error {
 	if strings.TrimSpace(rule.Name) == "" {
-		return fmt.Errorf("rule name is required")
+		return fmt.Errorf("informe o nome da regra")
 	}
 	if len(rule.Name) > 100 {
-		return fmt.Errorf("rule name must be 100 characters or less")
+		return fmt.Errorf("o nome da regra pode ter até 100 caracteres")
 	}
 	if rule.TargetGroup == "" {
-		return fmt.Errorf("target group is required")
+		return fmt.Errorf("informe o grupo de destino")
 	}
 	if !supportedAlertProviders[rule.Provider] {
-		return fmt.Errorf("choose a valid alert provider")
+		return fmt.Errorf("escolha um serviço de alerta válido")
 	}
 	if !rule.AlertOnDiff && !rule.AlertOnFailure {
-		return fmt.Errorf("select at least one event that should trigger this rule")
+		return fmt.Errorf("escolha pelo menos um evento")
 	}
 	if rule.Provider == "webhook" && !hasWebhook {
-		return fmt.Errorf("webhook URL is required for webhook alerts")
+		return fmt.Errorf("informe a URL do webhook")
 	}
 	if rule.Provider == "telegram" && (!hasTelegramToken || !hasTelegramChat) {
-		return fmt.Errorf("bot token and chat ID are required for Telegram alerts")
+		return fmt.Errorf("informe o token do bot e o ID do chat do Telegram")
 	}
 	return nil
 }
@@ -1727,7 +1727,7 @@ func (h *FormHandler) EditAlertRule(c *fiber.Ctx) error {
 	id := c.Params("id")
 	var rule models.AlertRule
 	if err := h.DB.Where("id = ?", id).First(&rule).Error; err != nil {
-		return c.Status(404).SendString("Alert rule not found")
+		return c.Status(404).SendString("Regra de alerta não encontrada")
 	}
 
 	return h.renderAlertRuleForm(c, rule, "", 0)
@@ -1739,7 +1739,7 @@ func (h *FormHandler) SaveAlertRule(c *fiber.Ctx) error {
 
 	if id != "" {
 		if err := h.DB.Where("id = ?", id).First(&rule).Error; err != nil {
-			return c.Status(404).SendString("Alert rule not found")
+			return c.Status(404).SendString("Regra de alerta não encontrada")
 		}
 	}
 
@@ -1760,7 +1760,7 @@ func (h *FormHandler) SaveAlertRule(c *fiber.Ctx) error {
 		}
 		enc, err := crypto.Encrypt(whURL)
 		if err != nil {
-			return h.renderAlertRuleForm(c, rule, "Failed to encrypt webhook URL.", fiber.StatusInternalServerError)
+			return h.renderAlertRuleForm(c, rule, "Erro ao criptografar a URL do webhook.", fiber.StatusInternalServerError)
 		}
 		rule.WebhookURL = enc
 	}
@@ -1769,7 +1769,7 @@ func (h *FormHandler) SaveAlertRule(c *fiber.Ctx) error {
 	if tToken != "" {
 		enc, err := crypto.Encrypt(tToken)
 		if err != nil {
-			return h.renderAlertRuleForm(c, rule, "Failed to encrypt Telegram token.", fiber.StatusInternalServerError)
+			return h.renderAlertRuleForm(c, rule, "Erro ao criptografar o token do Telegram.", fiber.StatusInternalServerError)
 		}
 		rule.TelegramToken = enc
 	}
@@ -1778,7 +1778,7 @@ func (h *FormHandler) SaveAlertRule(c *fiber.Ctx) error {
 	if tChatID != "" {
 		enc, err := crypto.Encrypt(tChatID)
 		if err != nil {
-			return h.renderAlertRuleForm(c, rule, "Failed to encrypt Telegram chat ID.", fiber.StatusInternalServerError)
+			return h.renderAlertRuleForm(c, rule, "Erro ao criptografar o ID do chat.", fiber.StatusInternalServerError)
 		}
 		rule.TelegramChatID = enc
 	}
@@ -1789,11 +1789,11 @@ func (h *FormHandler) SaveAlertRule(c *fiber.Ctx) error {
 
 	if err := h.DB.Save(&rule).Error; err != nil {
 		log.Printf("[Alert] Failed to save alert rule: %v", err)
-		return h.renderAlertRuleForm(c, rule, "Could not save alert rule.", fiber.StatusInternalServerError)
+		return h.renderAlertRuleForm(c, rule, "Não foi possível salvar a regra.", fiber.StatusInternalServerError)
 	}
-	writeAuditLog(h.DB, c, "success", "alert", "Alert rule saved", "name="+rule.Name+" provider="+rule.Provider)
+	writeAuditLog(h.DB, c, "success", "alert", "Regra de alerta salva", "name="+rule.Name+" provider="+rule.Provider)
 
-	setNotification(c, "Alert rule saved successfully", "success")
+	setNotification(c, "Regra de alerta salva", "success")
 	return c.Redirect("/settings/alerts")
 }
 
@@ -1802,25 +1802,25 @@ func (h *FormHandler) DeleteAlertRule(c *fiber.Ctx) error {
 	var rule models.AlertRule
 	if err := h.DB.Where("id = ?", id).First(&rule).Error; err != nil {
 		if c.Get("HX-Request") == "true" {
-			setNotification(c, "Alert rule not found", "error")
+			setNotification(c, "Regra de alerta não encontrada", "error")
 			c.Set("HX-Reswap", "none")
 			return c.SendString("")
 		}
-		return c.Status(404).SendString("Alert rule not found")
+		return c.Status(404).SendString("Regra de alerta não encontrada")
 	}
 
 	if err := h.DB.Delete(&rule).Error; err != nil {
 		if c.Get("HX-Request") == "true" {
-			setNotification(c, "Could not delete alert rule", "error")
+			setNotification(c, "Não foi possível apagar a regra", "error")
 			c.Set("HX-Reswap", "none")
 			return c.SendString("")
 		}
-		return c.Status(500).SendString("Could not delete alert rule")
+		return c.Status(500).SendString("Não foi possível apagar a regra")
 	}
-	writeAuditLog(h.DB, c, "warning", "alert", "Alert rule deleted", "name="+rule.Name)
+	writeAuditLog(h.DB, c, "warning", "alert", "Regra de alerta apagada", "name="+rule.Name)
 
 	if c.Get("HX-Request") == "true" {
-		setNotification(c, "Alert rule deleted", "success")
+		setNotification(c, "Regra de alerta apagada", "success")
 		return c.SendString("")
 	}
 
@@ -1833,11 +1833,11 @@ func (h *FormHandler) TestAlertRule(c *fiber.Ctx) error {
 		provider = "webhook"
 	}
 	if !supportedAlertProviders[provider] {
-		setNotification(c, "Choose a valid alert provider.", "error")
+		setNotification(c, "Escolha um serviço de alerta válido.", "error")
 		return c.SendStatus(fiber.StatusBadRequest)
 	}
 	id := c.FormValue("id")
-	msg := "Test message from Mimic Backup System."
+	msg := "Mensagem de teste do Mimic."
 
 	if provider == "webhook" {
 		whURL := strings.TrimSpace(c.FormValue("webhook_url"))
@@ -1846,14 +1846,14 @@ func (h *FormHandler) TestAlertRule(c *fiber.Ctx) error {
 			if h.DB.Where("id = ?", id).First(&rule).Error == nil && rule.WebhookURL != "" {
 				decrypted, err := crypto.Decrypt(rule.WebhookURL)
 				if err != nil {
-					setNotification(c, "Stored webhook URL could not be decrypted.", "error")
+					setNotification(c, "Não foi possível abrir a URL salva do webhook.", "error")
 					return c.SendStatus(fiber.StatusInternalServerError)
 				}
 				whURL = decrypted
 			}
 		}
 		if whURL == "" {
-			setNotification(c, "Webhook URL is required.", "error")
+			setNotification(c, "Informe a URL do webhook.", "error")
 			return c.SendStatus(fiber.StatusBadRequest)
 		}
 		if err := validateAlertURL(whURL); err != nil {
@@ -1862,7 +1862,7 @@ func (h *FormHandler) TestAlertRule(c *fiber.Ctx) error {
 		}
 
 		if err := alert.SendWebhook(whURL, msg); err != nil {
-			setNotification(c, fmt.Sprintf("Webhook test failed: %v", err), "error")
+			setNotification(c, fmt.Sprintf("O teste do webhook falhou: %v", err), "error")
 			return c.SendStatus(fiber.StatusBadGateway)
 		}
 	} else if provider == "telegram" {
@@ -1875,7 +1875,7 @@ func (h *FormHandler) TestAlertRule(c *fiber.Ctx) error {
 				if token == "" && rule.TelegramToken != "" {
 					decrypted, err := crypto.Decrypt(rule.TelegramToken)
 					if err != nil {
-						setNotification(c, "Stored Telegram token could not be decrypted.", "error")
+						setNotification(c, "Não foi possível abrir o token salvo do Telegram.", "error")
 						return c.SendStatus(fiber.StatusInternalServerError)
 					}
 					token = decrypted
@@ -1883,7 +1883,7 @@ func (h *FormHandler) TestAlertRule(c *fiber.Ctx) error {
 				if chatID == "" && rule.TelegramChatID != "" {
 					decrypted, err := crypto.Decrypt(rule.TelegramChatID)
 					if err != nil {
-						setNotification(c, "Stored Telegram chat ID could not be decrypted.", "error")
+						setNotification(c, "Não foi possível abrir o ID do chat salvo.", "error")
 						return c.SendStatus(fiber.StatusInternalServerError)
 					}
 					chatID = decrypted
@@ -1892,17 +1892,17 @@ func (h *FormHandler) TestAlertRule(c *fiber.Ctx) error {
 		}
 
 		if token == "" || chatID == "" {
-			setNotification(c, "Telegram token and chat ID are required.", "error")
+			setNotification(c, "Informe o token e o ID do chat do Telegram.", "error")
 			return c.SendStatus(fiber.StatusBadRequest)
 		}
 
 		if err := alert.SendTelegram(token, chatID, msg); err != nil {
-			setNotification(c, fmt.Sprintf("Telegram test failed: %v", err), "error")
+			setNotification(c, fmt.Sprintf("O teste do Telegram falhou: %v", err), "error")
 			return c.SendStatus(fiber.StatusBadGateway)
 		}
 	}
 
-	setNotification(c, "Test successful. Check your alert destination.", "success")
+	setNotification(c, "Teste enviado. Confira o destino.", "success")
 	return c.SendStatus(200)
 }
 
@@ -1915,24 +1915,24 @@ func (h *FormHandler) SnoozeNode(c *fiber.Ctx) error {
 
 	var node models.Node
 	if err := h.DB.Where("id = ?", id).First(&node).Error; err != nil {
-		setNotification(c, "Node not found", "error")
+		setNotification(c, "Node não encontrado", "error")
 		return c.SendStatus(404)
 	}
 
 	if hours > 0 {
 		snoozeTime := time.Now().Add(time.Duration(hours) * time.Hour)
 		node.AlertSnoozeUntil = &snoozeTime
-		setNotification(c, fmt.Sprintf("Alerts muted for %d hours", hours), "success")
+		setNotification(c, fmt.Sprintf("Alertas silenciados por %d horas", hours), "success")
 	} else {
 		node.AlertSnoozeUntil = nil
-		setNotification(c, "Alerts unmuted", "success")
+		setNotification(c, "Alertas reativados", "success")
 	}
 
 	if err := h.DB.Model(&models.Node{}).Where("id = ?", node.ID).Update("alert_snooze_until", node.AlertSnoozeUntil).Error; err != nil {
-		setNotification(c, "Could not update alert mute state", "error")
+		setNotification(c, "Não foi possível mudar os alertas", "error")
 		return c.SendStatus(fiber.StatusInternalServerError)
 	}
-	writeAuditLog(h.DB, c, "info", "node", "Node alert mute state updated", fmt.Sprintf("node=%s hours=%d", node.Name, hours))
+	writeAuditLog(h.DB, c, "info", "node", "Alertas do node alterados", fmt.Sprintf("node=%s hours=%d", node.Name, hours))
 
 	c.Set("HX-Redirect", "/nodes")
 	return c.SendStatus(200)

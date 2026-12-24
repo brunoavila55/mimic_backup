@@ -8,22 +8,22 @@
         showToken: false,
         previewScope() {
             const value = this.targetGroup.trim();
-            return !value || value === '*' || value.toLowerCase() === 'global' ? 'All nodes' : value;
+            return !value || value === '*' || value.toLowerCase() === 'global' ? 'Todos os nodes' : value;
         }
      }"
      x-init="targetGroup = $refs.targetGroup.value">
     <div class="alert-form-header">
         <div class="alert-form-title">
-            <a href="/settings/alerts" class="btn btn-ghost btn-icon" title="Back to alert rules" aria-label="Back to alert rules">
+            <a href="/settings/alerts" class="btn btn-ghost btn-icon" title="Voltar para as regras de alerta" aria-label="Voltar para as regras de alerta">
                 <i class="bx bx-arrow-back"></i>
             </a>
             <div>
                 <div class="nodes-eyebrow">
                     <i class="bx bx-bell"></i>
-                    Notification routing
+                    Envio de alertas
                 </div>
-                <h1 class="page-title">{{ if .IsEdit }}Edit alert rule{{ else }}New alert rule{{ end }}</h1>
-                <p class="page-desc">{{ if .IsEdit }}Tune routing without exposing saved provider credentials.{{ else }}Create a focused rule for drift and failure notifications.{{ end }}</p>
+                <h1 class="page-title">{{ if .IsEdit }}Editar regra de alerta{{ else }}Nova regra de alerta{{ end }}</h1>
+                <p class="page-desc">{{ if .IsEdit }}Ajuste o envio sem expor as credenciais já salvas.{{ else }}Crie uma regra para avisar sobre mudanças e falhas.{{ end }}</p>
             </div>
         </div>
     </div>
@@ -42,28 +42,28 @@
             <div class="alert-editor-section-head">
                 <i class="bx bx-id-card"></i>
                 <div>
-                    <h2>Rule identity</h2>
-                    <p>Name the rule and choose whether it applies globally or to one node group.</p>
+                    <h2>Identificação da regra</h2>
+                    <p>Dê um nome à regra e escolha se ela vale para todos ou para um grupo de nodes.</p>
                 </div>
             </div>
 
             <div class="alert-form-grid">
                 <div class="form-group">
-                    <label class="form-label" for="alert-name">Rule name</label>
+                    <label class="form-label" for="alert-name">Nome da regra</label>
                     <input id="alert-name"
                            type="text"
                            name="name"
                            class="form-input"
                            value="{{ .Alert.Name }}"
-                           placeholder="Core network alerts"
+                           placeholder="Alertas do core"
                            autocomplete="off"
                            maxlength="100"
                            required />
-                    <div class="form-hint">Use a name your operators can recognize in logs and settings.</div>
+                    <div class="form-hint">Use um nome que a equipe reconheça nos registros e nas configurações.</div>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label" for="alert-target-group">Target group</label>
+                    <label class="form-label" for="alert-target-group">Grupo de destino</label>
                     <input id="alert-target-group"
                            x-ref="targetGroup"
                            type="text"
@@ -75,18 +75,18 @@
                            x-model="targetGroup"
                            required />
                     <datalist id="alert-groups">
-                        <option value="*">All nodes</option>
+                        <option value="*">Todos os nodes</option>
                         {{ range .Groups }}<option value="{{ . }}">{{ . }}</option>{{ end }}
                     </datalist>
-                    <div class="form-hint">Use <span class="font-mono">*</span> for all nodes, or type an exact node group.</div>
+                    <div class="form-hint">Use <span class="font-mono">*</span> para todos os nodes, ou digite o nome exato de um grupo.</div>
                 </div>
             </div>
 
             <label class="alert-toggle-card" :class="{ 'is-paused': !enabled }">
                 <input type="checkbox" name="enabled" x-model="enabled" {{ if or (not .Alert.ID) .Alert.Enabled }}checked{{ end }} />
                 <span>
-                    <strong x-text="enabled ? 'Rule enabled' : 'Rule disabled'"></strong>
-                    <small x-text="enabled ? 'Matching events can notify this destination.' : 'The rule is saved, but no notifications are sent.'"></small>
+                    <strong x-text="enabled ? 'Regra ativa' : 'Regra desativada'"></strong>
+                    <small x-text="enabled ? 'Os eventos escolhidos avisam este destino.' : 'A regra fica salva, mas nenhum aviso é enviado.'"></small>
                 </span>
                 <i :class="enabled ? 'bx bx-check-circle' : 'bx bx-pause-circle'"></i>
             </label>
@@ -94,18 +94,18 @@
             <div class="alert-editor-section-head compact">
                 <i class="bx bx-send"></i>
                 <div>
-                    <h2>Destination</h2>
-                    <p>Choose where alerts should be delivered. Secrets are encrypted when saved.</p>
+                    <h2>Destino</h2>
+                    <p>Escolha para onde os alertas vão. Os segredos são criptografados ao salvar.</p>
                 </div>
             </div>
 
-            <div class="alert-provider-switch" role="radiogroup" aria-label="Alert provider">
+            <div class="alert-provider-switch" role="radiogroup" aria-label="Serviço de alerta">
                 <label :class="{ 'active': provider === 'webhook' }">
                     <input type="radio" name="provider" value="webhook" x-model="provider" />
                     <i class="bx bx-world"></i>
                     <span>
                         <strong>Webhook</strong>
-                        <small>Generic JSON POST</small>
+                        <small>POST em JSON</small>
                     </span>
                 </label>
                 <label :class="{ 'active': provider === 'telegram' }">
@@ -113,59 +113,59 @@
                     <i class="bx bxl-telegram"></i>
                     <span>
                         <strong>Telegram</strong>
-                        <small>Bot message</small>
+                        <small>Mensagem de bot</small>
                     </span>
                 </label>
             </div>
 
             <div class="form-group" x-show="provider === 'webhook'" x-cloak>
                 <label class="form-label" for="alert-webhook-url">
-                    Webhook URL
-                    {{ if .Alert.WebhookURL }}<span class="badge badge-success">Saved</span>{{ end }}
+                    URL do webhook
+                    {{ if .Alert.WebhookURL }}<span class="badge badge-success">Salvo</span>{{ end }}
                 </label>
                 <div class="alert-secret-field">
                     <input id="alert-webhook-url"
                            :type="showWebhook ? 'text' : 'password'"
                            name="webhook_url"
                            class="form-input font-mono"
-                           placeholder="{{ if .Alert.WebhookURL }}Leave blank to keep current{{ else }}https://hooks.example.com/mimic{{ end }}"
+                           placeholder="{{ if .Alert.WebhookURL }}Deixe vazio para manter o atual{{ else }}https://hooks.example.com/mimic{{ end }}"
                            autocomplete="off" />
-                    <button type="button" @click="showWebhook = !showWebhook" :title="showWebhook ? 'Hide URL' : 'Show URL'" aria-label="Toggle webhook URL visibility">
-                        <span x-text="showWebhook ? 'Hide' : 'Show'"></span>
+                    <button type="button" @click="showWebhook = !showWebhook" :title="showWebhook ? 'Ocultar URL' : 'Mostrar URL'" aria-label="Mostrar ou ocultar a URL">
+                        <span x-text="showWebhook ? 'Ocultar' : 'Mostrar'"></span>
                     </button>
                 </div>
-                <div class="form-hint">Mimic sends JSON as <span class="font-mono">{"text":"message"}</span>.</div>
+                <div class="form-hint">O Mimic envia um JSON assim: <span class="font-mono">{"text":"message"}</span>.</div>
             </div>
 
             <div class="alert-form-grid" x-show="provider === 'telegram'" x-cloak>
                 <div class="form-group">
                     <label class="form-label" for="alert-telegram-token">
-                        Bot token
-                        {{ if .Alert.TelegramToken }}<span class="badge badge-success">Saved</span>{{ end }}
+                        Token do bot
+                        {{ if .Alert.TelegramToken }}<span class="badge badge-success">Salvo</span>{{ end }}
                     </label>
                     <div class="alert-secret-field">
                         <input id="alert-telegram-token"
                                :type="showToken ? 'text' : 'password'"
                                name="telegram_token"
                                class="form-input font-mono"
-                               placeholder="{{ if .Alert.TelegramToken }}Leave blank to keep current{{ else }}123456:ABC-DEF...{{ end }}"
+                               placeholder="{{ if .Alert.TelegramToken }}Deixe vazio para manter o atual{{ else }}123456:ABC-DEF...{{ end }}"
                                autocomplete="off" />
-                        <button type="button" @click="showToken = !showToken" :title="showToken ? 'Hide token' : 'Show token'" aria-label="Toggle token visibility">
-                            <span x-text="showToken ? 'Hide' : 'Show'"></span>
+                        <button type="button" @click="showToken = !showToken" :title="showToken ? 'Ocultar token' : 'Mostrar token'" aria-label="Mostrar ou ocultar o token">
+                            <span x-text="showToken ? 'Ocultar' : 'Mostrar'"></span>
                         </button>
                     </div>
                 </div>
 
                 <div class="form-group">
                     <label class="form-label" for="alert-telegram-chat">
-                        Chat ID
-                        {{ if .Alert.TelegramChatID }}<span class="badge badge-success">Saved</span>{{ end }}
+                        ID do chat
+                        {{ if .Alert.TelegramChatID }}<span class="badge badge-success">Salvo</span>{{ end }}
                     </label>
                     <input id="alert-telegram-chat"
                            type="text"
                            name="telegram_chat_id"
                            class="form-input font-mono"
-                           placeholder="{{ if .Alert.TelegramChatID }}Leave blank to keep current{{ else }}-1001234567890{{ end }}"
+                           placeholder="{{ if .Alert.TelegramChatID }}Deixe vazio para manter o atual{{ else }}-1001234567890{{ end }}"
                            autocomplete="off" />
                 </div>
             </div>
@@ -173,8 +173,8 @@
             <div class="alert-editor-section-head compact">
                 <i class="bx bx-filter-alt"></i>
                 <div>
-                    <h2>Trigger events</h2>
-                    <p>Select at least one event. Backup failures are deduplicated by node state in the scheduler.</p>
+                    <h2>Eventos</h2>
+                    <p>Escolha pelo menos um evento. Falhas repetidas do mesmo node não geram avisos repetidos.</p>
                 </div>
             </div>
 
@@ -183,38 +183,38 @@
                     <input type="checkbox" name="alert_on_diff" {{ if .Alert.AlertOnDiff }}checked{{ end }} />
                     <i class="bx bx-git-compare"></i>
                     <span>
-                        <strong>Configuration drift</strong>
-                        <small>Send when a successful backup differs from the previous version.</small>
+                        <strong>Mudança de configuração</strong>
+                        <small>Avisa quando um backup traz algo diferente da versão anterior.</small>
                     </span>
                 </label>
                 <label class="alert-trigger-card">
                     <input type="checkbox" name="alert_on_failure" {{ if .Alert.AlertOnFailure }}checked{{ end }} />
                     <i class="bx bx-error"></i>
                     <span>
-                        <strong>Backup failure and recovery</strong>
-                        <small>Send when a node starts failing, and when it recovers.</small>
+                        <strong>Falha e recuperação de backup</strong>
+                        <small>Avisa quando um node começa a falhar e quando volta ao normal.</small>
                     </span>
                 </label>
             </div>
 
             <div class="alert-preview">
-                <span>Routing preview</span>
-                <strong><span x-text="provider === 'telegram' ? 'Telegram' : 'Webhook'"></span> receives selected events for <span x-text="previewScope()"></span>.</strong>
+                <span>Como vai ficar</span>
+                <strong><span x-text="provider === 'telegram' ? 'Telegram' : 'Webhook'"></span> recebe os eventos escolhidos de <span x-text="previewScope()"></span>.</strong>
             </div>
 
             <div class="alert-form-actions">
-                <a href="/settings/alerts" class="btn btn-secondary">Cancel</a>
+                <a href="/settings/alerts" class="btn btn-secondary">Cancelar</a>
                 <button type="button"
                         class="btn btn-secondary"
                         hx-post="/settings/alerts/test"
                         hx-swap="none"
                         hx-include="closest form">
                     <i class="bx bx-plug"></i>
-                    Test destination
+                    Testar destino
                 </button>
                 <button type="submit" class="btn btn-primary">
                     <i class="bx bx-save"></i>
-                    {{ if .IsEdit }}Save changes{{ else }}Create rule{{ end }}
+                    {{ if .IsEdit }}Salvar alterações{{ else }}Criar regra{{ end }}
                 </button>
             </div>
         </section>
@@ -224,27 +224,27 @@
                 <div class="alert-side-icon">
                     <i class="bx bx-shield-quarter"></i>
                 </div>
-                <h2>Noise control</h2>
-                <p>The scheduler only alerts on state changes for failures, so repeated failed backups do not keep notifying every cycle.</p>
+                <h2>Sem excesso de avisos</h2>
+                <p>O aviso de falha sai só quando o estado muda, então falhas seguidas não geram uma mensagem a cada tentativa.</p>
                 <div class="alert-side-list">
-                    <span><i class="bx bx-check-circle"></i>Rules can target one group or all nodes</span>
-                    <span><i class="bx bx-check-circle"></i>Provider secrets are encrypted at rest</span>
-                    <span><i class="bx bx-check-circle"></i>Muted nodes suppress rule delivery temporarily</span>
+                    <span><i class="bx bx-check-circle"></i>A regra pode valer para um grupo ou para todos os nodes</span>
+                    <span><i class="bx bx-check-circle"></i>Os segredos ficam criptografados no banco</span>
+                    <span><i class="bx bx-check-circle"></i>Nodes silenciados não geram avisos por um tempo</span>
                 </div>
             </div>
 
             <div class="alert-side-card">
                 <div class="alert-side-title">
-                    <span>Current destination</span>
+                    <span>Destino atual</span>
                     <strong x-text="provider === 'telegram' ? 'Telegram' : 'Webhook'"></strong>
                 </div>
-                <p x-text="provider === 'telegram' ? 'Requires a bot token and chat ID. Leave saved fields blank while editing to keep them.' : 'Requires an HTTP or HTTPS URL. Leave the saved URL blank while editing to keep it.'"></p>
+                <p x-text="provider === 'telegram' ? 'Precisa do token do bot e do ID do chat. Ao editar, deixe vazio o que quiser manter.' : 'Precisa de uma URL HTTP ou HTTPS. Ao editar, deixe vazio para manter a URL salva.'"></p>
             </div>
 
             {{ if .Groups }}
             <div class="alert-side-card">
                 <div class="alert-side-title">
-                    <span>Available groups</span>
+                    <span>Grupos disponíveis</span>
                     <strong>{{ len .Groups }}</strong>
                 </div>
                 <div class="alert-group-list">

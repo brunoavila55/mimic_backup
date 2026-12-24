@@ -45,7 +45,7 @@ func splitLines(content string) []string {
 // GenerateDiff computes a visual diff between two strings.
 func GenerateDiff(leftContent, rightContent string) DiffResult {
 	if len(leftContent) > 4*1024*1024 || len(rightContent) > 4*1024*1024 || strings.Count(leftContent, "\n") >= 20000 || strings.Count(rightContent, "\n") >= 20000 {
-		return DiffResult{Notice: "Comparison omitted: configuration exceeds the safe size or line limit."}
+		return DiffResult{Notice: "Comparação omitida: a configuração passa do limite de tamanho."}
 	}
 	leftLines := splitLines(leftContent)
 	rightLines := splitLines(rightContent)
@@ -210,7 +210,7 @@ func GenerateDiff(leftContent, rightContent string) DiffResult {
 }
 
 func coarseDiff(left, right []string) DiffResult {
-	result := DiffResult{Notice: "Large comparison: the changed region is shown as removed and added blocks."}
+	result := DiffResult{Notice: "Comparação grande: a parte alterada aparece em blocos removidos e adicionados."}
 	prefix := 0
 	for prefix < len(left) && prefix < len(right) && left[prefix] == right[prefix] {
 		prefix++

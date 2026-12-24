@@ -32,7 +32,7 @@ func (h *SetupHandler) readiness() SetupReadiness {
 	status := SetupReadiness{}
 	sqlDB, err := h.DB.DB()
 	if err != nil || sqlDB.Ping() != nil {
-		status.Error = "Mimic could not reach PostgreSQL. Check DATABASE_URL and restart the service."
+		status.Error = "O Mimic não alcançou o PostgreSQL. Confira DATABASE_URL e reinicie o serviço."
 		return status
 	}
 	status.DatabaseOK = true
@@ -49,12 +49,12 @@ func (h *SetupHandler) readiness() SetupReadiness {
 		}
 	}
 	if !status.SchemaOK {
-		status.Error = "The database schema is incomplete. Review the migration logs and restart Mimic."
+		status.Error = "Faltam tabelas no banco. Veja os registros da migração e reinicie o Mimic."
 		return status
 	}
 
 	if err := crypto.ValidateSecretKey(); err != nil {
-		status.Error = "The encryption key is unavailable or invalid. Check SECRET_KEY and restart Mimic."
+		status.Error = "A chave de criptografia falta ou é inválida. Confira SECRET_KEY e reinicie o Mimic."
 		return status
 	}
 	status.EncryptionOK = true
@@ -64,35 +64,35 @@ func (h *SetupHandler) readiness() SetupReadiness {
 
 func setupAdminView(username, email, errMsg string) fiber.Map {
 	return fiber.Map{
-		"Title": "Create Administrator", "Step": 2,
+		"Title": "Criar administrador", "Step": 2,
 		"UsernameValue": username, "EmailValue": email, "Error": errMsg,
 	}
 }
 
 func validateInitialAdmin(username, email, password, confirm string) string {
 	if username == "" || password == "" || confirm == "" {
-		return "Username, password, and password confirmation are required."
+		return "Informe o usuário, a senha e a repetição da senha."
 	}
 	if len(username) < 3 || len(username) > 64 {
-		return "Username must contain between 3 and 64 characters."
+		return "O usuário precisa ter de 3 a 64 caracteres."
 	}
 	if strings.ContainsAny(username, " \t\r\n") {
-		return "Username cannot contain spaces."
+		return "O usuário não pode ter espaços."
 	}
 	if email != "" {
 		address, err := mail.ParseAddress(email)
 		if err != nil || !strings.EqualFold(address.Address, email) {
-			return "Enter a valid email address."
+			return "Informe um e-mail válido."
 		}
 	}
 	if len(password) < 8 {
-		return "Password must contain at least 8 characters."
+		return "A senha precisa ter pelo menos 8 caracteres."
 	}
 	if len(password) > 128 {
-		return "Password must contain no more than 128 characters."
+		return "A senha pode ter até 128 caracteres."
 	}
 	if password != confirm {
-		return "Passwords do not match."
+		return "As senhas são diferentes."
 	}
 	return ""
 }
@@ -101,7 +101,7 @@ func (h *SetupHandler) GetDatabaseSetup(c *fiber.Ctx) error {
 	hasUsers, err := h.hasUsers()
 	if err != nil {
 		return c.Status(fiber.StatusServiceUnavailable).Render("setup_database", fiber.Map{
-			"Title": "Initial Setup", "Step": 1, "Status": SetupReadiness{Error: "Could not verify the installation state."},
+			"Title": "Configuração inicial", "Step": 1, "Status": SetupReadiness{Error: "Não foi possível verificar a instalação."},
 		})
 	}
 	if hasUsers {
@@ -109,14 +109,14 @@ func (h *SetupHandler) GetDatabaseSetup(c *fiber.Ctx) error {
 	}
 	status := h.readiness()
 	return c.Render("setup_database", fiber.Map{
-		"Title": "Initial Setup", "Step": 1, "Status": status,
+		"Title": "Configuração inicial", "Step": 1, "Status": status,
 	})
 }
 
 func (h *SetupHandler) PostDatabaseSetup(c *fiber.Ctx) error {
 	hasUsers, err := h.hasUsers()
 	if err != nil {
-		return c.Status(fiber.StatusServiceUnavailable).SendString("Could not verify the installation state")
+		return c.Status(fiber.StatusServiceUnavailable).SendString("Não foi possível verificar a instalação")
 	}
 	if hasUsers {
 		return c.Redirect("/login")
@@ -124,7 +124,7 @@ func (h *SetupHandler) PostDatabaseSetup(c *fiber.Ctx) error {
 	status := h.readiness()
 	if !status.Ready {
 		return c.Status(fiber.StatusServiceUnavailable).Render("setup_database", fiber.Map{
-			"Title": "Initial Setup", "Step": 1, "Status": status,
+			"Title": "Configuração inicial", "Step": 1, "Status": status,
 		})
 	}
 	return c.Redirect("/setup/superuser")
@@ -133,7 +133,7 @@ func (h *SetupHandler) PostDatabaseSetup(c *fiber.Ctx) error {
 func (h *SetupHandler) GetCreateSuperuser(c *fiber.Ctx) error {
 	hasUsers, err := h.hasUsers()
 	if err != nil {
-		return c.Status(fiber.StatusServiceUnavailable).SendString("Could not verify the installation state")
+		return c.Status(fiber.StatusServiceUnavailable).SendString("Não foi possível verificar a instalação")
 	}
 	if hasUsers {
 		return c.Redirect("/login")
@@ -149,7 +149,7 @@ func (h *SetupHandler) PostCreateSuperuser(c *fiber.Ctx) error {
 	defer userMutationMu.Unlock()
 	hasUsers, err := h.hasUsers()
 	if err != nil {
-		return c.Status(fiber.StatusServiceUnavailable).Render("setup_superuser", setupAdminView("", "", "Could not verify the installation state."))
+		return c.Status(fiber.StatusServiceUnavailable).Render("setup_superuser", setupAdminView("", "", "Não foi possível verificar a instalação."))
 	}
 	if hasUsers {
 		return c.Redirect("/login")
@@ -166,7 +166,7 @@ func (h *SetupHandler) PostCreateSuperuser(c *fiber.Ctx) error {
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).Render("setup_superuser", setupAdminView(username, email, "Could not protect the password."))
+		return c.Status(fiber.StatusInternalServerError).Render("setup_superuser", setupAdminView(username, email, "Não foi possível proteger a senha."))
 	}
 	user := models.User{
 		Username: username,
@@ -177,9 +177,9 @@ func (h *SetupHandler) PostCreateSuperuser(c *fiber.Ctx) error {
 
 	if err := h.DB.Create(&user).Error; err != nil {
 		log.Printf("[Setup] Failed to create initial administrator: %v", err)
-		return c.Status(fiber.StatusInternalServerError).Render("setup_superuser", setupAdminView(username, email, "Could not create the administrator user."))
+		return c.Status(fiber.StatusInternalServerError).Render("setup_superuser", setupAdminView(username, email, "Não foi possível criar o administrador."))
 	}
-	writeAuditLog(h.DB, c, "success", "user", "Initial administrator created", "username="+user.Username)
+	writeAuditLog(h.DB, c, "success", "user", "Primeiro administrador criado", "username="+user.Username)
 
 	if h.Store == nil {
 		return c.Redirect("/login")

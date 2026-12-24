@@ -17,14 +17,14 @@
         <div>
             <div class="nodes-eyebrow">
                 <i class="bx bx-group"></i>
-                Access control
+                Controle de acesso
             </div>
-            <h1 class="page-title">Users</h1>
-            <p class="page-desc">Manage team accounts and assign the right operational access to each person.</p>
+            <h1 class="page-title">Usuários</h1>
+            <p class="page-desc">Contas da equipe e o que cada pessoa pode fazer.</p>
         </div>
         <a href="/settings/users/new" class="btn btn-primary">
             <i class="bx bx-plus"></i>
-            New User
+            Novo usuário
         </a>
     </div>
 
@@ -33,35 +33,35 @@
             <i class="bx bx-group"></i>
             <div>
                 <strong>{{ .UserStats.Total }}</strong>
-                <span>Total users</span>
+                <span>Total de usuários</span>
             </div>
         </div>
         <div class="users-metric accent">
             <i class="bx bx-shield-quarter"></i>
             <div>
                 <strong>{{ .UserStats.Administrators }}</strong>
-                <span>Administrators</span>
+                <span>Administradores</span>
             </div>
         </div>
         <div class="users-metric success">
             <i class="bx bx-wrench"></i>
             <div>
                 <strong>{{ .UserStats.Operators }}</strong>
-                <span>Operators</span>
+                <span>Operadores</span>
             </div>
         </div>
         <div class="users-metric info">
             <i class="bx bx-search-alt"></i>
             <div>
                 <strong>{{ .UserStats.Auditors }}</strong>
-                <span>Auditors</span>
+                <span>Auditores</span>
             </div>
         </div>
         <div class="users-metric warning">
             <i class="bx bx-show"></i>
             <div>
                 <strong>{{ .UserStats.Viewers }}</strong>
-                <span>Viewers</span>
+                <span>Só consulta</span>
             </div>
         </div>
     </div>
@@ -71,16 +71,16 @@
             <i class="bx bx-search"></i>
             <input type="search"
                    class="form-input"
-                   placeholder="Search by username, email or role..."
+                   placeholder="Buscar por usuário, e-mail ou perfil..."
                    x-model.debounce.150ms="query" />
         </div>
-        <div class="users-filter-group" role="group" aria-label="User filter">
-            <button type="button" class="users-filter-btn" :class="{ 'active': role === 'all' }" @click="role = 'all'">All</button>
-            <button type="button" class="users-filter-btn" :class="{ 'active': role === 'administrator' }" @click="role = 'administrator'">Admins</button>
-            <button type="button" class="users-filter-btn" :class="{ 'active': role === 'operator' }" @click="role = 'operator'">Operators</button>
-            <button type="button" class="users-filter-btn" :class="{ 'active': role === 'auditor' }" @click="role = 'auditor'">Auditors</button>
-            <button type="button" class="users-filter-btn" :class="{ 'active': role === 'viewer' }" @click="role = 'viewer'">Viewers</button>
-            <button type="button" class="users-filter-btn" :class="{ 'active': role === 'current' }" @click="role = 'current'">You</button>
+        <div class="users-filter-group" role="group" aria-label="Filtro de usuários">
+            <button type="button" class="users-filter-btn" :class="{ 'active': role === 'all' }" @click="role = 'all'">Todos</button>
+            <button type="button" class="users-filter-btn" :class="{ 'active': role === 'administrator' }" @click="role = 'administrator'">Administradores</button>
+            <button type="button" class="users-filter-btn" :class="{ 'active': role === 'operator' }" @click="role = 'operator'">Operadores</button>
+            <button type="button" class="users-filter-btn" :class="{ 'active': role === 'auditor' }" @click="role = 'auditor'">Auditores</button>
+            <button type="button" class="users-filter-btn" :class="{ 'active': role === 'viewer' }" @click="role = 'viewer'">Só consulta</button>
+            <button type="button" class="users-filter-btn" :class="{ 'active': role === 'current' }" @click="role = 'current'">Você</button>
         </div>
     </div>
 
@@ -103,53 +103,53 @@
                     <div class="user-title-line">
                         <h3>{{ .Username }}</h3>
                         {{ if $isCurrent }}
-                        <span class="badge badge-accent"><i class="bx bx-user-check"></i> You</span>
+                        <span class="badge badge-accent"><i class="bx bx-user-check"></i> Você</span>
                         {{ end }}
                         {{ if eq .Role "Administrator" }}
-                        <span class="badge badge-success"><i class="bx bx-shield-quarter"></i> Administrator</span>
+                        <span class="badge badge-success"><i class="bx bx-shield-quarter"></i> Administrador</span>
                         {{ else if eq .Role "Operator" }}
-                        <span class="badge badge-accent"><i class="bx bx-wrench"></i> Operator</span>
+                        <span class="badge badge-accent"><i class="bx bx-wrench"></i> Operador</span>
                         {{ else if eq .Role "Auditor" }}
                         <span class="badge badge-info"><i class="bx bx-search-alt"></i> Auditor</span>
                         {{ else }}
-                        <span class="badge badge-muted"><i class="bx bx-show"></i> Viewer</span>
+                        <span class="badge badge-muted"><i class="bx bx-show"></i> Só consulta</span>
                         {{ end }}
                     </div>
                     <div class="user-meta">
-                        <span><i class="bx bx-envelope"></i>{{ if .Email }}{{ .Email }}{{ else }}No email set{{ end }}</span>
-                        <span><i class="bx bx-calendar"></i>Created {{ .CreatedAt.Format "Jan 02, 2006" }}</span>
-                        <span><i class="bx bx-refresh"></i>Updated {{ .UpdatedAt.Format "Jan 02, 2006" }}</span>
+                        <span><i class="bx bx-envelope"></i>{{ if .Email }}{{ .Email }}{{ else }}Sem e-mail{{ end }}</span>
+                        <span><i class="bx bx-calendar"></i>Criado em {{ .CreatedAt.Format "02/01/2006" }}</span>
+                        <span><i class="bx bx-refresh"></i>Atualizado {{ .UpdatedAt.Format "02/01/2006" }}</span>
                     </div>
                 </div>
             </div>
 
             <div class="user-access">
-                <span>Access level</span>
-                <strong>{{ if eq .Role "Administrator" }}Full{{ else if eq .Role "Operator" }}Operational{{ else if eq .Role "Auditor" }}Audit{{ else }}Read-only{{ end }}</strong>
-                <small>{{ if eq .Role "Administrator" }}Manages users, settings and every operation.{{ else if eq .Role "Operator" }}Manages nodes, credentials, routines and backup runs.{{ else if eq .Role "Auditor" }}Reviews system activity logs.{{ else }}Views inventory, backups and status only.{{ end }}</small>
+                <span>Nível de acesso</span>
+                <strong>{{ if eq .Role "Administrator" }}Total{{ else if eq .Role "Operator" }}Operação{{ else if eq .Role "Auditor" }}Auditoria{{ else }}Só consulta{{ end }}</strong>
+                <small>{{ if eq .Role "Administrator" }}Gerencia usuários, configurações e toda a operação.{{ else if eq .Role "Operator" }}Gerencia nodes, credenciais, rotinas e backups.{{ else if eq .Role "Auditor" }}Consulta os registros do sistema.{{ else }}Só vê nodes, backups e situação.{{ end }}</small>
             </div>
 
             <div class="user-actions">
-                <a href="/settings/users/{{ .ID }}/edit" class="action-btn" title="Edit user" aria-label="Edit user">
+                <a href="/settings/users/{{ .ID }}/edit" class="action-btn" title="Editar usuário" aria-label="Editar usuário">
                     <i class="bx bx-edit-alt"></i>
                 </a>
                 {{ if $isCurrent }}
                 <button type="button"
                         class="action-btn danger is-disabled"
-                        title="You cannot delete your own user."
-                        aria-label="Delete unavailable for current user"
+                        title="Você não pode apagar o seu próprio usuário."
+                        aria-label="Não dá para apagar o seu próprio usuário"
                         disabled>
                     <i class="bx bx-trash"></i>
                 </button>
                 {{ else }}
                 <button type="button"
                         hx-delete="/settings/users/{{ .ID }}"
-                        hx-confirm="Delete this user?"
+                        hx-confirm="Apagar este usuário?"
                         hx-target="closest .user-card"
                         hx-swap="delete"
                         class="action-btn danger"
-                        title="Delete user"
-                        aria-label="Delete user">
+                        title="Apagar usuário"
+                        aria-label="Apagar usuário">
                     <i class="bx bx-trash"></i>
                 </button>
                 {{ end }}
@@ -160,17 +160,17 @@
 
     <div class="users-empty" x-show="countVisible() === 0" x-cloak>
         <i class="bx bx-search"></i>
-        <strong>No matching users</strong>
-        <span>Adjust the search or role filter to widen the list.</span>
+        <strong>Nenhum usuário encontrado</strong>
+        <span>Mude a busca ou o filtro.</span>
     </div>
     {{ else }}
     <div class="users-empty">
         <i class="bx bx-group"></i>
-        <strong>No users yet</strong>
-        <span>Create an administrator account to manage Mimic.</span>
+        <strong>Nenhum usuário ainda</strong>
+        <span>Crie um administrador para gerenciar o Mimic.</span>
         <a href="/settings/users/new" class="btn btn-primary btn-sm">
             <i class="bx bx-plus"></i>
-            New User
+            Novo usuário
         </a>
     </div>
     {{ end }}

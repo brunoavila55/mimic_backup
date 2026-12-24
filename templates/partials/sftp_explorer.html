@@ -1,7 +1,7 @@
 <div class="sftp-explorer">
     <div class="sftp-explorer-header">
         <div>
-            <span>Remote browser</span>
+            <span>Arquivos no servidor</span>
             <strong>{{ .CurrentPath }}</strong>
         </div>
         <i class="bx bx-folder-open"></i>
@@ -11,9 +11,9 @@
         <table>
             <thead>
                 <tr>
-                    <th>Name</th>
-                    <th>Size</th>
-                    <th>Modified</th>
+                    <th>Nome</th>
+                    <th>Tamanho</th>
+                    <th>Modificado</th>
                 </tr>
             </thead>
             <tbody>
@@ -26,7 +26,7 @@
                            hx-swap="innerHTML"
                            class="sftp-file-link">
                             <i class="bx bx-arrow-back"></i>
-                            <span>Up one level</span>
+                            <span>Pasta acima</span>
                         </a>
                     </td>
                     <td class="text-muted">-</td>
@@ -61,7 +61,7 @@
                 <tr>
                     <td colspan="3" class="sftp-explorer-empty">
                         <i class="bx bx-folder-open"></i>
-                        <strong>Directory is empty</strong>
+                        <strong>A pasta está vazia</strong>
                     </td>
                 </tr>
                 {{ end }}

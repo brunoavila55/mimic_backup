@@ -33,19 +33,19 @@ func TestDashboardAttentionItem(t *testing.T) {
 	failure := dashboardAttentionItem(models.Node{
 		Name: "edge-01", Vendor: "Cisco", Group: "Core", LastStatus: "error", LastError: "SSH timeout",
 	}, now)
-	if failure.Severity != "danger" || failure.Label != "Failed" || failure.Detail != "SSH timeout" {
+	if failure.Severity != "danger" || failure.Label != "Falha" || failure.Detail != "SSH timeout" {
 		t.Fatalf("unexpected failure item: %#v", failure)
 	}
 
 	stale := dashboardAttentionItem(models.Node{
 		Name: "edge-02", Vendor: "Juniper", LastStatus: "success", LastBackupAt: &lastBackup,
 	}, now)
-	if stale.Severity != "warning" || stale.Label != "Stale" || stale.Detail != "Last successful backup was 3d ago." {
+	if stale.Severity != "warning" || stale.Label != "Atrasado" || stale.Detail != "O último backup com sucesso foi há 3 dia(s)." {
 		t.Fatalf("unexpected stale item: %#v", stale)
 	}
 
 	never := dashboardAttentionItem(models.Node{Name: "edge-03", Vendor: "MikroTik"}, now)
-	if never.Label != "No backup" || never.Title != "First backup still pending" {
+	if never.Label != "Sem backup" || never.Title != "Falta o primeiro backup" {
 		t.Fatalf("unexpected never-backed-up item: %#v", never)
 	}
 }

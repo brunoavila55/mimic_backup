@@ -1,7 +1,7 @@
 <div class="page-enter">
     <div class="page-header">
         <div class="flex items-center gap-3">
-            <a href="/nodes" class="btn btn-ghost btn-icon" aria-label="Back to nodes"><i class="bx bx-arrow-back"></i></a>
+            <a href="/nodes" class="btn btn-ghost btn-icon" aria-label="Voltar para os nodes"><i class="bx bx-arrow-back"></i></a>
             <div>
                 <h1 class="page-title">{{ .Node.Name }}</h1>
                 <p class="page-desc">{{ .Node.Vendor }} &mdash; <span class="font-mono">{{ .Node.IP }}:{{ .Node.Port }}</span></p>
@@ -10,10 +10,10 @@
         <div class="flex gap-2">
             {{ if or (eq .Role "Administrator") (eq .Role "Operator") }}
             <button hx-post="/nodes/{{ .Node.ID }}/trigger" hx-swap="none" class="btn btn-secondary">
-                <i class="bx bx-play-circle"></i> Manual Backup
+                <i class="bx bx-play-circle"></i> Fazer backup agora
             </button>
             <a href="/nodes/{{ .Node.ID }}/edit" class="btn btn-primary">
-                <i class="bx bx-edit-alt"></i> Edit
+                <i class="bx bx-edit-alt"></i> Editar
             </a>
             {{ end }}
         </div>
@@ -22,33 +22,33 @@
     <!-- Info Grid -->
     <div class="detail-grid">
         <div class="detail-item">
-            <div class="detail-label">Status</div>
+            <div class="detail-label">Situação</div>
             <div class="detail-value">
-                {{ if eq .Node.LastStatus "success" }}<span class="text-success">Success</span>
-                {{ else if eq .Node.LastStatus "error" }}<span class="text-danger">Error</span>
-                {{ else }}<span class="text-muted">Pending</span>{{ end }}
+                {{ if eq .Node.LastStatus "success" }}<span class="text-success">Sucesso</span>
+                {{ else if eq .Node.LastStatus "error" }}<span class="text-danger">Erro</span>
+                {{ else }}<span class="text-muted">Pendente</span>{{ end }}
             </div>
         </div>
         <div class="detail-item">
-            <div class="detail-label">Last Backup</div>
+            <div class="detail-label">Último backup</div>
             <div class="detail-value">
                 {{ if .Node.LastBackupAt }}{{ .Node.LastBackupAt.Format "02/01/2006 15:04" }}{{ else }}-{{ end }}
             </div>
         </div>
         <div class="detail-item">
-            <div class="detail-label">Group</div>
+            <div class="detail-label">Grupo</div>
             <div class="detail-value">{{ .Node.Group }}</div>
         </div>
         <div class="detail-item">
-            <div class="detail-label">Enabled</div>
-            <div class="detail-value">{{ if .Node.Enabled }}Yes{{ else }}No{{ end }}</div>
+            <div class="detail-label">Ativo</div>
+            <div class="detail-value">{{ if .Node.Enabled }}Sim{{ else }}Não{{ end }}</div>
         </div>
     </div>
 
     {{ if .Node.LastError }}
     <div class="card mb-4" style="border-color: rgba(240, 85, 61, 0.25);">
         <div class="card-header">
-            <span class="card-title text-danger"><i class="bx bx-error-circle"></i> Last Error</span>
+            <span class="card-title text-danger"><i class="bx bx-error-circle"></i> Último erro</span>
         </div>
         <div class="card-body">
             <div class="code-block">{{ .Node.LastError }}</div>
@@ -59,18 +59,18 @@
     <!-- Backups List -->
     <div class="card">
         <div class="card-header">
-            <span class="card-title">Backup History</span>
-            <span class="badge badge-muted">{{ len .Node.Backups }} versions</span>
+            <span class="card-title">Histórico de backups</span>
+            <span class="badge badge-muted">{{ len .Node.Backups }} versões</span>
         </div>
         {{ if .Node.Backups }}
         <div class="table-wrap" style="border: none; border-radius: 0;">
             <table>
                 <thead>
                     <tr>
-                        <th>Version</th>
-                        <th>Status</th>
-                        <th>Date</th>
-                        <th>Actions</th>
+                        <th>Versão</th>
+                        <th>Situação</th>
+                        <th>Data</th>
+                        <th>Ações</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -78,7 +78,7 @@
                     <tr>
                         <td><span class="font-mono">v{{ .Version }}</span></td>
                         <td>
-                            <span class="badge {{ if eq .Status "success" }}badge-success{{ else }}badge-danger{{ end }}">{{ .Status }}</span>
+                            <span class="badge {{ if eq .Status "success" }}badge-success{{ else }}badge-danger{{ end }}">{{ label .Status }}</span>
                         </td>
                         <td>{{ .CreatedAt.Format "02/01/2006 15:04:05" }}</td>
                         <td>
@@ -86,19 +86,19 @@
                                  <button @click="modalOpen = true"
                                          hx-get="/backups/{{ .ID }}/diff"
                                          hx-target="#modal-content-area"
-                                         class="action-btn" title="Compare with previous version">
+                                         class="action-btn" title="Comparar com a versão anterior">
                                      <i class="bx bx-git-compare"></i>
                                  </button>
                                  <button @click="modalOpen = true"
                                          hx-get="/backups/{{ .ID }}/content"
                                          hx-target="#modal-content-area"
-                                         class="action-btn" title="View configuration">
+                                         class="action-btn" title="Ver configuração">
                                      <i class="bx bx-code-block"></i>
                                  </button>
                                  {{ if or (eq $.Role "Administrator") (eq $.Role "Operator") }}
                                      <button hx-post="/backups/{{ .ID }}/export"
                                              hx-swap="none"
-                                             class="action-btn" title="Export to SFTP">
+                                             class="action-btn" title="Enviar por SFTP">
                                          <i class="bx bx-export"></i>
                                      </button>
                                  {{ end }}
@@ -112,7 +112,7 @@
         {{ else }}
         <div class="card-body">
             <div class="text-center text-muted" style="padding: 24px 0;">
-                No backups performed for this node.
+                Este node ainda não tem backup.
             </div>
         </div>
         {{ end }}

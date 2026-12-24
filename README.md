@@ -27,6 +27,8 @@
 
 **Mimic** centralizes and automates configuration backups for switches, routers, OLTs, and firewalls accessible over SSH. Track your inventory, backup runs, and device history through a web interface, without collecting files manually or waiting for a failure to discover configuration changes. The same backups draw your network map and let Claude or ChatGPT look for problems, with every password masked.
 
+The interface is in Brazilian Portuguese.
+
 Built for network teams, ISPs, and infrastructure administrators who need to know **what changed, when it changed, and which devices need attention**. Host Mimic on your own infrastructure.
 
 ## What's included
@@ -121,18 +123,18 @@ Open **[http://localhost:3000](http://localhost:3000)**, or use your server's ad
 docker compose logs -f app
 ```
 
-The `/health` endpoint is used by the container healthchecks. See also the [Docker installation guide](DOCKER.md).
+The `/health` endpoint is used by the container healthchecks. See also the [Docker installation guide](DOCKER.md), or [install without Docker](TUTORIAL.md) (in Portuguese).
 
 ## Network map and AI analysis
 
-Mimic turns the backups it already collects into a network map that your own AI can read to find problems. The screens are in the **Network** section of the menu, in Portuguese.
+Mimic turns the backups it already collects into a network map that your own AI can read to find problems. The screens are in the **Rede** (Network) section of the menu.
 
 - **Automatic:** the newest successful backup of each node enters the map within seconds. Nothing else to configure.
 - **Manual:** you can also add devices without SSH, upload `.txt` files, or paste a configuration.
 - **Masked:** passwords, keys, and communities are masked before any AI reads the text. The first file of each vendor, and any suspicious one, waits until someone reviews it and releases it. IP addresses, names, and descriptions are not masked.
 - **Read only for devices:** this module never connects to a device. Fixes are suggestions for a person to review.
 
-Each person connects their own Claude or ChatGPT account in **AI connections**, signing in with their Mimic user. There is nothing to install.
+Each person connects their own Claude or ChatGPT account in **Conexões de IA** (AI connections), signing in with their Mimic user. There is nothing to install.
 
 ### Publishing for the AI apps
 

@@ -32,7 +32,7 @@ func RequireSetup(db *gorm.DB) fiber.Handler {
 		// Check if tables exist
 		if !db.Migrator().HasTable(&models.User{}) {
 			if strings.HasPrefix(path, "/api/") {
-				return apiError(c, fiber.StatusServiceUnavailable, "setup_required", "Initial setup is required.")
+				return apiError(c, fiber.StatusServiceUnavailable, "setup_required", "Falta fazer a configuração inicial.")
 			}
 			return c.Redirect("/setup")
 		}
@@ -41,13 +41,13 @@ func RequireSetup(db *gorm.DB) fiber.Handler {
 		var count int64
 		if err := db.Model(&models.User{}).Count(&count).Error; err != nil {
 			if strings.HasPrefix(path, "/api/") {
-				return apiError(c, fiber.StatusServiceUnavailable, "database_unavailable", "Database temporarily unavailable.")
+				return apiError(c, fiber.StatusServiceUnavailable, "database_unavailable", "Banco de dados indisponível no momento.")
 			}
-			return c.Status(fiber.StatusServiceUnavailable).SendString("Database temporarily unavailable")
+			return c.Status(fiber.StatusServiceUnavailable).SendString("Banco de dados indisponível no momento")
 		}
 		if count == 0 {
 			if strings.HasPrefix(path, "/api/") {
-				return apiError(c, fiber.StatusServiceUnavailable, "setup_required", "Initial setup is required.")
+				return apiError(c, fiber.StatusServiceUnavailable, "setup_required", "Falta fazer a configuração inicial.")
 			}
 			return c.Redirect("/setup")
 		}
@@ -112,7 +112,7 @@ func RequirePermission(permission access.Permission) fiber.Handler {
 				c.Set("HX-Trigger", `{"showNotification": {"message": "Access denied for your permission level.", "type": "error"}}`)
 				return c.SendStatus(fiber.StatusForbidden)
 			}
-			return c.Status(fiber.StatusForbidden).SendString("Forbidden: insufficient permission")
+			return c.Status(fiber.StatusForbidden).SendString("Você não tem permissão para fazer isso")
 		}
 		return c.Next()
 	}

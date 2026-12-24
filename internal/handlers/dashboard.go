@@ -113,21 +113,21 @@ func percent(part, total int64) int64 {
 }
 
 func dashboardAttentionItem(node models.Node, now time.Time) DashboardAttentionItem {
-	item := DashboardAttentionItem{Node: node, Severity: "warning", Label: "Stale", Title: "Backup coverage is stale"}
+	item := DashboardAttentionItem{Node: node, Severity: "warning", Label: "Atrasado", Title: "Backup atrasado"}
 	if node.LastStatus == "error" {
 		item.Severity = "danger"
-		item.Label = "Failed"
-		item.Title = "Latest backup failed"
+		item.Label = "Falha"
+		item.Title = "O último backup falhou"
 		item.Detail = strings.TrimSpace(node.LastError)
 		if item.Detail == "" {
-			item.Detail = "The latest backup did not complete successfully."
+			item.Detail = "O último backup não terminou com sucesso."
 		}
 	} else if node.LastBackupAt == nil {
-		item.Label = "No backup"
-		item.Title = "First backup still pending"
-		item.Detail = "This active node has not produced a successful configuration snapshot."
+		item.Label = "Sem backup"
+		item.Title = "Falta o primeiro backup"
+		item.Detail = "Este node está ativo, mas ainda não tem nenhum backup com sucesso."
 	} else {
-		item.Detail = fmt.Sprintf("Last successful backup was %s ago.", shortDuration(now.Sub(*node.LastBackupAt)))
+		item.Detail = fmt.Sprintf("O último backup com sucesso foi há %s.", shortDuration(now.Sub(*node.LastBackupAt)))
 	}
 
 	item.Context = node.Vendor
@@ -145,14 +145,14 @@ func shortDuration(duration time.Duration) string {
 	if hours < 1 {
 		minutes := int(duration.Minutes())
 		if minutes < 1 {
-			return "less than a minute"
+			return "menos de um minuto"
 		}
-		return fmt.Sprintf("%dm", minutes)
+		return fmt.Sprintf("%d min", minutes)
 	}
 	if hours < 24 {
-		return fmt.Sprintf("%dh", hours)
+		return fmt.Sprintf("%d h", hours)
 	}
-	return fmt.Sprintf("%dd", hours/24)
+	return fmt.Sprintf("%d dia(s)", hours/24)
 }
 
 func buildDashboardTrend(now time.Time, rows []dashboardTrendRow) []DashboardTrendDay {
@@ -163,7 +163,7 @@ func buildDashboardTrend(now time.Time, rows []dashboardTrendRow) []DashboardTre
 		day := start.AddDate(0, 0, i)
 		key := day.Format("2006-01-02")
 		dayIndex[key] = i
-		days[i] = DashboardTrendDay{Label: day.Format("Mon"), Date: day.Format("02 Jan")}
+		days[i] = DashboardTrendDay{Label: weekdayLabel(day), Date: day.Format("02/01")}
 	}
 
 	for _, row := range rows {
@@ -317,21 +317,21 @@ func (h *DashboardHandler) loadDashboard(now time.Time) (DashboardSnapshot, erro
 	snapshot.SFTP = DashboardSFTPStatus{Configured: configured, Enabled: settings.Enabled}
 	switch {
 	case !configured:
-		snapshot.SFTP.State = "Not configured"
+		snapshot.SFTP.State = "Não configurado"
 		snapshot.SFTP.Tone = "muted"
-		snapshot.SFTP.Detail = "Remote delivery is not set up"
+		snapshot.SFTP.Detail = "O envio remoto não foi configurado"
 	case !settings.Enabled:
 		snapshot.SFTP.State = "Paused"
 		snapshot.SFTP.Tone = "warning"
-		snapshot.SFTP.Detail = "Configuration exists, automatic sync is disabled"
+		snapshot.SFTP.Detail = "Configurado, mas com o envio automático pausado"
 	case settings.LastExportStatus == "error" || settings.LastExportStatus == "partial":
-		snapshot.SFTP.State = "Needs review"
+		snapshot.SFTP.State = "Verificar"
 		snapshot.SFTP.Tone = "danger"
-		snapshot.SFTP.Detail = "The latest remote delivery did not complete"
+		snapshot.SFTP.Detail = "O último envio não terminou"
 	default:
 		snapshot.SFTP.State = "Operational"
 		snapshot.SFTP.Tone = "success"
-		snapshot.SFTP.Detail = "Remote delivery is enabled"
+		snapshot.SFTP.Detail = "O envio remoto está ativo"
 	}
 
 	return snapshot, nil
@@ -340,7 +340,7 @@ func (h *DashboardHandler) loadDashboard(now time.Time) (DashboardSnapshot, erro
 func (h *DashboardHandler) GetDashboard(c *fiber.Ctx) error {
 	snapshot, err := h.loadDashboard(time.Now())
 	data := fiber.Map{
-		"Title":        "Dashboard",
+		"Title":        "Visão geral",
 		"Username":     c.Locals("username"),
 		"Avatar":       c.Locals("avatar"),
 		"Role":         c.Locals("role"),
@@ -355,7 +355,7 @@ func (h *DashboardHandler) GetDashboard(c *fiber.Ctx) error {
 			c.Set("HX-Trigger", `{"showNotification":{"message":"Dashboard refresh failed. The previous data was kept.","type":"error"}}`)
 			return c.SendStatus(fiber.StatusInternalServerError)
 		}
-		data["LoadError"] = "Operational data could not be loaded. Refresh the page or review the application logs."
+		data["LoadError"] = "Não foi possível carregar os dados. Atualize a página ou veja os registros do app."
 		return c.Status(fiber.StatusInternalServerError).Render("dashboard", data, "base")
 	}
 

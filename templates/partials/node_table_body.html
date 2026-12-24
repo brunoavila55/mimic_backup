@@ -10,14 +10,14 @@
                     <div class="node-title-line">
                         <a href="/nodes/{{ .ID }}">{{ .Name }}</a>
                         {{ if .IsSnoozed }}
-                            <span class="badge badge-accent" title="Alerts muted until {{ .AlertSnoozeUntil.Format "Jan 02, 15:04" }}">
+                            <span class="badge badge-accent" title="Alertas silenciados até {{ .AlertSnoozeUntil.Format "02/01 15:04" }}">
                                 <i class="bx bx-bell-off"></i>
-                                Muted
+                                Silenciado
                             </span>
                         {{ end }}
                     </div>
                     <div class="node-subline">
-                        {{ if .Group }}{{ .Group }}{{ else }}Ungrouped{{ end }}
+                        {{ if .Group }}{{ .Group }}{{ else }}Sem grupo{{ end }}
                         {{ if .Tags }}
                             <span class="node-dot"></span>
                             <span>{{ .Tags }}</span>
@@ -37,17 +37,17 @@
                 {{ if eq .ScheduleType "routine" }}
                     <span class="node-schedule-title">
                         <i class="bx bx-time-five"></i>
-                        Routine
+                        Rotina
                     </span>
-                    <span class="node-schedule-detail">{{ if .Routine }}{{ .Routine.Name }}{{ else }}No routine selected{{ end }}</span>
+                    <span class="node-schedule-detail">{{ if .Routine }}{{ .Routine.Name }}{{ else }}Nenhuma rotina escolhida{{ end }}</span>
                 {{ else }}
                     <span class="node-schedule-title">
                         <i class="bx bx-calendar"></i>
                         Individual
                     </span>
                     <span class="node-schedule-detail">
-                        Every {{ if .Frequency }}{{ .Frequency }}{{ else }}24{{ end }}h
-                        {{ if .BackupHour }}at {{ .BackupHour }}{{ end }}
+                        A cada {{ if .Frequency }}{{ .Frequency }}{{ else }}24{{ end }}h
+                        {{ if .BackupHour }}às {{ .BackupHour }}{{ end }}
                     </span>
                 {{ end }}
             </div>
@@ -55,11 +55,11 @@
         <td>
             <div class="node-health">
                 {{ if eq .LastStatus "success" }}
-                    <span class="badge badge-success"><i class="bx bx-check-circle"></i> Healthy</span>
+                    <span class="badge badge-success"><i class="bx bx-check-circle"></i> Em dia</span>
                 {{ else if eq .LastStatus "error" }}
-                    <span class="badge badge-danger"><i class="bx bx-error-circle"></i> Error</span>
+                    <span class="badge badge-danger"><i class="bx bx-error-circle"></i> Erro</span>
                 {{ else }}
-                    <span class="badge badge-muted"><i class="bx bx-time"></i> Pending</span>
+                    <span class="badge badge-muted"><i class="bx bx-time"></i> Pendente</span>
                 {{ end }}
             </div>
         </td>
@@ -68,35 +68,35 @@
                 {{ if .LastBackupAt }}
                     <span>{{ .LastBackupAt.Format "02/01/2006 15:04" }}</span>
                 {{ else }}
-                    <span class="text-muted">No backup yet</span>
+                    <span class="text-muted">Sem backup ainda</span>
                 {{ end }}
                 {{ if .NextBackupAt }}
-                    <small>Next {{ .NextBackupAt.Format "02/01 15:04" }}</small>
+                    <small>Próximo {{ .NextBackupAt.Format "02/01 15:04" }}</small>
                 {{ end }}
             </div>
         </td>
         <td>
             {{ if .Enabled }}
-                <span class="badge badge-success">Enabled</span>
+                <span class="badge badge-success">Ativo</span>
             {{ else }}
-                <span class="badge badge-muted">Paused</span>
+                <span class="badge badge-muted">Pausado</span>
             {{ end }}
         </td>
         {{ if or (eq $.Role "Administrator") (eq $.Role "Operator") }}
         <td>
             <div class="action-group nodes-row-actions">
-                <a href="/nodes/{{ .ID }}" class="action-btn" title="Details">
+                <a href="/nodes/{{ .ID }}" class="action-btn" title="Detalhes">
                     <i class="bx bx-show"></i>
                 </a>
-                <a href="/nodes/{{ .ID }}/edit" class="action-btn" title="Edit">
+                <a href="/nodes/{{ .ID }}/edit" class="action-btn" title="Editar">
                     <i class="bx bx-edit-alt"></i>
                 </a>
-                <button type="button" hx-post="/nodes/{{ .ID }}/trigger" hx-swap="none" class="action-btn" title="Manual backup">
+                <button type="button" hx-post="/nodes/{{ .ID }}/trigger" hx-swap="none" class="action-btn" title="Fazer backup agora">
                     <i class="bx bx-play-circle"></i>
                 </button>
 
                 <div x-data="{ open: false }" class="action-menu">
-                    <button @click="open = !open" @click.outside="open = false" type="button" class="action-btn" title="Maintenance mode">
+                    <button @click="open = !open" @click.outside="open = false" type="button" class="action-btn" title="Modo de manutenção">
                         {{ if .IsSnoozed }}
                         <i class="bx bxs-bell-off text-accent"></i>
                         {{ else }}
@@ -107,20 +107,20 @@
                         {{ if .IsSnoozed }}
                         <button type="button" hx-post="/nodes/{{ .ID }}/snooze?hours=0" hx-swap="none" class="action-menu-item">
                             <i class="bx bx-bell"></i>
-                            Unmute
+                            Reativar alertas
                         </button>
                         {{ else }}
                         <button type="button" hx-post="/nodes/{{ .ID }}/snooze?hours=1" hx-swap="none" class="action-menu-item">
                             <i class="bx bx-time"></i>
-                            Mute 1 hour
+                            Silenciar por 1 hora
                         </button>
                         <button type="button" hx-post="/nodes/{{ .ID }}/snooze?hours=4" hx-swap="none" class="action-menu-item">
                             <i class="bx bx-time"></i>
-                            Mute 4 hours
+                            Silenciar por 4 horas
                         </button>
                         <button type="button" hx-post="/nodes/{{ .ID }}/snooze?hours=24" hx-swap="none" class="action-menu-item">
                             <i class="bx bx-moon"></i>
-                            Mute 24 hours
+                            Silenciar por 24 horas
                         </button>
                         {{ end }}
                     </div>
@@ -128,11 +128,11 @@
 
                 <button type="button"
                         hx-delete="/nodes/{{ .ID }}"
-                        hx-confirm="Delete this node?"
+                        hx-confirm="Apagar este node?"
                         hx-target="closest tr"
                         hx-swap="delete"
                         class="action-btn danger"
-                        title="Delete">
+                        title="Apagar">
                     <i class="bx bx-trash"></i>
                 </button>
             </div>
@@ -148,12 +148,12 @@
         <td colspan="6" class="table-empty nodes-empty">
         {{ end }}
             <i class="bx bx-server"></i>
-            <strong>No nodes found</strong>
-            <span>Adjust the filters or create the first node in this inventory.</span>
+            <strong>Nenhum node encontrado</strong>
+            <span>Mude os filtros ou cadastre o primeiro node.</span>
             {{ if or (eq .Role "Administrator") (eq .Role "Operator") }}
             <a href="/nodes/new" class="btn btn-primary btn-sm">
                 <i class="bx bx-plus"></i>
-                New Node
+                Novo node
             </a>
             {{ end }}
         </td>

@@ -55,12 +55,12 @@ func TestSetupTemplatesRender(t *testing.T) {
 			data: map[string]any{"Status": SetupReadiness{
 				DatabaseOK: true, SchemaOK: true, EncryptionOK: true, Ready: true, DatabaseName: "mimic_test",
 			}},
-			want: []string{"Confirm the environment", "Connected to mimic_test", "Environment ready"},
+			want: []string{"Confira o ambiente", "Conectado a mimic_test", "Ambiente pronto"},
 		},
 		{
 			file: "setup_superuser.html",
 			data: setupAdminView("admin", "admin@example.com", "Review this field"),
-			want: []string{"Create your Administrator", `value="admin"`, `value="admin@example.com"`, "Review this field"},
+			want: []string{"Crie o administrador", `value="admin"`, `value="admin@example.com"`, "Review this field"},
 		},
 	}
 

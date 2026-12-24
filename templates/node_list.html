@@ -3,28 +3,28 @@
         <div class="nodes-hero-copy">
             <div class="nodes-eyebrow">
                 <i class="bx bx-server"></i>
-                Network inventory
+                Inventário da rede
             </div>
             <h1 class="page-title">Nodes</h1>
-            <p class="page-desc">Manage devices, backup health, schedules and maintenance actions in one place.</p>
+            <p class="page-desc">Equipamentos, situação dos backups e agendamentos em um só lugar.</p>
         </div>
         {{ if or (eq .Role "Administrator") (eq .Role "Operator") }}
         <div class="nodes-hero-actions">
             <a href="/nodes/export" class="btn btn-secondary">
                 <i class="bx bx-download"></i>
-                Export CSV
+                Exportar CSV
             </a>
             <a href="/nodes/import" class="btn btn-secondary">
                 <i class="bx bx-upload"></i>
-                Import CSV
+                Importar CSV
             </a>
             <button hx-post="/trigger-backups" hx-swap="none" class="btn btn-secondary">
                 <i class="bx bx-refresh"></i>
-                Synchronize
+                Sincronizar
             </button>
             <a href="/nodes/new" class="btn btn-primary">
                 <i class="bx bx-plus"></i>
-                New Node
+                Novo node
             </a>
         </div>
         {{ end }}
@@ -33,28 +33,28 @@
     <div class="nodes-overview">
         <div class="nodes-kpi">
             <div>
-                <span>Total nodes</span>
+                <span>Total de nodes</span>
                 <strong>{{ .NodeStats.Total }}</strong>
             </div>
             <i class="bx bx-server"></i>
         </div>
         <div class="nodes-kpi accent">
             <div>
-                <span>Active</span>
+                <span>Ativos</span>
                 <strong>{{ .NodeStats.Active }}</strong>
             </div>
             <i class="bx bx-check-circle"></i>
         </div>
         <div class="nodes-kpi danger">
             <div>
-                <span>Needs attention</span>
+                <span>Precisam de atenção</span>
                 <strong>{{ .NodeStats.Attention }}</strong>
             </div>
             <i class="bx bx-error-circle"></i>
         </div>
         <div class="nodes-kpi muted">
             <div>
-                <span>Muted alerts</span>
+                <span>Alertas silenciados</span>
                 <strong>{{ .NodeStats.Muted }}</strong>
             </div>
             <i class="bx bx-bell-off"></i>
@@ -68,7 +68,7 @@
                    id="node-search"
                    name="search"
                    value="{{ .Search }}"
-                   placeholder="Search by name, IP, vendor, group or tag..."
+                   placeholder="Buscar por nome, IP, marca, grupo ou etiqueta..."
                    class="form-input"
                    hx-get="/nodes"
                    hx-trigger="keyup changed delay:350ms, search"
@@ -85,13 +85,13 @@
                     hx-target="#node-table-container"
                     hx-include="#node-filters"
                     hx-push-url="true">
-                <option value="" {{ if not .FilterStatus }}selected{{ end }}>All status</option>
-                <option value="active" {{ if eq .FilterStatus "active" }}selected{{ end }}>Active only</option>
-                <option value="inactive" {{ if eq .FilterStatus "inactive" }}selected{{ end }}>Inactive</option>
-                <option value="success" {{ if eq .FilterStatus "success" }}selected{{ end }}>Healthy</option>
-                <option value="error" {{ if eq .FilterStatus "error" }}selected{{ end }}>With errors</option>
-                <option value="pending" {{ if eq .FilterStatus "pending" }}selected{{ end }}>Pending</option>
-                <option value="muted" {{ if eq .FilterStatus "muted" }}selected{{ end }}>Muted alerts</option>
+                <option value="" {{ if not .FilterStatus }}selected{{ end }}>Todas as situações</option>
+                <option value="active" {{ if eq .FilterStatus "active" }}selected{{ end }}>Só ativos</option>
+                <option value="inactive" {{ if eq .FilterStatus "inactive" }}selected{{ end }}>Inativos</option>
+                <option value="success" {{ if eq .FilterStatus "success" }}selected{{ end }}>Em dia</option>
+                <option value="error" {{ if eq .FilterStatus "error" }}selected{{ end }}>Com erro</option>
+                <option value="pending" {{ if eq .FilterStatus "pending" }}selected{{ end }}>Pendente</option>
+                <option value="muted" {{ if eq .FilterStatus "muted" }}selected{{ end }}>Alertas silenciados</option>
             </select>
 
             <select name="vendor"
@@ -101,7 +101,7 @@
                     hx-target="#node-table-container"
                     hx-include="#node-filters"
                     hx-push-url="true">
-                <option value="" {{ if not .FilterVendor }}selected{{ end }}>All vendors</option>
+                <option value="" {{ if not .FilterVendor }}selected{{ end }}>Todas as marcas</option>
                 <option value="cisco" {{ if eq .FilterVendor "cisco" }}selected{{ end }}>Cisco</option>
                 <option value="mikrotik" {{ if eq .FilterVendor "mikrotik" }}selected{{ end }}>MikroTik</option>
                 <option value="huawei" {{ if eq .FilterVendor "huawei" }}selected{{ end }}>Huawei</option>
@@ -115,14 +115,14 @@
                     hx-target="#node-table-container"
                     hx-include="#node-filters"
                     hx-push-url="true">
-                <option value="" {{ if not .FilterGroup }}selected{{ end }}>All groups</option>
+                <option value="" {{ if not .FilterGroup }}selected{{ end }}>Todos os grupos</option>
                 {{ range .Groups }}
                 <option value="{{ . }}" {{ if eq $.FilterGroup . }}selected{{ end }}>{{ . }}</option>
                 {{ end }}
             </select>
 
             {{ if or .Search .FilterStatus .FilterVendor .FilterGroup }}
-            <a href="/nodes" class="btn btn-ghost btn-sm">Clear</a>
+            <a href="/nodes" class="btn btn-ghost btn-sm">Limpar</a>
             {{ end }}
         </div>
     </form>

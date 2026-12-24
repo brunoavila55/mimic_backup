@@ -5,31 +5,31 @@
         backupDay: '{{ .Routine.BackupDay }}',
         enabled: {{ if or (not .Routine.ID) .Routine.Enabled }}true{{ else }}false{{ end }},
         cadenceLabel() {
-            const labels = { '1': 'Every hour', '6': 'Every 6 hours', '12': 'Every 12 hours', '24': 'Daily', '168': 'Every 7 days' };
-            return labels[this.frequency] || ('Every ' + this.frequency + 'h');
+            const labels = { '1': 'A cada hora', '6': 'A cada 6 horas', '12': 'A cada 12 horas', '24': 'Todo dia', '168': 'A cada 7 dias' };
+            return labels[this.frequency] || ('A cada ' + this.frequency + 'h');
         },
         dayLabel() {
-            const labels = { '0': 'Monday', '1': 'Tuesday', '2': 'Wednesday', '3': 'Thursday', '4': 'Friday', '5': 'Saturday', '6': 'Sunday' };
-            return labels[this.backupDay] || 'Any day';
+            const labels = { '0': 'Segunda-feira', '1': 'Terça-feira', '2': 'Quarta-feira', '3': 'Quinta-feira', '4': 'Sexta-feira', '5': 'Sábado', '6': 'Domingo' };
+            return labels[this.backupDay] || 'Qualquer dia';
         },
         preview() {
-            const time = this.backupHour ? ' at ' + this.backupHour : '';
-            const day = this.frequency === '168' && this.backupDay ? ' on ' + this.dayLabel() : '';
-            return this.enabled ? this.cadenceLabel() + day + time : 'Paused. Linked nodes will not run automatically.';
+            const time = this.backupHour ? ' às ' + this.backupHour : '';
+            const day = this.frequency === '168' && this.backupDay ? ', ' + this.dayLabel() : '';
+            return this.enabled ? this.cadenceLabel() + day + time : 'Pausada. Os nodes não fazem backup sozinhos.';
         }
      }">
     <div class="routine-form-header">
         <div class="routine-form-title">
-            <a href="/settings/routines" class="btn btn-ghost btn-icon" title="Back to routines" aria-label="Back to routines">
+            <a href="/settings/routines" class="btn btn-ghost btn-icon" title="Voltar para as rotinas" aria-label="Voltar para as rotinas">
                 <i class="bx bx-arrow-back"></i>
             </a>
             <div>
                 <div class="nodes-eyebrow">
                     <i class="bx bx-time-five"></i>
-                    Schedule control
+                    Agendamento
                 </div>
-                <h1 class="page-title">{{ if .IsEdit }}Edit routine{{ else }}New routine{{ end }}</h1>
-                <p class="page-desc">{{ if .IsEdit }}Tune a shared cadence without editing every linked node.{{ else }}Create a reusable backup cadence for groups of nodes.{{ end }}</p>
+                <h1 class="page-title">{{ if .IsEdit }}Editar rotina{{ else }}Nova rotina{{ end }}</h1>
+                <p class="page-desc">{{ if .IsEdit }}Mude o horário de todos os nodes da rotina de uma vez.{{ else }}Crie um horário de backup para vários nodes.{{ end }}</p>
             </div>
         </div>
     </div>
@@ -46,102 +46,102 @@
             <div class="routine-editor-section-head">
                 <i class="bx bx-id-card"></i>
                 <div>
-                    <h2>Routine identity</h2>
-                    <p>Use a clear name so nodes and CSV imports can refer to this schedule safely.</p>
+                    <h2>Identificação da rotina</h2>
+                    <p>Use um nome claro, porque os nodes e a importação por CSV usam esse nome.</p>
                 </div>
             </div>
 
             <div class="form-group">
-                <label class="form-label" for="routine-name">Routine name</label>
+                <label class="form-label" for="routine-name">Nome da rotina</label>
                 <input id="routine-name"
                        type="text"
                        name="name"
                        class="form-input"
                        value="{{ .Routine.Name }}"
-                       placeholder="Daily Edge Backup"
+                       placeholder="Backup diário da borda"
                        autocomplete="off"
                        maxlength="90"
                        required />
-                <div class="form-hint">Names must be unique because node imports can link routines by name.</div>
+                <div class="form-hint">O nome precisa ser único, porque a importação encontra a rotina por ele.</div>
             </div>
 
             <div class="form-group">
-                <label class="form-label" for="routine-description">Description</label>
+                <label class="form-label" for="routine-description">Descrição</label>
                 <textarea id="routine-description"
                           name="description"
                           class="form-input"
-                          placeholder="Describe when and why this routine is used..."
+                          placeholder="Quando e para que esta rotina é usada..."
                           maxlength="240">{{ .Routine.Description }}</textarea>
-                <div class="form-hint">Keep it short and operational, for example the device group or maintenance window.</div>
+                <div class="form-hint">Curta e prática. Ex.: o grupo de equipamentos ou a janela de manutenção.</div>
             </div>
 
             <div class="routine-editor-section-head compact">
                 <i class="bx bx-calendar-event"></i>
                 <div>
-                    <h2>Cadence</h2>
-                    <p>Choose the interval. Time and weekday describe the preferred window for operators.</p>
+                    <h2>Frequência</h2>
+                    <p>Escolha o intervalo, o horário e o dia da semana.</p>
                 </div>
             </div>
 
             <div class="routine-form-grid">
                 <div class="form-group">
-                    <label class="form-label" for="routine-frequency">Frequency</label>
+                    <label class="form-label" for="routine-frequency">Frequência</label>
                     <select id="routine-frequency" name="frequency" class="form-input" x-model="frequency" required>
-                        <option value="1" {{ if eq .Routine.Frequency "1" }}selected{{ end }}>Every hour</option>
-                        <option value="6" {{ if eq .Routine.Frequency "6" }}selected{{ end }}>Every 6 hours</option>
-                        <option value="12" {{ if eq .Routine.Frequency "12" }}selected{{ end }}>Every 12 hours</option>
-                        <option value="24" {{ if or (not .Routine.Frequency) (eq .Routine.Frequency "24") }}selected{{ end }}>Daily</option>
-                        <option value="168" {{ if eq .Routine.Frequency "168" }}selected{{ end }}>Every 7 days</option>
+                        <option value="1" {{ if eq .Routine.Frequency "1" }}selected{{ end }}>A cada hora</option>
+                        <option value="6" {{ if eq .Routine.Frequency "6" }}selected{{ end }}>A cada 6 horas</option>
+                        <option value="12" {{ if eq .Routine.Frequency "12" }}selected{{ end }}>A cada 12 horas</option>
+                        <option value="24" {{ if or (not .Routine.Frequency) (eq .Routine.Frequency "24") }}selected{{ end }}>Todo dia</option>
+                        <option value="168" {{ if eq .Routine.Frequency "168" }}selected{{ end }}>A cada 7 dias</option>
                     </select>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label" for="routine-backup-hour">Preferred time</label>
+                    <label class="form-label" for="routine-backup-hour">Horário</label>
                     <input id="routine-backup-hour"
                            type="time"
                            name="backup_hour"
                            class="form-input"
                            x-model="backupHour"
                            value="{{ .Routine.BackupHour }}" />
-                    <div class="form-hint">Optional. When set, backups anchor to this time of day instead of drifting from whenever the last run finished.</div>
+                    <div class="form-hint">Opcional. Com um horário definido, o backup roda sempre nele, e não a partir do fim do anterior.</div>
                 </div>
             </div>
 
             <div class="routine-form-grid">
                 <div class="form-group" x-show="frequency === '168'" x-transition>
-                    <label class="form-label" for="routine-backup-day">Weekly day</label>
+                    <label class="form-label" for="routine-backup-day">Dia da semana</label>
                     <select id="routine-backup-day" name="backup_day" class="form-input" x-model="backupDay">
-                        <option value="">Any day</option>
-                        <option value="0" {{ if eq .Routine.BackupDay "0" }}selected{{ end }}>Monday</option>
-                        <option value="1" {{ if eq .Routine.BackupDay "1" }}selected{{ end }}>Tuesday</option>
-                        <option value="2" {{ if eq .Routine.BackupDay "2" }}selected{{ end }}>Wednesday</option>
-                        <option value="3" {{ if eq .Routine.BackupDay "3" }}selected{{ end }}>Thursday</option>
-                        <option value="4" {{ if eq .Routine.BackupDay "4" }}selected{{ end }}>Friday</option>
-                        <option value="5" {{ if eq .Routine.BackupDay "5" }}selected{{ end }}>Saturday</option>
-                        <option value="6" {{ if eq .Routine.BackupDay "6" }}selected{{ end }}>Sunday</option>
+                        <option value="">Qualquer dia</option>
+                        <option value="0" {{ if eq .Routine.BackupDay "0" }}selected{{ end }}>Segunda-feira</option>
+                        <option value="1" {{ if eq .Routine.BackupDay "1" }}selected{{ end }}>Terça-feira</option>
+                        <option value="2" {{ if eq .Routine.BackupDay "2" }}selected{{ end }}>Quarta-feira</option>
+                        <option value="3" {{ if eq .Routine.BackupDay "3" }}selected{{ end }}>Quinta-feira</option>
+                        <option value="4" {{ if eq .Routine.BackupDay "4" }}selected{{ end }}>Sexta-feira</option>
+                        <option value="5" {{ if eq .Routine.BackupDay "5" }}selected{{ end }}>Sábado</option>
+                        <option value="6" {{ if eq .Routine.BackupDay "6" }}selected{{ end }}>Domingo</option>
                     </select>
                 </div>
 
                 <label class="routine-toggle-card" :class="{ 'is-paused': !enabled }">
                     <input type="checkbox" name="enabled" x-model="enabled" {{ if or (not .Routine.ID) .Routine.Enabled }}checked{{ end }} />
                     <span>
-                        <strong x-text="enabled ? 'Active routine' : 'Paused routine'"></strong>
-                        <small x-text="enabled ? 'Linked nodes can run automatically.' : 'Linked nodes stay assigned but automatic runs are skipped.'"></small>
+                        <strong x-text="enabled ? 'Rotina ativa' : 'Rotina pausada'"></strong>
+                        <small x-text="enabled ? 'Os nodes fazem backup sozinhos.' : 'Os nodes continuam na rotina, mas o backup automático não roda.'"></small>
                     </span>
                     <i :class="enabled ? 'bx bx-check-circle' : 'bx bx-pause-circle'"></i>
                 </label>
             </div>
 
             <div class="routine-preview">
-                <span>Schedule preview</span>
+                <span>Como vai ficar</span>
                 <strong x-text="preview()"></strong>
             </div>
 
             <div class="routine-form-actions">
-                <a href="/settings/routines" class="btn btn-secondary">Cancel</a>
+                <a href="/settings/routines" class="btn btn-secondary">Cancelar</a>
                 <button type="submit" class="btn btn-primary">
                     <i class="bx bx-save"></i>
-                    {{ if .IsEdit }}Save changes{{ else }}Create routine{{ end }}
+                    {{ if .IsEdit }}Salvar alterações{{ else }}Criar rotina{{ end }}
                 </button>
             </div>
         </section>
@@ -151,19 +151,19 @@
                 <div class="routine-side-icon">
                     <i class="bx bx-info-circle"></i>
                 </div>
-                <h2>Operational impact</h2>
-                <p>Nodes assigned to this routine share the same frequency. Pausing a routine keeps assignments intact while stopping automatic runs.</p>
+                <h2>O que muda</h2>
+                <p>Os nodes da rotina têm a mesma frequência. Pausar interrompe os backups automáticos sem tirar os nodes dela.</p>
                 <div class="routine-side-list">
-                    <span><i class="bx bx-check-circle"></i>Linked nodes remain visible in the routine card</span>
-                    <span><i class="bx bx-check-circle"></i>Deletion is blocked while nodes depend on it</span>
-                    <span><i class="bx bx-check-circle"></i>Manual backups still work from node actions</span>
+                    <span><i class="bx bx-check-circle"></i>Os nodes continuam visíveis na rotina</span>
+                    <span><i class="bx bx-check-circle"></i>Não dá para apagar enquanto houver nodes usando</span>
+                    <span><i class="bx bx-check-circle"></i>O backup manual continua funcionando</span>
                 </div>
             </div>
 
             {{ if .IsEdit }}
             <div class="routine-side-card">
                 <div class="routine-side-title">
-                    <span>Linked nodes</span>
+                    <span>Nodes que usam</span>
                     <strong>{{ len .Routine.Nodes }}</strong>
                 </div>
                 {{ if .Routine.Nodes }}
@@ -176,7 +176,7 @@
                     {{ end }}
                 </div>
                 {{ else }}
-                <p class="routine-side-muted">This routine is not assigned to any node yet.</p>
+                <p class="routine-side-muted">Nenhum node usa esta rotina ainda.</p>
                 {{ end }}
             </div>
             {{ end }}

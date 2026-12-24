@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.0 — 2026-12-24
+
+### Interface em português
+
+- Todas as telas, formulários, mensagens de erro e alertas de Telegram e webhook agora são em português do Brasil, com datas no formato brasileiro.
+- Nada muda no banco, na API nem nas colunas do CSV: só o texto da tela foi traduzido. Registros antigos continuam no idioma em que foram gravados.
+
+### Documentação
+
+- O tutorial de instalação sem Docker foi refeito para Go 1.27, Node.js 26 e PostgreSQL 19, com HTTPS, conexão com o Claude e o ChatGPT e atualização.
+
 ## 0.9.0 — 2026-12-24
 
 ### Mapa da rede e análise por IA

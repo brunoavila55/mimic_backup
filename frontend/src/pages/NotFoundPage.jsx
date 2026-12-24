@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
 
 export function NotFoundPage() {
-  return <div className="react-not-found"><span className="dashboard-eyebrow">404 · Route not found</span><h1>This panel does not exist</h1><p>The requested view may still belong to the legacy interface or was moved.</p><Link to="/" className="btn btn-primary">Return to dashboard</Link></div>
+  return <div className="react-not-found"><span className="dashboard-eyebrow">404 · Página não encontrada</span><h1>Esta página não existe</h1><p>O endereço pode ter mudado.</p><Link to="/" className="btn btn-primary">Voltar para a visão geral</Link></div>
 }

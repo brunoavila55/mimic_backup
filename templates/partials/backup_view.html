@@ -8,13 +8,13 @@
             <p class="text-secondary" style="font-size: 11px; margin-top: 2px;">{{ .Backup.CreatedAt.Format "02/01/2006 15:04:05" }}</p>
         </div>
         <div class="flex items-center gap-3">
-            <span class="badge {{ if eq .Backup.Status "success" }}badge-success{{ else }}badge-danger{{ end }}">{{ .Backup.Status }}</span>
-            <button @click="modalOpen = false" class="modal-close" aria-label="Close"></button>
+            <span class="badge {{ if eq .Backup.Status "success" }}badge-success{{ else }}badge-danger{{ end }}">{{ label .Backup.Status }}</span>
+            <button @click="modalOpen = false" class="modal-close" aria-label="Fechar"></button>
         </div>
     </div>
     {{ if .Backup.Config }}
     <div class="code-block">{{ .Backup.Config }}</div>
     {{ else }}
-    <div class="text-center text-muted" style="padding: 24px;">No content available.</div>
+    <div class="text-center text-muted" style="padding: 24px;">Sem conteúdo.</div>
     {{ end }}
 </div>

@@ -12,6 +12,7 @@ func TestTemplatesParse(t *testing.T) {
 	engine.AddFunc("AppVersion", func() string {
 		return "test"
 	})
+	engine.AddFunc("label", Label)
 	engine.AddFunc("AssetVersion", func(string) string {
 		return "test-asset"
 	})

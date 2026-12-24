@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"os"
 	"strings"
 	"testing"
 
@@ -34,5 +35,21 @@ func TestTemplatesParse(t *testing.T) {
 
 	if err := engine.Load(); err != nil {
 		t.Fatalf("templates failed to parse: %v", err)
+	}
+}
+
+func TestNodeFormPatternsSupportUnicodeAndVFlag(t *testing.T) {
+	raw, err := os.ReadFile("../../templates/node_form.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	content := string(raw)
+	for _, want := range []string{
+		`pattern="[\p{L}\p{M}\p{N} _.\-]+"`,
+		`pattern="[\p{L}\p{M}\p{N},;\| _.\-]+"`,
+	} {
+		if !strings.Contains(content, want) {
+			t.Fatalf("node_form.html missing Unicode v-flag pattern %s", want)
+		}
 	}
 }

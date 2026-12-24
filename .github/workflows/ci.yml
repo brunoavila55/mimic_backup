@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  go-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_USER: mimic
+          POSTGRES_PASSWORD: mimic_test_password
+          POSTGRES_DB: mimic_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -h 127.0.0.1 -U mimic -d mimic_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Create network test database
+        run: |
+          PGPASSWORD=mimic_test_password psql -h 127.0.0.1 -U mimic -d mimic_test -c "CREATE DATABASE network_test;"
+      - name: Vet and test
+        env:
+          TEST_DATABASE_URL: postgres://mimic:mimic_test_password@127.0.0.1:5432/network_test?sslmode=disable
+          MIMIC_TEST_DATABASE_URL: host=127.0.0.1 port=5432 user=mimic password=mimic_test_password dbname=mimic_test sslmode=disable
+        run: |
+          go vet ./...
+          go test ./...
+
+  golangci-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: golangci/golangci-lint-action@v7
+        with:
+          version: latest
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

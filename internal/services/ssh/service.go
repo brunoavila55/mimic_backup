@@ -2,25 +2,101 @@ package ssh
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"net"
+	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"mimic/internal/models"
 	"mimic/internal/services/ssh/vendors"
 	"mimic/pkg/crypto"
 	"mimic/pkg/sshclient"
-	"strconv"
 
 	"golang.org/x/crypto/ssh"
 	"gorm.io/gorm"
 )
 
+const (
+	defaultConnectBudget  = 2 * time.Minute
+	defaultCommandTimeout = 90 * time.Second
+	defaultPromptTimeout  = 3 * time.Second
+	defaultPromptSettle   = 200 * time.Millisecond
+	defaultMarkerGrace    = 2 * time.Second
+
+	HostKeyMismatchMessage = "Atenção: a chave SSH do equipamento mudou. Pode ter sido trocado ou ser um ataque."
+)
+
+var (
+	ErrHostKeyMismatch       = errors.New("host key mismatch")
+	ErrCommandTimeout        = errors.New("command did not complete before deadline")
+	ErrSessionClosedEarly    = errors.New("ssh session closed before output completed")
+	ErrEmptyConfig           = errors.New("empty configuration output")
+	ErrDeviceCommandRejected = errors.New("device rejected backup command")
+)
+
+type translatedError struct {
+	sentinel error
+	message  string
+}
+
+func (e *translatedError) Error() string { return e.message }
+func (e *translatedError) Unwrap() error { return e.sentinel }
+
+// IsHostKeyMismatchError reports whether a persisted error message represents
+// an SSH host key mismatch failure.
+func IsHostKeyMismatchError(message string) bool {
+	return strings.Contains(message, HostKeyMismatchMessage) || strings.Contains(message, ErrHostKeyMismatch.Error())
+}
+
 type SSHService struct {
-	DB *gorm.DB
+	DB             *gorm.DB
+	ConnectBudget  time.Duration
+	CommandTimeout time.Duration
+	PromptTimeout  time.Duration
+	PromptSettle   time.Duration
+	MarkerGrace    time.Duration
+}
+
+func (s *SSHService) connectBudget() time.Duration {
+	if s.ConnectBudget > 0 {
+		return s.ConnectBudget
+	}
+	return defaultConnectBudget
+}
+
+func (s *SSHService) commandTimeout() time.Duration {
+	if s.CommandTimeout > 0 {
+		return s.CommandTimeout
+	}
+	return defaultCommandTimeout
+}
+
+func (s *SSHService) promptTimeout() time.Duration {
+	if s.PromptTimeout > 0 {
+		return s.PromptTimeout
+	}
+	return defaultPromptTimeout
+}
+
+func (s *SSHService) promptSettle() time.Duration {
+	if s.PromptSettle > 0 {
+		return s.PromptSettle
+	}
+	return defaultPromptSettle
+}
+
+func (s *SSHService) markerGrace() time.Duration {
+	if s.MarkerGrace > 0 {
+		return s.MarkerGrace
+	}
+	return defaultMarkerGrace
 }
 
 func (s *SSHService) Connect(node *models.Node) (*ssh.Client, error) {
@@ -68,29 +144,27 @@ func (s *SSHService) Connect(node *models.Node) (*ssh.Client, error) {
 			if s.DB == nil || node.ID == 0 {
 				return fmt.Errorf("SSH host fingerprint is not configured and cannot be persisted")
 			}
-			if s.DB != nil {
-				result := s.DB.Model(&models.Node{}).
-					Where("id = ? AND (ssh_public_fingerprint IS NULL OR ssh_public_fingerprint = '')", node.ID).
-					Update("ssh_public_fingerprint", fingerprint)
-				if result.Error != nil {
-					return fmt.Errorf("failed to persist SSH host fingerprint: %w", result.Error)
-				}
-				if result.RowsAffected == 0 {
-					var persisted models.Node
-					if err := s.DB.Select("ssh_public_fingerprint").First(&persisted, node.ID).Error; err != nil {
-						return fmt.Errorf("failed to reload SSH host fingerprint: %w", err)
-					}
-					if persisted.SSHPublicFingerprint != fingerprint {
-						return fmt.Errorf("host key mismatch: expected %s, got %s", persisted.SSHPublicFingerprint, fingerprint)
-					}
-				}
-				node.SSHPublicFingerprint = fingerprint
+			result := s.DB.Model(&models.Node{}).
+				Where("id = ? AND (ssh_public_fingerprint IS NULL OR ssh_public_fingerprint = '')", node.ID).
+				Update("ssh_public_fingerprint", fingerprint)
+			if result.Error != nil {
+				return fmt.Errorf("failed to persist SSH host fingerprint: %w", result.Error)
 			}
+			if result.RowsAffected == 0 {
+				var persisted models.Node
+				if err := s.DB.Select("ssh_public_fingerprint").First(&persisted, node.ID).Error; err != nil {
+					return fmt.Errorf("failed to reload SSH host fingerprint: %w", err)
+				}
+				if persisted.SSHPublicFingerprint != fingerprint {
+					return fmt.Errorf("%w: expected %s, got %s", ErrHostKeyMismatch, persisted.SSHPublicFingerprint, fingerprint)
+				}
+			}
+			node.SSHPublicFingerprint = fingerprint
 			return nil
 		}
 
 		if node.SSHPublicFingerprint != fingerprint {
-			return fmt.Errorf("host key mismatch: expected %s, got %s", node.SSHPublicFingerprint, fingerprint)
+			return fmt.Errorf("%w: expected %s, got %s", ErrHostKeyMismatch, node.SSHPublicFingerprint, fingerprint)
 		}
 		return nil
 	}
@@ -103,18 +177,22 @@ func (s *SSHService) Connect(node *models.Node) (*ssh.Client, error) {
 	}
 
 	addr := net.JoinHostPort(node.IP, strconv.Itoa(node.Port))
-	client, err := sshclient.Dial(addr, config, 2*time.Minute)
+	client, err := sshclient.Dial(addr, config, s.connectBudget())
 	if err != nil {
-		return nil, translateSSHError(fmt.Errorf("não conectou: %v", err))
+		return nil, translateSSHError(fmt.Errorf("não conectou: %w", err))
 	}
 
 	return client, nil
 }
 
 func (s *SSHService) RunInteractiveCommand(client *ssh.Client, prepCommands []string, mainCommand string) (string, error) {
+	return s.runInteractiveCommand(client, prepCommands, mainCommand, nil)
+}
+
+func (s *SSHService) runInteractiveCommand(client *ssh.Client, prepCommands []string, mainCommand string, endMarkers []string) (string, error) {
 	session, err := client.NewSession()
 	if err != nil {
-		return "", fmt.Errorf("failed to create session: %v", err)
+		return "", fmt.Errorf("failed to create session: %w", err)
 	}
 	defer session.Close()
 
@@ -125,7 +203,7 @@ func (s *SSHService) RunInteractiveCommand(client *ssh.Client, prepCommands []st
 		ssh.TTY_OP_OSPEED: 14400, // output speed = 14.4kbaud
 	}
 	if err := session.RequestPty("vt100", 80, 24, modes); err != nil {
-		return "", fmt.Errorf("request for pseudo terminal failed: %s", err)
+		return "", fmt.Errorf("request for pseudo terminal failed: %w", err)
 	}
 
 	stdin, err := session.StdinPipe()
@@ -139,36 +217,37 @@ func (s *SSHService) RunInteractiveCommand(client *ssh.Client, prepCommands []st
 	}
 
 	if err := session.Shell(); err != nil {
-		return "", fmt.Errorf("failed to start shell: %s", err)
+		return "", fmt.Errorf("failed to start shell: %w", err)
 	}
 
-	// Send preparation commands
-	for _, cmd := range prepCommands {
-		fmt.Fprintf(stdin, "%s\n", cmd)
-		time.Sleep(500 * time.Millisecond) // short wait to process prep command
-	}
-
-	// Send main command
-	fmt.Fprintf(stdin, "%s\n", mainCommand)
-
-	// Read output interactively until it idles for 2 seconds
 	var output limitedBuffer
 	var outputErr error
 	var outputMu sync.Mutex
-	buf := make([]byte, 4096)
+	dataReady := make(chan struct{}, 1)
 	done := make(chan struct{})
 
 	go func() {
+		buf := make([]byte, 4096)
 		for {
 			n, readErr := stdout.Read(buf)
 			if n > 0 {
 				outputMu.Lock()
-				_, outputErr = output.Write(buf[:n])
+				_, writeErr := output.Write(buf[:n])
+				if writeErr != nil && outputErr == nil {
+					outputErr = writeErr
+				}
 				outputMu.Unlock()
+				select {
+				case dataReady <- struct{}{}:
+				default:
+				}
+				if writeErr != nil {
+					break
+				}
 			}
-			if readErr != nil || outputErr != nil {
+			if readErr != nil {
 				outputMu.Lock()
-				if readErr != nil && readErr != io.EOF && outputErr == nil {
+				if readErr != io.EOF && outputErr == nil {
 					outputErr = readErr
 				}
 				outputMu.Unlock()
@@ -178,39 +257,228 @@ func (s *SSHService) RunInteractiveCommand(client *ssh.Client, prepCommands []st
 		close(done)
 	}()
 
-	idleTimeout := 2 * time.Second
-	timer := time.NewTimer(idleTimeout)
-	defer timer.Stop()
-	lastLen := 0
+	snapshot := func() (string, error) {
+		outputMu.Lock()
+		defer outputMu.Unlock()
+		return output.String(), outputErr
+	}
 
-	for {
-		select {
-		case <-done:
-			outputMu.Lock()
-			result := output.String()
-			outputMu.Unlock()
-			if outputErr != nil {
-				return "", outputErr
+	overallDeadline := time.Now().Add(s.commandTimeout())
+	promptTimeout := s.promptTimeout()
+	promptSettle := s.promptSettle()
+	markerGrace := s.markerGrace()
+
+	waitForPrompt := func(startOffset int, expectedPrompt string) (string, error) {
+		limit := time.Now().Add(promptTimeout)
+		if limit.After(overallDeadline) {
+			limit = overallDeadline
+		}
+		maxWait := time.Until(limit)
+		if maxWait <= 0 {
+			return expectedPrompt, translateSSHError(ErrCommandTimeout)
+		}
+
+		maxTimer := time.NewTimer(maxWait)
+		defer maxTimer.Stop()
+
+		var settleTimer *time.Timer
+		var settleC <-chan time.Time
+		stopSettle := func() {
+			if settleTimer != nil {
+				if !settleTimer.Stop() {
+					select {
+					case <-settleTimer.C:
+					default:
+					}
+				}
+				settleC = nil
 			}
-			if err := session.Wait(); err != nil {
-				return "", err
-			}
-			return result, nil
-		case <-timer.C:
-			outputMu.Lock()
-			currentLen := output.Len()
-			result := output.String()
-			readErr := outputErr
-			outputMu.Unlock()
+		}
+		defer stopSettle()
+
+		lastSeenLen := startOffset
+		detected := ""
+
+		for {
+			cur, readErr := snapshot()
 			if readErr != nil {
 				return "", readErr
 			}
-			// If we have some output and it hasn't grown in the idle period, we are done
-			if currentLen > 0 && currentLen == lastLen {
-				return result, nil
+			if len(cur) > startOffset {
+				segment := cur[startOffset:]
+				candidate := extractPrompt(segment)
+				if candidate != "" {
+					detected = candidate
+					if len(cur) != lastSeenLen || settleC == nil {
+						lastSeenLen = len(cur)
+						stopSettle()
+						if settleTimer == nil {
+							settleTimer = time.NewTimer(promptSettle)
+						} else {
+							settleTimer.Reset(promptSettle)
+						}
+						settleC = settleTimer.C
+					}
+				} else {
+					lastSeenLen = len(cur)
+					stopSettle()
+				}
 			}
-			lastLen = currentLen
-			timer.Reset(idleTimeout)
+
+			select {
+			case <-dataReady:
+			case <-settleC:
+				cur, readErr := snapshot()
+				if readErr != nil {
+					return "", readErr
+				}
+				if len(cur) == lastSeenLen && detected != "" {
+					return detected, nil
+				}
+			case <-done:
+				_, readErr := snapshot()
+				if readErr != nil {
+					return "", readErr
+				}
+				return "", translateSSHError(ErrSessionClosedEarly)
+			case <-maxTimer.C:
+				cur, readErr := snapshot()
+				if readErr != nil {
+					return "", readErr
+				}
+				if time.Now().After(overallDeadline) {
+					return "", translateSSHError(ErrCommandTimeout)
+				}
+				if len(cur) > startOffset {
+					if candidate := extractPrompt(cur[startOffset:]); candidate != "" {
+						return candidate, nil
+					}
+				}
+				return expectedPrompt, nil
+			}
+		}
+	}
+
+	// Learn the device prompt before sending the main command.
+	learnedPrompt, err := waitForPrompt(0, "")
+	if err != nil {
+		return "", err
+	}
+
+	// Send preparation commands and wait for the prompt after each one.
+	for _, cmd := range prepCommands {
+		cur, readErr := snapshot()
+		if readErr != nil {
+			return "", readErr
+		}
+		beforePrep := len(cur)
+		if _, err := fmt.Fprintf(stdin, "%s\n", cmd); err != nil {
+			return "", err
+		}
+		nextPrompt, err := waitForPrompt(beforePrep, learnedPrompt)
+		if err != nil {
+			return "", err
+		}
+		if nextPrompt != "" {
+			learnedPrompt = nextPrompt
+		}
+	}
+
+	curBeforeMain, readErr := snapshot()
+	if readErr != nil {
+		return "", readErr
+	}
+	mainStart := len(curBeforeMain)
+
+	// Send main command.
+	if _, err := fmt.Fprintf(stdin, "%s\n", mainCommand); err != nil {
+		return "", err
+	}
+
+	remaining := time.Until(overallDeadline)
+	if remaining <= 0 {
+		return "", translateSSHError(ErrCommandTimeout)
+	}
+	deadlineTimer := time.NewTimer(remaining)
+	defer deadlineTimer.Stop()
+
+	var graceTimer *time.Timer
+	var graceC <-chan time.Time
+	graceLen := -1
+	stopGrace := func() {
+		if graceTimer != nil {
+			if !graceTimer.Stop() {
+				select {
+				case <-graceTimer.C:
+				default:
+				}
+			}
+			graceC = nil
+		}
+		graceLen = -1
+	}
+	defer stopGrace()
+
+	for {
+		cur, readErr := snapshot()
+		if readErr != nil {
+			return "", readErr
+		}
+		afterMain := cur[mainStart:]
+		openBanner := inOpenBanner(afterMain)
+
+		if !openBanner && learnedPrompt != "" && promptAtCursor(afterMain, learnedPrompt, mainCommand) {
+			return trimInteractiveOutput(afterMain, learnedPrompt, mainCommand), nil
+		}
+
+		graceCandidate := !openBanner && (hasEndMarker(afterMain, endMarkers, mainCommand, false) ||
+			(learnedPrompt != "" && promptFollowedByNewline(afterMain, learnedPrompt, mainCommand)))
+		if graceCandidate {
+			if len(afterMain) != graceLen || graceC == nil {
+				stopGrace()
+				graceLen = len(afterMain)
+				if graceTimer == nil {
+					graceTimer = time.NewTimer(markerGrace)
+				} else {
+					graceTimer.Reset(markerGrace)
+				}
+				graceC = graceTimer.C
+			}
+		} else {
+			stopGrace()
+		}
+
+		select {
+		case <-dataReady:
+		case <-graceC:
+			cur, readErr := snapshot()
+			if readErr != nil {
+				return "", readErr
+			}
+			afterMain = cur[mainStart:]
+			if len(afterMain) == graceLen && !inOpenBanner(afterMain) &&
+				(hasEndMarker(afterMain, endMarkers, mainCommand, false) ||
+					(learnedPrompt != "" && promptFollowedByNewline(afterMain, learnedPrompt, mainCommand))) {
+				return trimInteractiveOutput(afterMain, learnedPrompt, mainCommand), nil
+			}
+		case <-done:
+			cur, readErr := snapshot()
+			if readErr != nil {
+				return "", readErr
+			}
+			afterMain = cur[mainStart:]
+			if !inOpenBanner(afterMain) &&
+				((learnedPrompt != "" && (promptAtCursor(afterMain, learnedPrompt, mainCommand) || promptFollowedByNewline(afterMain, learnedPrompt, mainCommand))) ||
+					hasEndMarker(afterMain, endMarkers, mainCommand, true)) {
+				return trimInteractiveOutput(afterMain, learnedPrompt, mainCommand), nil
+			}
+			return "", translateSSHError(ErrSessionClosedEarly)
+		case <-deadlineTimer.C:
+			_, readErr := snapshot()
+			if readErr != nil {
+				return "", readErr
+			}
+			return "", translateSSHError(ErrCommandTimeout)
 		}
 	}
 }
@@ -229,12 +497,24 @@ func (s *SSHService) PerformBackup(node *models.Node) (string, error) {
 
 	var raw string
 	if driver.RequiresPTY() {
-		raw, err = s.RunInteractiveCommand(client, driver.GetPrepCommands(), driver.GetBackupCommand())
+		var endMarkers []string
+		if provider, ok := driver.(vendors.EndMarkerProvider); ok {
+			endMarkers = provider.EndMarkers()
+		}
+		raw, err = s.runInteractiveCommand(client, driver.GetPrepCommands(), driver.GetBackupCommand(), endMarkers)
 	} else {
-		raw, err = s.RunExecCommand(client, driver.GetPrepCommands(), driver.GetBackupCommand())
+		raw, err = s.runExecCommand(client, driver.GetPrepCommands(), driver.GetBackupCommand(), driver)
 	}
 	if err != nil {
-		return "", translateSSHError(fmt.Errorf("failed to run command: %v", err))
+		return "", translateSSHError(err)
+	}
+
+	normalized := driver.NormalizeConfig(raw)
+	if strings.TrimSpace(normalized) == "" {
+		return "", translateSSHError(ErrEmptyConfig)
+	}
+	if detector, ok := driver.(vendors.ErrorOutputDetector); ok && detector.IsErrorOutput(normalized) {
+		return "", translateSSHError(ErrDeviceCommandRejected)
 	}
 
 	if reader, ok := driver.(vendors.FactsReader); ok {
@@ -242,10 +522,14 @@ func (s *SSHService) PerformBackup(node *models.Node) (string, error) {
 			node.DeviceModel, node.OSVersion, node.Serial = f.Model, f.OSVersion, f.Serial
 		}
 	}
-	return driver.NormalizeConfig(raw), nil
+	return normalized, nil
 }
 
 func (s *SSHService) RunExecCommand(client *ssh.Client, prepCommands []string, mainCommand string) (string, error) {
+	return s.runExecCommand(client, prepCommands, mainCommand, nil)
+}
+
+func (s *SSHService) runExecCommand(client *ssh.Client, prepCommands []string, mainCommand string, driver vendors.Driver) (string, error) {
 	cmdStr := mainCommand
 	if len(prepCommands) > 0 {
 		cmdStr = strings.Join(prepCommands, "; ") + "; " + mainCommand
@@ -253,21 +537,55 @@ func (s *SSHService) RunExecCommand(client *ssh.Client, prepCommands []string, m
 
 	session, err := client.NewSession()
 	if err != nil {
-		return "", fmt.Errorf("failed to create session: %v", err)
+		return "", fmt.Errorf("failed to create session: %w", err)
 	}
 	defer session.Close()
 
 	var output limitedBuffer
 	session.Stdout = &output
 	session.Stderr = &output
-	err = session.Run(cmdStr)
-	return output.String(), err
+	runErr := session.Run(cmdStr)
+	result := output.String()
+	if runErr != nil {
+		if driver != nil {
+			if detector, ok := driver.(vendors.ErrorOutputDetector); ok {
+				if detector.IsErrorOutput(driver.NormalizeConfig(result)) {
+					return "", translateSSHError(ErrDeviceCommandRejected)
+				}
+			}
+		}
+		return "", runErr
+	}
+	if strings.TrimSpace(result) == "" {
+		return "", translateSSHError(ErrEmptyConfig)
+	}
+	return result, nil
 }
 
 func translateSSHError(err error) error {
 	if err == nil {
 		return nil
 	}
+	var te *translatedError
+	if errors.As(err, &te) {
+		return te
+	}
+	if errors.Is(err, ErrHostKeyMismatch) || strings.Contains(err.Error(), ErrHostKeyMismatch.Error()) {
+		return &translatedError{sentinel: ErrHostKeyMismatch, message: HostKeyMismatchMessage}
+	}
+	if errors.Is(err, ErrCommandTimeout) {
+		return &translatedError{sentinel: ErrCommandTimeout, message: "O equipamento não concluiu o envio da configuração a tempo."}
+	}
+	if errors.Is(err, ErrSessionClosedEarly) {
+		return &translatedError{sentinel: ErrSessionClosedEarly, message: "A conexão SSH foi encerrada antes do fim da configuração."}
+	}
+	if errors.Is(err, ErrEmptyConfig) {
+		return &translatedError{sentinel: ErrEmptyConfig, message: "O equipamento retornou uma configuração vazia."}
+	}
+	if errors.Is(err, ErrDeviceCommandRejected) {
+		return &translatedError{sentinel: ErrDeviceCommandRejected, message: "O equipamento recusou o comando de backup. Confira se o usuário tem permissão para ler a configuração e se a marca escolhida está correta."}
+	}
+
 	errStr := err.Error()
 
 	if strings.Contains(errStr, "unable to authenticate") || strings.Contains(errStr, "handshake failed") {
@@ -282,15 +600,340 @@ func translateSSHError(err error) error {
 	if strings.Contains(errStr, "no route to host") {
 		return fmt.Errorf("Sem rota: o IP está errado ou não é alcançado.")
 	}
-	if strings.Contains(errStr, "host key mismatch") {
-		return fmt.Errorf("Atenção: a chave SSH do equipamento mudou. Pode ter sido trocado ou ser um ataque.")
-	}
 	if strings.Contains(errStr, "network is unreachable") {
 		return fmt.Errorf("Rede inacessível: não há rota até o equipamento.")
 	}
 
-	// Caso não reconheça, retorna o erro original (ou uma versão simplificada)
 	return err
+}
+
+// ── Interactive prompt & completion helpers ────────────
+
+var ansiCSIRe = regexp.MustCompile(`\x1b\[[0-9;?]*[ -/]*[@-~]`)
+
+func stripANSI(s string) string {
+	if !strings.ContainsRune(s, '\x1b') {
+		return s
+	}
+	return ansiCSIRe.ReplaceAllString(s, "")
+}
+
+func cleanLine(line string) string {
+	line = strings.TrimRight(line, "\r")
+	if idx := strings.LastIndexByte(line, '\r'); idx >= 0 {
+		line = line[idx+1:]
+	}
+	return strings.TrimSpace(stripANSI(line))
+}
+
+func lastLineFragment(s string) string {
+	if idx := strings.LastIndexByte(s, '\n'); idx >= 0 {
+		s = s[idx+1:]
+	}
+	return cleanLine(s)
+}
+
+func hasAlphaNum(s string) bool {
+	for _, r := range s {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return true
+		}
+	}
+	return false
+}
+
+func isLikelyPrompt(line string) bool {
+	line = strings.TrimSpace(stripANSI(line))
+	if len(line) < 2 || len(line) > 80 {
+		return false
+	}
+	if strings.Count(line, " ") > 1 {
+		return false
+	}
+	last := line[len(line)-1]
+	switch last {
+	case '#', '>', '$', '%':
+		// Require at least one letter or digit before the prompt terminator so
+		// bare "#" or "###" separator lines are never learned as prompts.
+		return hasAlphaNum(line[:len(line)-1])
+	case ']':
+		return strings.HasPrefix(line, "[") && hasAlphaNum(line[1:len(line)-1])
+	default:
+		return false
+	}
+}
+
+func extractPrompt(segment string) string {
+	if tail := lastLineFragment(segment); tail != "" {
+		if isLikelyPrompt(tail) {
+			return tail
+		}
+		return ""
+	}
+	// If the segment ended with a newline, check the last non-empty line.
+	lines := strings.Split(segment, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		line := cleanLine(lines[i])
+		if line == "" {
+			continue
+		}
+		if isLikelyPrompt(line) {
+			return line
+		}
+		return ""
+	}
+	return ""
+}
+
+func isEchoOrPromptLine(trimmed, learnedPrompt, mainCommand string) bool {
+	if trimmed == "" {
+		return true
+	}
+	if mainCommand != "" {
+		if trimmed == mainCommand {
+			return true
+		}
+		if learnedPrompt != "" && (trimmed == learnedPrompt+mainCommand || trimmed == learnedPrompt+" "+mainCommand) {
+			return true
+		}
+	}
+	if learnedPrompt != "" && trimmed == learnedPrompt {
+		return true
+	}
+	return false
+}
+
+func hasCommandOutput(body, learnedPrompt, mainCommand string) bool {
+	lines := strings.Split(body, "\n")
+	for _, line := range lines {
+		trimmed := cleanLine(line)
+		if isEchoOrPromptLine(trimmed, learnedPrompt, mainCommand) {
+			continue
+		}
+		return true
+	}
+	return false
+}
+
+// promptAtCursor matches when the learned prompt sits at the trailing cursor
+// position after at least one line of real command output.
+func promptAtCursor(afterMain, learnedPrompt, mainCommand string) bool {
+	lastNL := strings.LastIndexByte(afterMain, '\n')
+	if lastNL < 0 {
+		return false
+	}
+	tail := lastLineFragment(afterMain[lastNL+1:])
+	if tail != learnedPrompt {
+		return false
+	}
+	return hasCommandOutput(afterMain[:lastNL], learnedPrompt, mainCommand)
+}
+
+// promptFollowedByNewline matches devices that emit a newline after the final
+// prompt. Callers wait a grace period (or EOF) before accepting this so a line
+// matching the prompt mid-stream does not cut off remaining output.
+func promptFollowedByNewline(afterMain, learnedPrompt, mainCommand string) bool {
+	if lastLineFragment(afterMain) != "" {
+		return false
+	}
+	lines := strings.Split(afterMain, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		trimmed := cleanLine(lines[i])
+		if trimmed == "" {
+			continue
+		}
+		if trimmed != learnedPrompt {
+			return false
+		}
+		body := strings.Join(lines[:i], "\n")
+		return hasCommandOutput(body, learnedPrompt, mainCommand)
+	}
+	return false
+}
+
+// hasEndMarker checks whether the final non-empty line in afterMain is an exact
+// column-0 vendor end marker (e.g. "end" on Cisco IOS or "return" on Huawei).
+// Unless eof is true, the marker line must already be terminated by a newline
+// so partial reads like "end" + "-of-file" never trigger prematurely.
+func hasEndMarker(afterMain string, endMarkers []string, mainCommand string, eof bool) bool {
+	if len(endMarkers) == 0 {
+		return false
+	}
+	if !eof && !strings.HasSuffix(afterMain, "\n") {
+		return false
+	}
+	lines := strings.Split(afterMain, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		raw := strings.TrimRight(stripANSI(lines[i]), "\r")
+		if strings.TrimSpace(raw) == "" {
+			continue
+		}
+		// Keep leading whitespace intact so indented nested lines (" end") do
+		// not match a column-0 vendor end marker.
+		candidate := strings.TrimRight(raw, " \t")
+		matched := false
+		for _, marker := range endMarkers {
+			if candidate == marker {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			return false
+		}
+		body := strings.Join(lines[:i], "\n")
+		return hasCommandOutput(body, "", mainCommand)
+	}
+	return false
+}
+
+// inOpenBanner tracks Cisco "banner <type> <delim>" and Huawei
+// "header <login|shell> information <delim>" blocks so marker words or prompt
+// strings inside a banner do not cause premature completion.
+func inOpenBanner(text string) bool {
+	var delim string
+	lines := strings.Split(text, "\n")
+	for _, raw := range lines {
+		line := strings.TrimRight(stripANSI(raw), "\r")
+		if delim != "" {
+			if bannerLineContainsDelim(line, delim) {
+				delim = ""
+			}
+			continue
+		}
+		if nextDelim, rest, ok := parseBannerStart(line); ok {
+			if !bannerLineContainsDelim(rest, nextDelim) {
+				delim = nextDelim
+			}
+		}
+	}
+	return delim != ""
+}
+
+func bannerLineContainsDelim(line, delim string) bool {
+	if strings.Contains(line, delim) {
+		return true
+	}
+	if delim == "^C" && strings.ContainsRune(line, '\x03') {
+		return true
+	}
+	return false
+}
+
+func parseBannerStart(line string) (delim string, rest string, ok bool) {
+	trimmed := strings.TrimLeft(line, " \t")
+	lower := strings.ToLower(trimmed)
+
+	// Cisco: "banner <type> <delim>[text]"
+	if strings.HasPrefix(lower, "banner ") {
+		afterBanner := strings.TrimLeft(trimmed[len("banner "):], " \t")
+		sp := strings.IndexAny(afterBanner, " \t")
+		if sp <= 0 {
+			return "", "", false
+		}
+		afterType := strings.TrimLeft(afterBanner[sp+1:], " \t")
+		if afterType == "" {
+			return "", "", false
+		}
+		if strings.HasPrefix(afterType, "^C") {
+			return "^C", afterType[2:], true
+		}
+		_, size := utf8.DecodeRuneInString(afterType)
+		return afterType[:size], afterType[size:], true
+	}
+
+	// Huawei: "header <login|shell> information <delim>[text]"
+	if strings.HasPrefix(lower, "header ") {
+		const marker = " information "
+		idx := strings.Index(lower, marker)
+		if idx <= 0 {
+			return "", "", false
+		}
+		afterInfo := strings.TrimLeft(trimmed[idx+len(marker):], " \t")
+		if afterInfo == "" {
+			return "", "", false
+		}
+		_, size := utf8.DecodeRuneInString(afterInfo)
+		return afterInfo[:size], afterInfo[size:], true
+	}
+
+	return "", "", false
+}
+
+// trimInteractiveOutput removes the leading echoed main command (and any stray
+// prompt before it) and the trailing learned prompt from afterMain, preserving
+// original line endings inside the command output.
+func trimInteractiveOutput(afterMain, learnedPrompt, mainCommand string) string {
+	out := afterMain
+
+	// Strip leading blank lines, stray prompts, and the first echoed mainCommand line.
+	for len(out) > 0 {
+		nl := strings.IndexByte(out, '\n')
+		var firstLine, rest string
+		if nl >= 0 {
+			firstLine = out[:nl]
+			rest = out[nl+1:]
+		} else {
+			firstLine = out
+			rest = ""
+		}
+		trimmed := cleanLine(firstLine)
+		if trimmed == "" || (learnedPrompt != "" && trimmed == learnedPrompt) {
+			out = rest
+			continue
+		}
+		if mainCommand != "" && (trimmed == mainCommand ||
+			(learnedPrompt != "" && (trimmed == learnedPrompt+mainCommand || trimmed == learnedPrompt+" "+mainCommand))) {
+			out = rest
+			break
+		}
+		// ECHO=0 case: learnedPrompt glued directly onto the first output line.
+		if learnedPrompt != "" && strings.HasPrefix(out, learnedPrompt) {
+			out = out[len(learnedPrompt):]
+		}
+		break
+	}
+
+	// Strip trailing learnedPrompt (at cursor or followed by trailing blank lines).
+	if learnedPrompt != "" {
+		for {
+			lastNL := strings.LastIndexByte(out, '\n')
+			if lastNL < 0 {
+				if cleanLine(out) == learnedPrompt {
+					out = ""
+				}
+				break
+			}
+			tail := out[lastNL+1:]
+			trimmedTail := cleanLine(tail)
+			if trimmedTail == "" {
+				// Look one line up in case the prompt was followed by a newline.
+				prev := strings.TrimRight(out[:lastNL], "\r")
+				prevNL := strings.LastIndexByte(prev, '\n')
+				var prevLine string
+				if prevNL >= 0 {
+					prevLine = prev[prevNL+1:]
+				} else {
+					prevLine = prev
+				}
+				if cleanLine(prevLine) == learnedPrompt {
+					if prevNL >= 0 {
+						out = prev[:prevNL+1]
+					} else {
+						out = ""
+					}
+					break
+				}
+				break
+			}
+			if trimmedTail == learnedPrompt {
+				out = out[:lastNL+1]
+			}
+			break
+		}
+	}
+
+	return out
 }
 
 // limitedBuffer bounds remote stdout/stderr, shared by both SSH collection modes.

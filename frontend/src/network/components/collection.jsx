@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Play, Send } from 'lucide-react'
+import { KeyRound, Pencil, Play, Send } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { action, api } from '../../api/client'
 import { fmtAgo, fmtDate, plural } from '../lib/format'
@@ -70,15 +70,48 @@ function Silence({ node }) {
   )
 }
 
+function ResetHostKeyDialog({ node, onClose }) {
+  const { run, busy } = useAction()
+  const confirm = async () => {
+    const ok = await run(() => api.resetNodeHostKey(node.id), {
+      refresh,
+      success: 'Chave SSH redefinida. O próximo backup vai confiar na nova chave.',
+    })
+    if (ok) onClose()
+  }
+  return (
+    <Dialog
+      title="Aceitar nova chave SSH"
+      onClose={busy ? () => {} : onClose}
+      footer={(
+        <>
+          <Button onClick={onClose} disabled={busy}>Cancelar</Button>
+          <Button look="danger" busy={busy} onClick={confirm}>Confirmar e aceitar nova chave</Button>
+        </>
+      )}
+    >
+      <div className="space-y-3 text-sm text-ink-2">
+        <Notice tone="danger" title="Atenção: risco de segurança">
+          A chave SSH de <span className="font-mono text-ink">{node.name}</span> (<span className="font-mono text-ink">{node.ip}:{node.port}</span>) mudou. Isso pode indicar um ataque ou interceptação na rede.
+        </Notice>
+        <p>Só continue depois de confirmar com a equipe que o equipamento foi realmente trocado, reinstalado ou teve a chave SSH recriada.</p>
+        <p>Ao confirmar, a chave antiga será removida e o próximo backup vai confiar na nova chave apresentada pelo equipamento.</p>
+      </div>
+    </Dialog>
+  )
+}
+
 /** How Mimic reads this device by SSH. */
 export function CollectionSection({ device }) {
   const { user } = useSession()
   const q = useQuery(nodeQuery(device.collection.node_id))
+  const [confirmHostKey, setConfirmHostKey] = useState(false)
   const c = device.collection
   return (
     <Section title="Coleta por SSH" action={<CollectionBadge status={c.status} />}>
       <QueryState query={q} skeleton={<SkeletonRows rows={2} className="h-6" />}>
         {({ node }) => {
+          const canResetHostKey = Boolean(node.host_key_changed && user.can_write)
           const facts = [
             ['Endereço', <span key="ip" className="font-mono">{node.ip}:{node.port}</span>],
             ['Credencial', node.credential_name || (node.username ? 'Usuário próprio' : 'Não informada')],
@@ -91,7 +124,18 @@ export function CollectionSection({ device }) {
           ].filter(([, v]) => v)
           return (
             <>
-              {node.last_status === 'error' && <Notice tone="danger" title="O último backup falhou" className="mb-3"><span className="wrap-anywhere">{node.last_error || 'O equipamento não respondeu.'}</span></Notice>}
+              {node.last_status === 'error' && (
+                <Notice
+                  tone="danger"
+                  title="O último backup falhou"
+                  className="mb-3"
+                  action={canResetHostKey && (
+                    <Button size="sm" icon={KeyRound} onClick={() => setConfirmHostKey(true)}>Aceitar nova chave SSH</Button>
+                  )}
+                >
+                  <span className="wrap-anywhere">{node.last_error || 'O equipamento não respondeu.'}</span>
+                </Notice>
+              )}
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 text-sm">
                 {facts.map(([k, v]) => <div key={k} className="contents"><dt className="text-ink-2">{k}</dt><dd className="wrap-anywhere">{v}</dd></div>)}
               </dl>
@@ -101,6 +145,7 @@ export function CollectionSection({ device }) {
                   <Silence node={node} />
                 </div>
               )}
+              {confirmHostKey && <ResetHostKeyDialog node={node} onClose={() => setConfirmHostKey(false)} />}
             </>
           )
         }}

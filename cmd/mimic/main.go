@@ -234,6 +234,7 @@ func main() {
 	protectedAPI.Get("/dashboard", apiHandler.Dashboard)
 	protectedAPI.Get("/nodes", apiHandler.ListNodes)
 	protectedAPI.Get("/nodes/:id", apiHandler.Node)
+	protectedAPI.Post("/nodes/:id/reset-host-key", middleware.RequireAPIPermission(access.ManageNodes), apiHandler.ResetNodeHostKey)
 	protectedAPI.Get("/backups/diff/compare", middleware.RequireAPIPermission(access.ManageUsers), apiHandler.CompareBackups)
 	protectedAPI.Get("/backups/:id/diff", apiHandler.BackupDiff)
 	protectedAPI.Get("/backups/:id", apiHandler.Backup)

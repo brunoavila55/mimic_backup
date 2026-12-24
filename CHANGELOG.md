@@ -15,6 +15,12 @@
 - Falhas não contam mais como "último backup". Na atualização, as datas antigas são corrigidas.
 - Backup semanal no prazo e configuração sem mudança não aparecem mais como atrasados.
 - Avisos com acento não saem mais embaralhados.
+- O backup só termina quando o equipamento entrega a configuração inteira. Antes, um equipamento lento gerava um arquivo cortado marcado como sucesso.
+- Texto de login, como a hora no Huawei, não gera mais versão nem alerta falso. Atualizar o Mimic não cria versão nova quando a configuração é a mesma.
+- Quando o equipamento recusa o comando, o backup falha com uma explicação, em vez de guardar a mensagem de erro.
+- Troca da chave SSH tem aviso próprio, e quem administra equipamentos pode aceitar a chave nova pela ficha.
+- Mudar a agenda de um equipamento ou de uma rotina vale na hora.
+- Grupos e etiquetas aceitam acentos.
 - Sessão encerrada leva ao login em todas as telas.
 - As atividades recentes só aparecem para quem pode ver os registros.
 - Os nomes de usuário não são mais enviados a um site externo de avatares, e HTMX e Alpine vêm do próprio Mimic.

@@ -15,6 +15,7 @@ import (
 	"mimic/internal/models"
 	"mimic/internal/notify"
 	"mimic/internal/services/alert"
+	"mimic/internal/services/scheduler"
 	"mimic/internal/services/sftp"
 	"mimic/pkg/crypto"
 	"net/http"
@@ -26,6 +27,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/session"
@@ -37,8 +39,16 @@ type FormHandler struct {
 	DB    *gorm.DB
 	Store *session.Store
 	Sftp  *sftp.SftpService
+	Now   func() time.Time
 	// NodesChanged brings a change in the nodes to the network map right away. Optional.
 	NodesChanged func(context.Context)
+}
+
+func (h *FormHandler) now() time.Time {
+	if h.Now != nil {
+		return h.Now()
+	}
+	return time.Now()
 }
 
 func (h *FormHandler) nodesChanged() {
@@ -49,6 +59,36 @@ func (h *FormHandler) nodesChanged() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	h.NodesChanged(ctx)
+}
+
+func cloneUintPtr(p *uint) *uint {
+	if p == nil {
+		return nil
+	}
+	v := *p
+	return &v
+}
+
+func sameUintPtr(a, b *uint) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
+}
+
+func nextRunForNodeSchedule(tx *gorm.DB, after time.Time, node models.Node) time.Time {
+	frequency := node.Frequency
+	backupHour := node.BackupHour
+	backupDay := node.BackupDay
+	if node.ScheduleType == "routine" && node.RoutineID != nil {
+		var routine models.BackupRoutine
+		if err := tx.First(&routine, *node.RoutineID).Error; err == nil {
+			frequency = routine.Frequency
+			backupHour = routine.BackupHour
+			backupDay = routine.BackupDay
+		}
+	}
+	return scheduler.NextRunForSchedule(after, frequency, backupHour, backupDay)
 }
 
 var userMutationMu sync.Mutex
@@ -112,8 +152,8 @@ func normalizeNodeGroup(value string) string {
 	parts := strings.Fields(value)
 	for i, part := range parts {
 		lower := strings.ToLower(part)
-		if len(lower) > 0 {
-			parts[i] = strings.ToUpper(lower[:1]) + lower[1:]
+		if r, size := utf8.DecodeRuneInString(lower); size > 0 {
+			parts[i] = strings.ToUpper(string(r)) + lower[size:]
 		}
 	}
 	return strings.Join(parts, " ")
@@ -266,11 +306,27 @@ func (h *FormHandler) renderNodeForm(c *fiber.Ctx, node models.Node, errMsg stri
 func (h *FormHandler) SaveNode(c *fiber.Ctx) error {
 	id := c.Params("id")
 	var node models.Node
+	isEdit := id != ""
 
-	if id != "" {
+	var (
+		prevScheduleType string
+		prevFrequency    string
+		prevBackupHour   string
+		prevBackupDay    string
+		prevRoutineID    *uint
+		prevEnabled      bool
+	)
+
+	if isEdit {
 		if err := h.DB.Where("id = ?", id).First(&node).Error; err != nil {
 			return c.Status(404).SendString("Equipamento não encontrado")
 		}
+		prevScheduleType = node.ScheduleType
+		prevFrequency = node.Frequency
+		prevBackupHour = node.BackupHour
+		prevBackupDay = node.BackupDay
+		prevRoutineID = cloneUintPtr(node.RoutineID)
+		prevEnabled = node.Enabled
 	}
 
 	node.Name = strings.TrimSpace(c.FormValue("name"))
@@ -347,9 +403,60 @@ func (h *FormHandler) SaveNode(c *fiber.Ctx) error {
 
 	node.Enabled = c.FormValue("enabled") == "on"
 
-	if err := h.DB.Save(&node).Error; err != nil {
-		log.Printf("[Node] Failed to save node: %v", err)
-		return h.renderNodeForm(c, node, "Não foi possível salvar o equipamento.", fiber.StatusInternalServerError)
+	if !isEdit {
+		if err := h.DB.Create(&node).Error; err != nil {
+			log.Printf("[Node] Failed to save node: %v", err)
+			return h.renderNodeForm(c, node, "Não foi possível salvar o equipamento.", fiber.StatusInternalServerError)
+		}
+	} else {
+		scheduleChanged := prevScheduleType != node.ScheduleType ||
+			prevFrequency != node.Frequency ||
+			prevBackupHour != node.BackupHour ||
+			prevBackupDay != node.BackupDay ||
+			!sameUintPtr(prevRoutineID, node.RoutineID) ||
+			prevEnabled != node.Enabled
+
+		// Update only form-editable fields so concurrent backup runs never lose
+		// status, facts, or SSH host key fingerprints.
+		updates := map[string]any{
+			"name":            node.Name,
+			"ip":              node.IP,
+			"vendor":          node.Vendor,
+			"username":        node.Username,
+			"port":            node.Port,
+			"group":           node.Group,
+			"tags":            node.Tags,
+			"schedule_type":   node.ScheduleType,
+			"frequency":       node.Frequency,
+			"backup_hour":     node.BackupHour,
+			"backup_day":      node.BackupDay,
+			"routine_id":      node.RoutineID,
+			"credential_id":   node.CredentialID,
+			"access_agent_id": node.AccessAgentID,
+			"enabled":         node.Enabled,
+		}
+		if rawPass != "" {
+			updates["password"] = node.Password
+		}
+
+		err := h.DB.Transaction(func(tx *gorm.DB) error {
+			if err := tx.Model(&models.Node{}).Where("id = ?", node.ID).Updates(updates).Error; err != nil {
+				return err
+			}
+			if scheduleChanged {
+				next := nextRunForNodeSchedule(tx, h.now(), node)
+				if err := tx.Model(&models.Node{}).
+					Where("id = ? AND next_backup_at IS NOT NULL", node.ID).
+					Update("next_backup_at", next).Error; err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			log.Printf("[Node] Failed to save node: %v", err)
+			return h.renderNodeForm(c, node, "Não foi possível salvar o equipamento.", fiber.StatusInternalServerError)
+		}
 	}
 	writeAuditLog(h.DB, c, "success", "node", "Equipamento salvo", "node="+node.Name)
 	h.nodesChanged()
@@ -1065,11 +1172,23 @@ func (h *FormHandler) EditRoutine(c *fiber.Ctx) error {
 func (h *FormHandler) SaveRoutine(c *fiber.Ctx) error {
 	id := c.Params("id")
 	var routine models.BackupRoutine
+	isEdit := id != ""
 
-	if id != "" {
+	var (
+		prevFrequency  string
+		prevBackupHour string
+		prevBackupDay  string
+		prevEnabled    bool
+	)
+
+	if isEdit {
 		if err := h.DB.Where("id = ?", id).First(&routine).Error; err != nil {
 			return c.Status(404).SendString("Rotina não encontrada")
 		}
+		prevFrequency = routine.Frequency
+		prevBackupHour = routine.BackupHour
+		prevBackupDay = routine.BackupDay
+		prevEnabled = routine.Enabled
 	}
 
 	routine.Name = strings.TrimSpace(c.FormValue("name"))
@@ -1115,7 +1234,25 @@ func (h *FormHandler) SaveRoutine(c *fiber.Ctx) error {
 		return h.renderRoutineForm(c, routine, "Já existe uma rotina com esse nome.", fiber.StatusBadRequest)
 	}
 
-	if err := h.DB.Save(&routine).Error; err != nil {
+	scheduleChanged := isEdit && (prevFrequency != routine.Frequency ||
+		prevBackupHour != routine.BackupHour ||
+		prevBackupDay != routine.BackupDay ||
+		prevEnabled != routine.Enabled)
+
+	if err := h.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(&routine).Error; err != nil {
+			return err
+		}
+		if scheduleChanged {
+			next := scheduler.NextRunForSchedule(h.now(), routine.Frequency, routine.BackupHour, routine.BackupDay)
+			if err := tx.Model(&models.Node{}).
+				Where("schedule_type = ? AND routine_id = ? AND next_backup_at IS NOT NULL", "routine", routine.ID).
+				Update("next_backup_at", next).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
 		log.Printf("[Routine] Failed to save routine: %v", err)
 		return h.renderRoutineForm(c, routine, "Não foi possível salvar a rotina.", fiber.StatusInternalServerError)
 	}

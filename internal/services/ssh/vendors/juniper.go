@@ -30,3 +30,26 @@ func (d *JuniperDriver) NormalizeConfig(raw string) string {
 func (d *JuniperDriver) RequiresPTY() bool {
 	return false
 }
+
+func (d *JuniperDriver) IsErrorOutput(normalized string) bool {
+	return allLinesAreErrors(normalized, isJuniperErrorLine)
+}
+
+func isJuniperErrorLine(trimmed string) bool {
+	lower := strings.ToLower(trimmed)
+	for _, prefix := range []string{
+		"error:",
+		"unknown command",
+		"syntax error",
+		"ambiguous command",
+		"invalid command",
+		"permission denied",
+		"authorization failed",
+		"command is not valid",
+	} {
+		if strings.HasPrefix(lower, prefix) {
+			return true
+		}
+	}
+	return false
+}

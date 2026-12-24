@@ -21,6 +21,18 @@ type FactsReader interface {
 	ReadFacts(raw string) Facts
 }
 
+// EndMarkerProvider is implemented by interactive drivers whose output ends
+// with a known standalone marker line (such as "end" or "return").
+type EndMarkerProvider interface {
+	EndMarkers() []string
+}
+
+// ErrorOutputDetector is implemented by drivers that can recognize when the
+// normalized output of a backup command contains only a device CLI error.
+type ErrorOutputDetector interface {
+	IsErrorOutput(normalized string) bool
+}
+
 var registry = make(map[string]Driver)
 
 func Register(vendor string, driver Driver) {

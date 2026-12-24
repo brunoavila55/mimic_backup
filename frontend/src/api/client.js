@@ -75,6 +75,7 @@ export const api = {
   logout: () => apiFetch('/auth/logout', { method: 'POST' }),
   dashboard: () => apiFetch('/dashboard'),
   node: (id) => apiFetch(`/nodes/${id}`),
+  resetNodeHostKey: (id) => apiFetch(`/nodes/${id}/reset-host-key`, { method: 'POST' }),
   backup: (id) => apiFetch(`/backups/${id}`),
   backupDiff: (id) => apiFetch(`/backups/${id}/diff`),
   settings: (tab) => apiFetch(`/${tab}`),

@@ -210,7 +210,7 @@ From the repository root:
 go test ./...
 ```
 
-Set `TEST_DATABASE_URL` and `MIMIC_TEST_DATABASE_URL` to a disposable PostgreSQL 19 to include the integration tests. Queries of the network module live in `internal/network/queries`; after changing them, run `sqlc generate`.
+Set `TEST_DATABASE_URL` (PostgreSQL URL, e.g. `postgres://mimic:password@127.0.0.1:5432/network_test?sslmode=disable`) and `MIMIC_TEST_DATABASE_URL` (key=value DSN, e.g. `host=127.0.0.1 port=5432 user=mimic password=password dbname=mimic_test sslmode=disable`) to separate databases on a disposable PostgreSQL 19 instance to include the integration tests. Queries of the network module live in `internal/network/queries`; after changing them, run `sqlc generate`.
 
 Inside `frontend/`:
 

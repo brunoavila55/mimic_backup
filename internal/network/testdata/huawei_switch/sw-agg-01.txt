@@ -1,0 +1,104 @@
+!Software Version V200R022C00SPC500
+#
+sysname sw-agg-01
+#
+info-center enable
+info-center loghost 192.0.2.250
+#
+vlan batch 99 200 300 350 400
+#
+stp mode rstp
+stp root primary
+#
+clock timezone BRT minus 03:00:00
+#
+vlan 99
+ description GERENCIA-NOC
+vlan 200
+ description PPPOE-RESIDENCIAL
+vlan 300
+ description PPPOE-EMPRESARIAL
+vlan 350
+ description ENLACES-RADIO
+vlan 400
+ description CORP-CLIENTE
+#
+snmp-agent
+snmp-agent local-engineid 800007DB03AA1122334455
+snmp-agent community read cipher %^%#2060043a26c202bee5e656c4bd1bc94badb6%^%# acl 2001
+snmp-agent sys-info contact NOC Exemplo <noc@exemplo.net.br>
+snmp-agent sys-info location POP Central - Rack B2
+snmp-agent sys-info version v2c
+#
+acl number 2001
+ description ACL SNMP NMS
+ rule 5 permit source 192.0.2.245 0
+ rule 10 deny
+#
+acl number 2010
+ description ACL SSH NOC
+ rule 5 permit source 192.0.2.128 0.0.0.63
+ rule 10 deny
+#
+aaa
+ authentication-scheme default
+ local-user admin password irreversible-cipher $1c$miv5006GOQXqw0lGDaukat3WB453iURR$h0xU1z4B7C9DCXHrtnoMc5QnX35Zboy6$
+ local-user admin privilege level 15
+ local-user admin service-type ssh
+ local-user suporte password simple SwLoc!rndlakjt6D2k1b
+ local-user suporte privilege level 3
+ local-user suporte service-type ssh
+#
+ssh key-string fc856a797dfae535f41e34f3299767564f409b484bf230e5
+stelnet server enable
+ssh server acl 2010
+#
+interface Vlanif99
+ description Interface de gerencia
+ ip address 192.0.2.197 26
+#
+interface LoopBack0
+ description Loopback switch agregacao
+ ip address 192.0.2.5 32
+#
+interface XGigabitEthernet0/0/1
+ description Uplink bng-01 sfp28-2
+ port link-type trunk
+ undo port trunk allow-pass vlan 1
+ port trunk allow-pass vlan 99 200 300 400
+ mtu 1500
+ stp edged-port disable
+#
+interface XGigabitEthernet0/0/2
+ description Downlink olt-01 0/19/0
+ port link-type trunk
+ undo port trunk allow-pass vlan 1
+ port trunk allow-pass vlan 99 200 300
+ mtu 1500
+ stp edged-port disable
+#
+interface XGigabitEthernet0/0/3
+ description Downlink radio-01 eth0
+ port link-type trunk
+ undo port trunk allow-pass vlan 1
+ port trunk allow-pass vlan 99 350
+ mtu 1500
+ stp edged-port enable
+#
+interface XGigabitEthernet0/0/4
+ description Porta livre
+ shutdown
+#
+interface GigabitEthernet0/0/1
+ description Acesso cliente corporativo VLAN 400
+ port link-type access
+ port default vlan 400
+ stp edged-port enable
+#
+ip route-static 0.0.0.0 0 192.0.2.193 description Default via core-01
+#
+user-interface vty 0 4
+ authentication-mode aaa
+ protocol inbound ssh
+#
+return

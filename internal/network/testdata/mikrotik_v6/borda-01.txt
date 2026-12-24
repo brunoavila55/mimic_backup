@@ -1,0 +1,112 @@
+# jun/15/2026 09:14:22 by RouterOS 6.49.13
+# software id = A1B2-C3D4
+#
+# model = CCR1036-8G-2S+
+# serial number = HFA00000001
+/interface bridge
+add comment="Loopback local" name=loopback0 protocol-mode=none
+add comment="Gerencia interna" name=bridge-mgmt protocol-mode=rstp
+/interface ethernet
+set [ find default-name=ether1 ] comment="Gerencia NOC" name=ether1-mgmt
+set [ find default-name=ether2 ] disabled=yes
+set [ find default-name=ether3 ] disabled=yes
+set [ find default-name=ether4 ] disabled=yes
+set [ find default-name=ether5 ] disabled=yes
+set [ find default-name=ether6 ] disabled=yes
+set [ find default-name=ether7 ] disabled=yes
+set [ find default-name=ether8 ] disabled=yes
+set [ find default-name=sfp-sfpplus1 ] comment="Link ne-core-01 100GE0/1/0" mtu=1500
+set [ find default-name=sfp-sfpplus2 ] comment="Backup link core-01 sfp28-3" mtu=1500
+set [ find default-name=sfp-sfpplus3 ] comment="Transito Operadora Alfa AS64496" mtu=1500
+set [ find default-name=sfp-sfpplus4 ] disabled=yes
+/interface vlan
+add interface=ether1-mgmt name=vlan99-mgmt vlan-id=99
+/interface list
+add name=WAN
+add name=LAN
+add name=MGMT
+/interface list member
+add interface=sfp-sfpplus3 list=WAN
+add interface=sfp-sfpplus1 list=LAN
+add interface=sfp-sfpplus2 list=LAN
+add interface=vlan99-mgmt list=MGMT
+/routing bgp instance
+set default as=64500 client-to-client-reflection=no router-id=192.0.2.1
+/routing ospf instance
+set [ find default=yes ] distribute-default=never router-id=192.0.2.1
+/snmp community
+set [ find default=yes ] addresses=0.0.0.0/0 name=public read-access=yes write-access=no
+add addresses=192.0.2.245/32 name=SnmpRw#ZCVsQE9US4JJwh read-access=yes write-access=yes
+/snmp
+set contact="NOC Exemplo <noc@exemplo.net.br>" enabled=yes location="POP Central - Rack A1" trap-version=2
+/system identity
+set name=borda-01
+/system clock
+set time-zone-name=America/Sao_Paulo
+/system ntp client
+set enabled=yes primary-ntp=192.0.2.251 secondary-ntp=192.0.2.252
+/user
+add comment="Administracao principal" group=full name=admin password=BrdAdm!E4HZpisRnOhTi7
+add comment="Backup automatico NOC" group=read name=noc-backup password=NocShr#j3GVCsIIMMx1dD
+/ip address
+add address=192.0.2.1/32 comment=Loopback interface=loopback0 network=192.0.2.1
+add address=192.0.2.17/30 comment="PtP ne-core-01" interface=sfp-sfpplus1 network=192.0.2.16
+add address=192.0.2.29/30 comment="PtP backup core-01" interface=sfp-sfpplus2 network=192.0.2.28
+add address=198.51.100.2/30 comment="Operadora Alfa" interface=sfp-sfpplus3 network=198.51.100.0
+add address=192.0.2.194/26 comment="Gerencia VLAN 99" interface=vlan99-mgmt network=192.0.2.192
+/ipv6 address
+add address=2001:db8:0:1::1/128 advertise=no interface=loopback0
+add address=2001:db8:1::1/64 advertise=no interface=sfp-sfpplus1
+add address=2001:db8:100::2/64 advertise=no interface=sfp-sfpplus3
+/ip dns
+set allow-remote-requests=yes servers=198.51.100.53,198.51.100.54
+/ip firewall address-list
+add address=192.0.2.128/26 comment="Rede NOC" list=GERENCIA_NOC
+add address=203.0.113.0/24 comment="Bloco proprio IPv4" list=MEUS_PREFIXOS
+/ip firewall filter
+add action=accept chain=input comment="Aceita conexoes estabelecidas" connection-state=established,related
+add action=drop chain=input comment="Descarta invalidos" connection-state=invalid
+add action=accept chain=input comment="ICMP limitado" limit=50/5s,2:packet protocol=icmp
+add action=accept chain=input comment="SSH apenas NOC" dst-port=22 protocol=tcp src-address-list=GERENCIA_NOC
+add action=accept chain=input comment="BGP Operadora Alfa" dst-port=179 protocol=tcp src-address=198.51.100.1
+add action=accept chain=input comment="BGP interno" dst-port=179 protocol=tcp src-address=192.0.2.0/24
+add action=accept chain=input comment="OSPF interno" protocol=ospf src-address=192.0.2.0/24
+add action=accept chain=forward comment="Forward estabelecido" connection-state=established,related
+add action=drop chain=forward comment="Forward invalido" connection-state=invalid
+/ip route
+add comment="Blackhole bloco proprio" distance=1 dst-address=203.0.113.0/24 type=blackhole
+add comment="Rota padrao gerencia" distance=1 dst-address=192.0.2.128/26 gateway=192.0.2.193
+/ip service
+set telnet disabled=no port=23
+set ftp disabled=yes
+set www disabled=yes
+set ssh address=192.0.2.128/26 disabled=no port=22
+set api disabled=no port=8728
+set winbox disabled=no port=8291
+set api-ssl disabled=yes
+/routing bgp network
+add network=203.0.113.0/24 synchronize=yes
+/routing bgp peer
+add address-families=ip,ipv6 comment="Operadora Alfa" in-filter=ALFA-IN name=operadora-alfa out-filter=ALFA-OUT remote-address=198.51.100.1 remote-as=64496 tcp-md5-key=BgPAlfa#rid9Q2vceCxqm3 ttl=1 update-source=sfp-sfpplus3
+add address-families=ip,ipv6 comment="iBGP ne-core-01" name=ne-core-01 next-hop-choice=force-self remote-address=192.0.2.4 remote-as=64500 tcp-md5-key=BgPNeCore!BeSmuB0uVRbMEY update-source=loopback0
+/routing filter
+add action=accept chain=ALFA-IN comment="Aceita default" prefix=0.0.0.0/0
+add action=discard chain=ALFA-IN comment="Rejeita bogons privados" prefix=192.0.2.0/24 prefix-length=24-32
+add action=accept chain=ALFA-OUT comment="Anuncia bloco proprio" prefix=203.0.113.0/24
+add action=discard chain=ALFA-OUT comment="Descarta resto"
+/routing ospf area
+set [ find default=yes ] area-id=0.0.0.0 name=backbone
+/routing ospf interface
+add cost=10 interface=sfp-sfpplus1 network-type=point-to-point passive=no
+add cost=100 interface=sfp-sfpplus2 network-type=point-to-point passive=no
+add interface=loopback0 passive=yes
+/routing ospf network
+add area=backbone network=192.0.2.1/32
+add area=backbone network=192.0.2.16/30
+add area=backbone network=192.0.2.28/30
+/tool bandwidth-server
+set enabled=no
+/tool romon
+set enabled=no
+/system note
+set note="Uso restrito ao NOC Exemplo."

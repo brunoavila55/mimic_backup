@@ -1,0 +1,99 @@
+[MA5800V100R021: 6800]
+#
+[global-config]
+  <global-config>
+ sysname olt-01
+ switch vtp-mode transparent
+ terminal user name buildrun_level *
+#
+[device-config]
+  <device-config>
+ board add 0/1 H901GPSF
+ board add 0/2 H901GPSF
+ board add 0/19 H901NXED
+#
+[vlan-config]
+  <vlan-config>
+ vlan 99 smart
+ vlan 200 smart
+ vlan 300 smart
+ vlan desc 99 description "GERENCIA-NOC"
+ vlan desc 200 description "PPPOE-RESIDENCIAL"
+ vlan desc 300 description "PPPOE-EMPRESARIAL"
+ port vlan 99 0/19 0
+ port vlan 200 0/19 0
+ port vlan 300 0/19 0
+#
+[gpon]
+  <gpon-0/1>
+ interface gpon 0/1
+ port 0 ont-auto-find enable
+ ont add 0 0 password-auth "ONTEB7D77B8" omci ont-lineprofile-id 10 ont-srvprofile-id 10 desc "Cliente Residencial 01"
+ ont add 0 1 password-auth "ONT128E687E" omci ont-lineprofile-id 10 ont-srvprofile-id 10 desc "Cliente Residencial 02"
+ ont add 0 2 password-auth "ONT633ED734" omci ont-lineprofile-id 20 ont-srvprofile-id 20 desc "Cliente Empresarial 01"
+ ont ipconfig 0 2 pppoe vlan 300 priority 0 user-account username emp-01 password OltPpp!SYwSTD3W2M589X
+ quit
+#
+[vlan-srvprof]
+  <vlan-srvprof>
+ service-port 100 vlan 200 gpon 0/1/0 ont 0 gemport 1 multi-service user-vlan 200 tag-transform translate
+ service-port 101 vlan 200 gpon 0/1/0 ont 1 gemport 1 multi-service user-vlan 200 tag-transform translate
+ service-port 200 vlan 300 gpon 0/1/0 ont 2 gemport 1 multi-service user-vlan 300 tag-transform translate
+#
+[gpon-profile]
+  <gpon-profile>
+ ont-lineprofile gpon profile-id 10 profile-name "LP-RESIDENCIAL"
+  tcont 1 name "TCONT-RES" dba-profile-id 10
+  gem add 1 eth tcont 1
+  gem mapping 1 0 vlan 200
+  commit
+  quit
+ ont-lineprofile gpon profile-id 20 profile-name "LP-EMPRESARIAL"
+  tcont 1 name "TCONT-EMP" dba-profile-id 20
+  gem add 1 eth tcont 1
+  gem mapping 1 0 vlan 300
+  commit
+  quit
+#
+[eth]
+  <eth>
+ interface eth 0/19
+ undo shutdown 0
+ native-vlan 0 vlan 99
+ traffic-limit 0 inbound off
+#
+[vlanif]
+  <vlanif>
+ interface vlanif99
+ ip address 192.0.2.198 255.255.255.192
+ quit
+ interface loopback0
+ ip address 192.0.2.6 255.255.255.255
+ quit
+#
+[aaa]
+  <aaa>
+ authentication-scheme default
+ local-user root password irreversible-cipher $1c$F0XSOQxXNHeLpDSQIUfVk+pRXwqr4b+d$PiBlkQzatEolWPS4PvtW84PoFbacSVb1$
+ local-user root privilege level 15
+ local-user root service-type ssh
+#
+[sysconfig]
+  <sysconfig>
+ ip route-static 0.0.0.0 0.0.0.0 192.0.2.193
+ ntp-service unicast-server 192.0.2.251
+ sysname olt-01
+#
+[snmp]
+  <snmp>
+ snmp-agent community read public
+ snmp-agent community write cipher %^%#15b0f7c09a3421b5e45350f50e4f41b7e5fb%^%#
+ snmp-agent sys-info contact "NOC Exemplo <noc@exemplo.net.br>"
+ snmp-agent sys-info location "POP Central - Rack C1"
+ snmp-agent sys-info version v2c
+ snmp-agent target-host trap address udp-domain 192.0.2.245 params securityname public v2c
+#
+[post-system]
+  <post-system>
+ loghost add 192.0.2.250 1
+ return

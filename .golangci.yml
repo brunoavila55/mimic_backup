@@ -1,0 +1,17 @@
+version: "2"
+linters:
+  default: standard
+  enable: [bodyclose, errorlint, gosec, misspell, revive, rowserrcheck, unconvert]
+  settings:
+    gosec:
+      excludes: [G104, G115]
+    misspell:
+      ignore-rules: [mensagem]
+  exclusions:
+    generated: lax
+    rules:
+      # Mimic's own code predates this linter. Only the network module follows it for now.
+      - path-except: internal/(network|handlers/network\.go)
+        linters: [errcheck, errorlint, gosec, misspell, revive, staticcheck, unused]
+      - path: _test\.go
+        linters: [gosec, revive]

@@ -1,0 +1,146 @@
+// Package network adds to Mimic a map of the network, the review of configurations and the
+// connection with AI apps through MCP. It never talks to devices: it reads the backups that
+// Mimic collected and files sent by people, and shows fixes as text for someone to apply.
+package network
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"os"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	httpapi "mimic/internal/network/api"
+	"mimic/internal/network/auth"
+	"mimic/internal/network/backup"
+	"mimic/internal/network/mcpserver"
+	"mimic/internal/network/nodes"
+	"mimic/internal/network/queue"
+	"mimic/internal/network/store"
+	"mimic/pkg/crypto"
+)
+
+// maxUpload stays below the body limit of Mimic's HTTP server (8 MB).
+const maxUpload = 7 << 20
+
+// Module is the running network module.
+type Module struct {
+	API    http.Handler // behind Mimic's login, see api.WithUser
+	Public http.Handler // /mcp, /oauth/* and /.well-known/*
+
+	db   *pgxpool.Pool
+	done sync.WaitGroup
+}
+
+// key reads an override in base64 or derives the key from SECRET_KEY. The override exists to
+// bring data from a standalone Tiiv Network install, which had its own keys.
+func key(env, purpose string) ([]byte, error) {
+	if v := strings.TrimSpace(os.Getenv(env)); v != "" {
+		k, err := base64.StdEncoding.DecodeString(v)
+		if err != nil || len(k) != sha256.Size {
+			return nil, fmt.Errorf("%s must have 32 bytes in base64", env)
+		}
+		return k, nil
+	}
+	return crypto.DeriveKey(purpose)
+}
+
+func baseURL(log *slog.Logger) (string, error) {
+	v := strings.TrimRight(strings.TrimSpace(os.Getenv("APP_ORIGIN")), "/")
+	if v == "" {
+		log.Warn("APP_ORIGIN is not set: AI apps can only connect from this machine")
+		return "http://localhost:" + cmpOr(os.Getenv("PORT"), "3000"), nil
+	}
+	if u, err := url.Parse(v); err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") || u.Path != "" {
+		return "", errors.New("APP_ORIGIN must be only scheme and host, like https://mimic.example.com")
+	}
+	return v, nil
+}
+
+func cmpOr(v, def string) string {
+	if v == "" {
+		return def
+	}
+	return v
+}
+
+// New applies the migrations and starts the synchronization with Mimic's nodes, until ctx ends.
+func New(ctx context.Context, dsn string) (*Module, error) {
+	log := slog.Default().With("module", "network")
+	base, err := baseURL(log)
+	if err != nil {
+		return nil, err
+	}
+	encryption, err1 := key("NETWORK_ENCRYPTION_KEY", "mimic/network/originals")
+	redaction, err2 := key("NETWORK_REDACTION_KEY", "mimic/network/redaction")
+	tokens, err3 := crypto.DeriveKey("mimic/network/tokens")
+	if err := errors.Join(err1, err2, err3); err != nil {
+		return nil, err
+	}
+	if err := store.Migrate(ctx, dsn); err != nil {
+		return nil, err
+	}
+	db, err := store.Open(ctx, dsn)
+	if err != nil {
+		return nil, err
+	}
+	queue.SetDiff(func(old, current []string) (removed, added []int) {
+		for _, h := range backup.Diff(old, current, 0) {
+			for _, line := range h.Lines {
+				switch line.Op {
+				case "-":
+					removed = append(removed, *line.OldLine)
+				case "+":
+					added = append(added, *line.NewLine)
+				}
+			}
+		}
+		return removed, added
+	})
+	service := auth.NewService(db, tokens)
+	srv := &httpapi.Server{
+		Cfg: &httpapi.Config{AppBaseURL: base, EncryptionKey: encryption, RedactionHMACKey: redaction, MaxUploadBytes: maxUpload},
+		DB:  db, Q: store.New(db), Auth: service, Log: log, MCP: mcpserver.New(db, service, base),
+	}
+	m := &Module{API: srv.API(), Public: srv.Public(), db: db}
+	sync := nodes.New(db, backup.New(db, encryption, redaction, maxUpload), log)
+	m.done.Go(func() { sync.Run(ctx) })
+	m.done.Go(func() { m.sweep(ctx, service, log) })
+	return m, nil
+}
+
+// sweep returns abandoned readings to the queue and removes what expired.
+func (m *Module) sweep(ctx context.Context, service *auth.Service, log *slog.Logger) {
+	q := store.New(m.db)
+	t := time.NewTicker(time.Minute)
+	defer t.Stop()
+	for n := 0; ; n++ {
+		err := q.QueueExpire(ctx)
+		if n%60 == 0 {
+			err = errors.Join(err, service.CleanOAuth(ctx))
+		}
+		if err != nil && ctx.Err() == nil {
+			log.Error("sweep", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
+
+// Close waits for the background work. Cancel the context given to New first.
+func (m *Module) Close() {
+	m.done.Wait()
+	m.db.Close()
+}

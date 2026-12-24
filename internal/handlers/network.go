@@ -1,0 +1,58 @@
+package handlers
+
+import (
+	"context"
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/adaptor"
+
+	"mimic/internal/network"
+	httpapi "mimic/internal/network/api"
+)
+
+// NetworkHandler connects the network module, written for net/http, to Fiber.
+type NetworkHandler struct{ Module *network.Module }
+
+const networkTimeout = 60 * time.Second
+
+func serveNetwork(c *fiber.Ctx, h http.Handler, user *httpapi.User) error {
+	return adaptor.HTTPHandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Fiber reuses its request context after the answer, so it must not reach the database driver.
+		ctx, cancel := context.WithTimeout(context.Background(), networkTimeout)
+		defer cancel()
+		if user != nil {
+			ctx = httpapi.WithUser(ctx, *user)
+		}
+		h.ServeHTTP(w, r.WithContext(ctx))
+	})(c)
+}
+
+// RegisterPublic adds what AI apps call from outside.
+func (h *NetworkHandler) RegisterPublic(app *fiber.App) {
+	public := func(c *fiber.Ctx) error { return serveNetwork(c, h.Module.Public, nil) }
+	for _, path := range []string{"/mcp", "/oauth/register", "/oauth/token", "/oauth/revoke", "/.well-known/*"} {
+		app.All(path, public)
+	}
+}
+
+// API runs after RequireAPIAuth, which identifies the user.
+func (h *NetworkHandler) API(c *fiber.Ctx) error {
+	id, _ := c.Locals("user_id").(uint)
+	name, _ := c.Locals("username").(string)
+	role, _ := c.Locals("role").(string)
+	return serveNetwork(c, h.Module.API, &httpapi.User{UserID: int64(id), Username: name, Role: role}) //nolint:gosec // database id
+}
+
+// Page serves the network screens for every client side route.
+func (h *NetworkHandler) Page(c *fiber.Ctx) error {
+	const index = "./frontend-network/dist/index.html"
+	if _, err := os.Stat(index); err != nil {
+		return c.Status(fiber.StatusServiceUnavailable).SendString("The network screens are not built")
+	}
+	c.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+	c.Set(fiber.HeaderCacheControl, "no-cache")
+	return c.SendFile(index)
+}

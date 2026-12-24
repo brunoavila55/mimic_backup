@@ -1,0 +1,56 @@
+-- Mimic's nodes and SSH backups, read from the schema "public". They are never written here.
+
+-- name: DetachDeletedNodes :exec
+-- The device stays on the map, with its links, as one added by hand.
+UPDATE devices d SET node_id = NULL FROM public.nodes n WHERE n.id = d.node_id AND n.deleted_at IS NOT NULL;
+
+-- name: NodesWithoutDevice :many
+SELECT n.id, n.name, n.vendor, COALESCE(n."group", '')::text AS site
+FROM public.nodes n
+WHERE n.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM devices d WHERE d.node_id = n.id)
+ORDER BY n.id;
+
+-- name: AdoptDevice :execrows
+-- A device already on the map with the same name is the same equipment.
+UPDATE devices SET node_id = sqlc.arg(node_id)::bigint, node_name = sqlc.arg(name)::text, updated_at = now()
+WHERE node_id IS NULL AND lower(devices.name) = lower(sqlc.arg(name)::text);
+
+-- name: EnsureSite :one
+INSERT INTO sites (name) VALUES ($1) ON CONFLICT (lower(name)) DO UPDATE SET name = sites.name RETURNING id;
+
+-- name: CreateNodeDevice :execrows
+INSERT INTO devices (name, vendor, role, site_id, node_id, node_name)
+VALUES ($1, $2, $3, $4, sqlc.arg(node_id)::bigint, sqlc.arg(node_name)) ON CONFLICT (lower(name)) DO NOTHING;
+
+-- name: FollowNodeNames :exec
+-- Renaming the node renames the device, unless the name is taken. A name edited on the map is kept.
+UPDATE devices d SET name = n.name, node_name = n.name, updated_at = now()
+FROM public.nodes n
+WHERE n.id = d.node_id AND n.name <> d.node_name
+  AND NOT EXISTS (SELECT 1 FROM devices o WHERE o.id <> d.id AND lower(o.name) = lower(n.name));
+
+-- name: FollowNodeFacts :exec
+UPDATE devices d SET
+  model = COALESCE(NULLIF(n.device_model, ''), d.model),
+  os_version = COALESCE(NULLIF(n.os_version, ''), d.os_version),
+  serial = COALESCE(NULLIF(n.serial, ''), d.serial), updated_at = now()
+FROM public.nodes n
+WHERE n.id = d.node_id AND (
+  COALESCE(n.device_model, '') NOT IN ('', d.model) OR COALESCE(n.os_version, '') NOT IN ('', d.os_version)
+  OR COALESCE(n.serial, '') NOT IN ('', d.serial));
+
+-- name: PendingNodeBackups :many
+-- Only the newest successful capture matters to the AI. Older ones stay in Mimic's own history.
+SELECT d.id AS device_id, d.name, n.vendor, b.id AS node_backup_id
+FROM devices d JOIN public.nodes n ON n.id = d.node_id
+JOIN LATERAL (
+  SELECT nb.id FROM public.node_backups nb
+  WHERE nb.node_id = n.id AND nb.status = 'success' AND nb.deleted_at IS NULL ORDER BY nb.id DESC LIMIT 1
+) b ON true
+WHERE b.id > d.node_backup_id ORDER BY d.id;
+
+-- name: NodeBackupConfig :one
+SELECT config FROM public.node_backups WHERE id = $1;
+
+-- name: MarkNodeBackup :exec
+UPDATE devices SET node_backup_id = $2 WHERE id = $1;

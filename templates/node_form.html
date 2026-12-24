@@ -104,7 +104,7 @@
                     <div class="node-form-grid">
                         <div class="form-group">
                             <label class="form-label">Grupo</label>
-                            <input type="text" name="group" list="group-list" class="form-input" value="{{ .Node.Group }}" placeholder="Core Network" autocomplete="off" maxlength="60" pattern="[A-Za-z0-9 _.-]+" title="Use letras, números, espaço, ponto, hífen ou sublinhado." />
+                            <input type="text" name="group" list="group-list" class="form-input" value="{{ .Node.Group }}" placeholder="Core Network" autocomplete="off" maxlength="60" pattern="[\p{L}\p{M}\p{N} _.\-]+" title="Use letras, números, espaço, ponto, hífen ou sublinhado." />
                             <datalist id="group-list">
                                 {{ range .Groups }}
                                 <option value="{{ . }}"></option>
@@ -114,7 +114,7 @@
                         </div>
                         <div class="form-group">
                             <label class="form-label">Etiquetas</label>
-                            <input type="text" name="tags" class="form-input" value="{{ .Node.Tags }}" placeholder="datacenter, borda, critico" maxlength="120" pattern="[A-Za-z0-9,;| _.-]+" title="Separe as etiquetas com vírgula, ponto e vírgula ou barra vertical." />
+                            <input type="text" name="tags" class="form-input" value="{{ .Node.Tags }}" placeholder="datacenter, borda, critico" maxlength="120" pattern="[\p{L}\p{M}\p{N},;\| _.\-]+" title="Separe as etiquetas com vírgula, ponto e vírgula ou barra vertical." />
                             <div class="form-hint">As etiquetas são salvas em minúsculas e sem repetição.</div>
                         </div>
                     </div>

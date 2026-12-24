@@ -3,11 +3,13 @@ package handlers
 import (
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
 	"mimic/internal/access"
 	"mimic/internal/models"
+	"mimic/internal/services/ssh"
 	"mimic/pkg/diff"
 
 	"github.com/gofiber/fiber/v2"
@@ -63,6 +65,7 @@ type apiNodeDTO struct {
 	AlertSnoozeUntil *time.Time `json:"alert_snooze_until,omitempty"`
 	IsOnline         bool       `json:"is_online"`
 	VerifyHostKey    bool       `json:"verify_host_key"`
+	HostKeyChanged   bool       `json:"host_key_changed"`
 }
 
 type apiBackupDTO struct {
@@ -107,6 +110,9 @@ func nodeDTO(node models.Node) apiNodeDTO {
 		LastBackupAt: node.LastBackupAt, NextBackupAt: node.NextBackupAt,
 		AlertSnoozeUntil: node.AlertSnoozeUntil, IsOnline: node.IsOnline,
 		VerifyHostKey: node.VerifyHostKey,
+		HostKeyChanged: node.LastStatus == "error" &&
+			strings.TrimSpace(node.SSHPublicFingerprint) != "" &&
+			ssh.IsHostKeyMismatchError(node.LastError),
 	}
 	if node.Routine != nil {
 		dto.RoutineName = node.Routine.Name
@@ -308,6 +314,23 @@ func (h *APIHandler) Node(c *fiber.Ctx) error {
 		return items[i].CreatedAt.After(items[j].CreatedAt)
 	})
 	return c.JSON(fiber.Map{"data": fiber.Map{"node": nodeDTO(node), "backups": items}})
+}
+
+func (h *APIHandler) ResetNodeHostKey(c *fiber.Ctx) error {
+	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
+	if err != nil || id == 0 {
+		return writeAPIError(c, fiber.StatusBadRequest, "invalid_request", "Identificador do equipamento inválido.", nil)
+	}
+	var node models.Node
+	if err := h.DB.Preload("Routine").Preload("Credential").Where("id = ?", id).First(&node).Error; err != nil {
+		return writeAPIError(c, fiber.StatusNotFound, "not_found", "Equipamento não encontrado.", nil)
+	}
+	if err := h.DB.Model(&models.Node{}).Where("id = ?", node.ID).Update("ssh_public_fingerprint", "").Error; err != nil {
+		return writeAPIError(c, fiber.StatusInternalServerError, "host_key_reset_failed", "Não foi possível redefinir a chave SSH do equipamento.", nil)
+	}
+	node.SSHPublicFingerprint = ""
+	writeAuditLog(h.DB, c, "warning", "node", "Chave SSH do equipamento redefinida", fmt.Sprintf("node=%s ip=%s", node.Name, node.IP))
+	return c.JSON(fiber.Map{"data": fiber.Map{"node": nodeDTO(node)}})
 }
 
 func (h *APIHandler) Backup(c *fiber.Ctx) error {

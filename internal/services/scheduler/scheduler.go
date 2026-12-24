@@ -9,6 +9,7 @@ import (
 	"mimic/internal/services/alert"
 	"mimic/internal/services/sftp"
 	"mimic/internal/services/ssh"
+	"mimic/internal/services/ssh/vendors"
 	"mimic/pkg/diff"
 	"strconv"
 	"strings"
@@ -175,7 +176,7 @@ func (s *SchedulerService) recordLog(level, category, message, details string) {
 	}
 }
 
-// nextRunAfter computes the next scheduled backup time after `after`.
+// NextRunAfter computes the next scheduled backup time after `after`.
 //
 // When no preferred time is configured it falls back to a simple rolling
 // interval (after + freqHours), matching the previous behavior. When a
@@ -183,7 +184,7 @@ func (s *SchedulerService) recordLog(level, category, message, details string) {
 // result is anchored to that time of day so the node actually runs when the
 // operator configured it to, instead of drifting from whenever the last
 // backup happened to finish.
-func nextRunAfter(after time.Time, freqHours int, backupHour, backupDay string) time.Time {
+func NextRunAfter(after time.Time, freqHours int, backupHour, backupDay string) time.Time {
 	if freqHours <= 0 {
 		freqHours = 24
 	}
@@ -232,6 +233,16 @@ func nextRunAfter(after time.Time, freqHours int, backupHour, backupDay string) 
 	return candidate
 }
 
+// NextRunForSchedule parses the stored frequency string (defaulting to 24h)
+// and computes the next run time using NextRunAfter.
+func NextRunForSchedule(after time.Time, frequency, backupHour, backupDay string) time.Time {
+	freqHours, _ := strconv.Atoi(strings.TrimSpace(frequency))
+	if freqHours <= 0 {
+		freqHours = 24
+	}
+	return NextRunAfter(after, freqHours, backupHour, backupDay)
+}
+
 func (s *SchedulerService) runBackup(node *models.Node) {
 	log.Printf("Starting backup for node: %s", node.Name)
 	config, err := s.ssh.PerformBackup(node)
@@ -257,10 +268,18 @@ func (s *SchedulerService) runBackup(node *models.Node) {
 		}
 
 		if lastBackup.ID != 0 {
-			if lastBackup.Hash != configHash {
+			prevConfig := lastBackup.Config
+			prevHash := lastBackup.Hash
+			if prevHash != configHash {
+				if driver, err := vendors.GetDriver(node.Vendor); err == nil {
+					prevConfig = driver.NormalizeConfig(lastBackup.Config)
+					prevHash = fmt.Sprintf("%x", sha256.Sum256([]byte(prevConfig)))
+				}
+			}
+			if prevHash != configHash {
 				version := lastBackup.Version + 1
 
-				diffRes := diff.GenerateDiff(lastBackup.Config, config)
+				diffRes := diff.GenerateDiff(prevConfig, config)
 
 				backup := models.NodeBackup{
 					NodeID:        node.ID,
@@ -366,25 +385,32 @@ func (s *SchedulerService) runBackup(node *models.Node) {
 		node.LastBackupAt = &now
 	}
 
-	// Calculate next backup time based on frequency, anchored to the
-	// operator's preferred backup time/day when one is configured.
-	var freqHours int
-	backupHour := node.BackupHour
-	backupDay := node.BackupDay
-	if node.ScheduleType == "routine" && node.RoutineID != nil {
-		var routine models.BackupRoutine
-		s.db.First(&routine, node.RoutineID)
-		freqHours, _ = strconv.Atoi(routine.Frequency)
-		backupHour = routine.BackupHour
-		backupDay = routine.BackupDay
-	} else {
-		freqHours, _ = strconv.Atoi(node.Frequency)
-	}
-	if freqHours == 0 {
-		freqHours = 24
+	// Reload the node's current schedule from the database so a schedule edit
+	// saved while this backup was running is never overwritten by the stale
+	// pre-backup snapshot.
+	scheduleNode := *node
+	var fresh models.Node
+	if err := s.db.Select("schedule_type", "routine_id", "frequency", "backup_hour", "backup_day").First(&fresh, node.ID).Error; err == nil {
+		scheduleNode.ScheduleType = fresh.ScheduleType
+		scheduleNode.RoutineID = fresh.RoutineID
+		scheduleNode.Frequency = fresh.Frequency
+		scheduleNode.BackupHour = fresh.BackupHour
+		scheduleNode.BackupDay = fresh.BackupDay
 	}
 
-	next := nextRunAfter(now, freqHours, backupHour, backupDay)
+	frequency := scheduleNode.Frequency
+	backupHour := scheduleNode.BackupHour
+	backupDay := scheduleNode.BackupDay
+	if scheduleNode.ScheduleType == "routine" && scheduleNode.RoutineID != nil {
+		var routine models.BackupRoutine
+		if err := s.db.First(&routine, scheduleNode.RoutineID).Error; err == nil {
+			frequency = routine.Frequency
+			backupHour = routine.BackupHour
+			backupDay = routine.BackupDay
+		}
+	}
+
+	next := NextRunForSchedule(now, frequency, backupHour, backupDay)
 	node.NextBackupAt = &next
 
 	if err := s.db.Model(&models.Node{}).Where("id = ?", node.ID).Updates(map[string]any{

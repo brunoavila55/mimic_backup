@@ -31,6 +31,31 @@ func (d *MikroTikDriver) RequiresPTY() bool {
 	return false
 }
 
+func (d *MikroTikDriver) IsErrorOutput(normalized string) bool {
+	return allLinesAreErrors(normalized, isMikroTikErrorLine)
+}
+
+func isMikroTikErrorLine(trimmed string) bool {
+	lower := strings.ToLower(trimmed)
+	for _, prefix := range []string{
+		"bad command name",
+		"not enough permissions",
+		"failure:",
+		"script error:",
+		"syntax error",
+		"expected end of command",
+		"expected command name",
+		"no such command",
+		"permission denied",
+		"interrupted",
+	} {
+		if strings.HasPrefix(lower, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
 var (
 	mikrotikVersion = regexp.MustCompile(`(?m)^#.*by RouterOS ([0-9][0-9A-Za-z.]*)`)
 	mikrotikModel   = regexp.MustCompile(`(?m)^# model = (.+?)\s*$`)

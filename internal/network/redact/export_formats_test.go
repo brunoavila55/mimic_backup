@@ -117,3 +117,34 @@ func TestHillstoneSecretsAreMaskedWithoutFalseAlarms(t *testing.T) {
 		t.Errorf("changed: %q suspicions=%+v", g.Lines, g.Suspicions)
 	}
 }
+
+func TestFiberHomeSecretsAreMasked(t *testing.T) {
+	const secret = "Senha9x7Kp"
+	for _, s := range []string{
+		"onu wan-cfg 1 index 1 mode internet type route 100 0 nat enable qos disable dsp pppoe proxy disable cliente01 $ null auto active enable",
+		"set wancfg sl 2 16 2 ind 1 mode inter ty r 600 0 nat en qos dis qinq dis 33024 65535 1 dsp pppoe pro dis cliente01 $ null auto active en",
+		"onu wifi connection 1 serv-no 1 index 1 ssid enable CASA hide disable authmode wpa2psk encrypt-type aes wpakey $ interval 0 radius-serv ipv4 192.0.2.1 port 1812 pswd $",
+		"onu wifi connection 1 index 1 ssid enable CASA hide disable authmode shared encrypt-type wep wep-length 40bit key-index 1 wep-key $ $ $ $ wifi-connect-num 8",
+		"set snmp community readonly $", "set snmp community readwrite $", "terminal user name ana $", "user add ana login-password $",
+		"user role ana admin enable-password $", "whitelist add logic-id cliente01 checkcode $ slot 1", "set whitelist phy_addr address FHTT00000001 password $ action add",
+		"ngn voice 1 sip-user-name 1000 sip-user-password $ user-index 1", "upload ftp config 192.0.2.5 ana $ olt.txt", "upload program config olt.bin ftp 192.0.2.5 ana $",
+	} {
+		line := strings.ReplaceAll(s, "$", secret)
+		e := New([]byte("test"))
+		g := e.Apply([]string{line}, nil)
+		if strings.Contains(g.Lines[0], secret) || strings.Count(g.Lines[0], "[SEGREDO:") != strings.Count(s, "$") || len(g.Suspicions) > 0 {
+			t.Errorf("%s -> %s (suspicions=%+v)", line, g.Lines[0], g.Suspicions)
+		}
+		if again := e.Apply(g.Lines, nil); again.Lines[0] != g.Lines[0] {
+			t.Errorf("not idempotent: %s -> %s", g.Lines[0], again.Lines[0])
+		}
+	}
+	// An unknown layout waits for a person.
+	if g := New([]byte("test")).Apply([]string{"onu wan-cfg 1 index 1 dsp pppoe cliente01 " + secret}, nil); len(g.Suspicions) == 0 {
+		t.Error("unknown PPPoE layout was not flagged")
+	}
+	plain := "onu wan-cfg 1 index 1 mode internet type route 1 1 nat enable qos disable dsp dhcp entries 1 fe1"
+	if g := New([]byte("test")).Apply([]string{plain}, nil); g.Lines[0] != plain || len(g.Suspicions) > 0 {
+		t.Errorf("changed: %+v", g)
+	}
+}

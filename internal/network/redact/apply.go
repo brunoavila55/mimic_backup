@@ -204,7 +204,11 @@ func (e *Engine) replace(lines []string, s string, parts []part, found []interva
 	}
 }
 
-var safeTail = regexp.MustCompile(`(?i)^(?:(?:\\?["\x27])?\s*:\s*\\?["\x27]?\[SEGREDO:|(?:-auth|\s+(?:temp(?:orária)?|antiga|nova|provisória))?\s*[:=]?\s*["\x27]?\[SEGREDO:|-policy\b|-list\b|-last-change\s+\d+\s*$|\s*[:=]\s*(?:""|'')|\s*[:= ]?\s*(?:(?:read|write|simple|cipher|irreversible-cipher|encrypted|plain|md5|[0-9]+)\s+){0,4}[\\'"]*\[SEGREDO:|\s*[:= ]?\s*['"]?\\$)`)
+// A WAN service with PPPoE always has the password of a customer. If nothing
+// was masked, the syntax is one we do not know.
+var wanLogin = regexp.MustCompile(`(?i)\bwan[-_]?cfg\s.*\b(pppoe(?:v6)?)\s`)
+
+var safeTail = regexp.MustCompile(`(?i)^(?:(?:\\?["\x27])?\s*:\s*\\?["\x27]?\[SEGREDO:|(?:-auth|\s+(?:temp(?:orária)?|antiga|nova|provisória))?\s*[:=]?\s*["\x27]?\[SEGREDO:|-policy\b|-list\b|-last-change\s+\d+\s*$|\s*[:=]\s*(?:""|'')|\s*[:= ]?\s*(?:(?:read(?:[-_]?only|[-_]?write)?|write|simple|cipher|irreversible-cipher|encrypted|plain|md5|[0-9]+)\s+){0,4}[\\'"]*\[SEGREDO:|\s*[:= ]?\s*['"]?\\$)`)
 
 func (r *Result) inspect(line int, s string) {
 	// Convert offsets incrementally, so many matches on one line stay linear.
@@ -243,6 +247,12 @@ func (r *Result) inspect(line int, s string) {
 		}
 		v := span(m[0], m[1])
 		v.Cause = "Possível senha ou chave sem valor mascarado. Confira este trecho."
+		r.Suspicions = append(r.Suspicions, v)
+	}
+	if m := wanLogin.FindStringSubmatchIndex(s); m != nil && !marker.MatchString(s) {
+		last, runes = 0, 0
+		v := span(m[2], m[3])
+		v.Cause = "Serviço PPPoE sem senha mascarada. Confira este trecho."
 		r.Suspicions = append(r.Suspicions, v)
 	}
 	last, runes = 0, 0

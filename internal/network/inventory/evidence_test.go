@@ -25,3 +25,13 @@ func TestEvidence(t *testing.T) {
 		}
 	}
 }
+
+func TestStoneOSSubinterfaceProvesItsVLAN(t *testing.T) {
+	text := "interface aggregate1.89\n  ip address 192.0.2.1 255.255.255.252"
+	if !present(text, "89", true) || !attributesPresent(text, map[string]any{"vlan_id": float64(89), "ip": "192.0.2.1/30"}, "", false) {
+		t.Error("VLAN of the subinterface refused")
+	}
+	if present(text, "8", true) || present(text, "1", true) || present(text, "89", false) || present("interface GigabitEthernet0/0/1.89", "89", true) {
+		t.Error("unproven VLAN accepted")
+	}
+}

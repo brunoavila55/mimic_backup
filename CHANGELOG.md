@@ -2,9 +2,13 @@
 
 ## Não lançado
 
+### FiberHome
+
+- As senhas de PPPoE e de Wi-Fi dos clientes nas OLTs FiberHome são mascaradas. Arquivos já guardados são mascarados de novo ao iniciar. A marca é reconhecida nos arquivos enviados.
+
 ### Hillstone
 
-- Backup por SSH de equipamentos Hillstone (StoneOS), como firewall e CGNAT. A marca é reconhecida nos arquivos enviados, e as senhas dela são mascaradas.
+- Backup por SSH de equipamentos Hillstone (StoneOS), como firewall e CGNAT. A marca é reconhecida nos arquivos enviados, e as senhas dela são mascaradas. A IA consegue registrar a VLAN das subinterfaces.
 
 ### Um app só
 

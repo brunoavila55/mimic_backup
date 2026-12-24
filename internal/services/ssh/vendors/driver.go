@@ -12,6 +12,15 @@ type Driver interface {
 	RequiresPTY() bool
 }
 
+// Facts identify the device. Empty fields are unknown.
+type Facts struct{ Model, OSVersion, Serial string }
+
+// FactsReader is implemented by drivers whose raw output tells what the device is.
+// It runs before NormalizeConfig, which removes those lines.
+type FactsReader interface {
+	ReadFacts(raw string) Facts
+}
+
 var registry = make(map[string]Driver)
 
 func Register(vendor string, driver Driver) {

@@ -19,6 +19,8 @@ bin/
 dist/
 frontend/node_modules/
 frontend/dist/
+frontend-network/node_modules/
+frontend-network/dist/
 
 # IDEs and Tools
 .idea/
@@ -56,3 +58,7 @@ node_modules/
 coverage/
 __pycache__/
 *.pyc
+
+# Database copies made by scripts/upgrade-postgres.sh
+/backups/
+docker-compose.override.yml

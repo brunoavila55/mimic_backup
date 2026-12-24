@@ -10,8 +10,8 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-605a8a" alt="License: AGPL-3.0"></a>
-  <img src="https://img.shields.io/badge/Go-1.25-00ADD8?logo=go&amp;logoColor=white" alt="Go 1.25">
-  <img src="https://img.shields.io/badge/PostgreSQL-15-4169E1?logo=postgresql&amp;logoColor=white" alt="PostgreSQL 15">
+  <img src="https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&amp;logoColor=white" alt="Go 1.27">
+  <img src="https://img.shields.io/badge/PostgreSQL-19-4169E1?logo=postgresql&amp;logoColor=white" alt="PostgreSQL 19">
   <a href="https://github.com/brunoavila55/mimic_backup/releases"><img src="https://img.shields.io/badge/releases-view%20releases-80c451" alt="View releases"></a>
 </p>
 
@@ -116,6 +116,29 @@ docker compose logs -f app
 
 The `/health` endpoint is used by the container healthchecks. See also the [Docker installation guide](DOCKER.md).
 
+## Network map and AI analysis
+
+Mimic turns the backups it already collects into a network map that your own AI can read to find problems. The screens are in Portuguese, at `/network`.
+
+- **Automatic:** the newest successful backup of each node enters the map within seconds. Nothing else to configure.
+- **Manual:** you can also add devices without SSH, upload `.txt` files, or paste a configuration.
+- **Masked:** passwords, keys, and communities are masked before any AI reads the text. The first file of each vendor, and any suspicious one, waits until someone reviews it and releases it. IP addresses, names, and descriptions are not masked.
+- **Read only for devices:** this module never connects to a device. Fixes are suggestions for a person to review.
+
+Each person connects their own Claude or ChatGPT account in **Connect your AI**, signing in with their Mimic user. There is nothing to install.
+
+### Publishing for the AI apps
+
+The AI provider's servers call Mimic, so they need HTTPS and `APP_ORIGIN`. Keep the screens on your internal network or VPN, and publish only these paths:
+
+| Path | Used for |
+| --- | --- |
+| `/mcp` | Queries, always with a token |
+| `/oauth/register`, `/oauth/token`, `/oauth/revoke` | Connecting an account |
+| `/.well-known/oauth-*` | Discovery |
+
+A person approves the connection once, from the internal network or VPN. After that it works from anywhere, including a phone.
+
 ## Getting started
 
 1. **Create the administrator.** On your first visit, complete the setup wizard to check the environment and create the initial account.
@@ -137,13 +160,14 @@ The `/health` endpoint is used by the container healthchecks. See also the [Dock
 ## Operations and persistence
 
 - **HTTPS:** when publishing the interface, configure HTTPS on the reverse proxy, set `COOKIE_SECURE=true`, and set `APP_ORIGIN` to the access URL.
-- **Data:** preserve the `mimic_pgdata` and `mimic_uploads` volumes. The first contains the database; the second contains application uploads.
+- **Data:** preserve the `mimic_pgdata19` and `mimic_uploads` volumes. The first contains the database; the second contains application uploads.
 - **Backups:** keep backups of PostgreSQL, uploads, and the encryption key. Exporting device configurations over SFTP does not replace a backup of the application database.
 - **Updates:** back up your data before updating. Mimic applies schema migrations at startup.
+- **Coming from v0.8 or older:** the database moved from PostgreSQL 15 to 19. After `git pull`, run `sh scripts/upgrade-postgres.sh`. It copies the data, compares the number of rows, and leaves the old volume untouched.
 
 ## Local development
 
-The project uses **Go 1.25**, **Fiber v2**, **PostgreSQL**, **React 19**, and **Vite**. To work on the frontend, use **Node.js 24+** and npm.
+The project uses **Go 1.27**, **Fiber v2**, **PostgreSQL 19**, **React 19**, and **Vite**. To work on the frontend, use **Node.js 24+** and npm.
 
 With PostgreSQL available and a database created, configure the backend in your terminal:
 
@@ -177,7 +201,9 @@ From the repository root:
 go test ./...
 ```
 
-Inside `frontend/`:
+Set `TEST_DATABASE_URL` and `MIMIC_TEST_DATABASE_URL` to a disposable PostgreSQL 19 to include the integration tests. Queries of the network module live in `internal/network/queries`; after changing them, run `sqlc generate`.
+
+Inside `frontend/` and `frontend-network/`:
 
 ```bash
 npm run lint

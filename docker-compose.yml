@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   app:
     build: .
@@ -19,7 +17,7 @@ services:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O - http://localhost:3000/health >/dev/null 2>&1 || exit 1"]
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:3000/health >/dev/null 2>&1 || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -27,15 +25,28 @@ services:
       - mimic_uploads:/app/static/uploads
 
   db:
-    image: postgres:15-alpine
+    image: postgres:19-alpine
     container_name: mimic_db
+    # Installs from before v0.9 have their data in PostgreSQL 15 format, which version 19 cannot open.
+    # Stop with instructions instead of starting an empty database.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        if [ -s /old/PG_VERSION ] && [ ! -s /var/lib/postgresql/19/docker/PG_VERSION ] && [ "$$MIMIC_UPGRADING" != 1 ]; then
+          echo "Your data is still in PostgreSQL $$(cat /old/PG_VERSION). Run: sh scripts/upgrade-postgres.sh" >&2
+          exit 1
+        fi
+        exec docker-entrypoint.sh postgres
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       - POSTGRES_DB=mimic_db
       - TZ=${TZ:-America/Sao_Paulo}
+      - MIMIC_UPGRADING=${MIMIC_UPGRADING:-}
     volumes:
-      - mimic_pgdata:/var/lib/postgresql/data
+      - mimic_pgdata19:/var/lib/postgresql
+      - mimic_pgdata:/old:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
@@ -44,5 +55,6 @@ services:
     restart: unless-stopped
 
 volumes:
-  mimic_pgdata:
+  mimic_pgdata19:
+  mimic_pgdata: # PostgreSQL 15, kept as it was. Remove it only after checking the upgrade.
   mimic_uploads:

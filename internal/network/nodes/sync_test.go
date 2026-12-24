@@ -1,0 +1,84 @@
+package nodes
+
+import (
+	"log/slog"
+	"strings"
+	"testing"
+
+	"mimic/internal/network/backup"
+	"mimic/internal/network/testdb"
+)
+
+const secret = "S3nh4-Sintetica-9912"
+
+func config(extra string) string {
+	return "/interface bridge\nadd name=lan\n/ppp secret\nadd name=cliente1 password=" + secret + " profile=default\n/system identity\nset name=OUTRO-NOME\n" + extra
+}
+
+func TestSyncBringsNodesAndBackups(t *testing.T) {
+	db := testdb.New(t)
+	s := New(db, backup.New(db, make([]byte, 32), []byte(strings.Repeat("k", 32)), 1<<20), slog.New(slog.DiscardHandler))
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := db.Exec(t.Context(), sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	once := func() {
+		t.Helper()
+		if err := s.Once(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	text := func(sql string) (v string) {
+		t.Helper()
+		if err := db.QueryRow(t.Context(), sql).Scan(&v); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+		return
+	}
+	expect := func(what, sql, want string) {
+		t.Helper()
+		if got := text(sql); got != want {
+			t.Errorf("%s: got %q, want %q", what, got, want)
+		}
+	}
+
+	// One device was drawn by hand before the node existed, another never gets a node.
+	exec(`INSERT INTO devices(name, role) VALUES ('Borda-01', 'borda'), ('Operadora', 'outro')`)
+	exec(`INSERT INTO public.nodes(name, vendor, "group", device_model, os_version, serial) VALUES
+	 ('core-01', 'mikrotik', 'POP Centro', 'CCR2004', '7.15.3', 'HFX1'), ('BORDA-01', 'mikrotik', 'General', NULL, NULL, NULL), ('core-01', 'cisco', NULL, NULL, NULL, NULL)`)
+	exec(`INSERT INTO public.node_backups(node_id, config, status) VALUES (1, $1, 'success'), (1, $2, 'success'), (1, '', 'error')`, config("# velha"), config(""))
+	once()
+	once() // nothing new: must not duplicate
+
+	expect("devices", `SELECT count(*)::text FROM devices`, "4")
+	expect("adopted by name, keeps role", `SELECT role||' '||node_id FROM devices WHERE name='Borda-01'`, "borda 2")
+	expect("manual device stays", `SELECT (node_id IS NULL)::text FROM devices WHERE name='Operadora'`, "true")
+	expect("new device", `SELECT d.role||' '||d.model||' '||d.os_version||' '||d.serial||' '||s.name FROM devices d JOIN sites s ON s.id=d.site_id WHERE node_id=1`, "core CCR2004 7.15.3 HFX1 POP Centro")
+	expect("repeated name", `SELECT name FROM devices WHERE node_id=3`, "core-01 (node 3)")
+	expect("default group is not a place", `SELECT count(*)::text FROM sites`, "1")
+	expect("only the newest backup", `SELECT count(*)||' '||max(vendor)||' '||bool_or(mcp_liberado)||' '||coalesce(max(uploaded_by)::text,'auto') FROM backups`, "1 mikrotik false auto")
+	if m := text(`SELECT masked_text FROM backups`); strings.Contains(m, secret) || !strings.Contains(m, "[SEGREDO:") {
+		t.Errorf("secret not masked: %s", m)
+	}
+
+	// The next collection becomes a new version, released because the brand was approved.
+	exec(`WITH u AS (INSERT INTO public.users(username) VALUES ('ana') RETURNING id) INSERT INTO vendor_approvals(vendor, approved_by) SELECT 'mikrotik', id FROM u`)
+	exec(`INSERT INTO public.node_backups(node_id, config, status) VALUES (1, $1, 'success')`, config("/ip dns\nset servers=192.0.2.1\n"))
+	exec(`UPDATE public.nodes SET name='core-centro' WHERE id=1`)
+	once()
+	expect("second version", `SELECT count(*)||' '||max(version)||' '||(array_agg(mcp_liberado ORDER BY version DESC))[1] FROM backups`, "2 2 true")
+	expect("queued for reading", `SELECT count(*)::text FROM reading_queue`, "1")
+	expect("rename follows", `SELECT name FROM devices WHERE node_id=1`, "core-centro")
+
+	exec(`UPDATE devices SET name='Core do Centro' WHERE node_id=1`)
+	exec(`UPDATE public.nodes SET deleted_at=now() WHERE id=1`)
+	once()
+	expect("deleted node leaves the device and its history", `SELECT (node_id IS NULL)||' '||(SELECT count(*) FROM backups b WHERE b.device_id=d.id) FROM devices d WHERE name='Core do Centro'`, "true 2")
+
+	// A file that cannot be read is skipped once, not forever.
+	exec(`INSERT INTO public.node_backups(node_id, config, status) VALUES (2, $1, 'success')`, strings.Repeat("x\n", 1<<20))
+	once()
+	expect("bad file skipped", `SELECT node_backup_id::text FROM devices WHERE node_id=2`, "5")
+}

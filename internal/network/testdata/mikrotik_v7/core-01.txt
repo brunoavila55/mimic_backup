@@ -1,0 +1,107 @@
+# 2026-06-15 09:15:08 by RouterOS 7.16.2
+# software id = E5F6-G7H8
+#
+# model = CCR2116-12G-4S+
+# serial number = HFB00000002
+/interface bridge
+add comment="Loopback interno" name=loopback0 protocol-mode=none
+add comment="Gerencia POP" name=bridge-mgmt protocol-mode=rstp
+/interface ethernet
+set [ find default-name=ether1 ] comment="Gerencia local" name=ether1-mgmt
+set [ find default-name=ether2 ] disabled=yes
+set [ find default-name=sfp28-1 ] comment="Link ne-core-01 100GE0/1/1" mtu=1500
+set [ find default-name=sfp28-2 ] comment="Link bng-01 sfp28-1" mtu=1500
+set [ find default-name=sfp28-3 ] comment="Backup link borda-01 sfp-sfpplus2" mtu=1500
+set [ find default-name=sfp28-4 ] disabled=yes
+/interface vlan
+add interface=ether1-mgmt name=vlan99-mgmt vlan-id=99
+/interface list
+add name=CORE
+add name=MGMT
+/interface list member
+add interface=sfp28-1 list=CORE
+add interface=sfp28-2 list=CORE
+add interface=sfp28-3 list=CORE
+add interface=vlan99-mgmt list=MGMT
+/routing ospf instance
+add disabled=no name=ospf-v2-core originate-default=never router-id=192.0.2.2 version=2
+add disabled=no name=ospf-v3-core originate-default=never router-id=192.0.2.2 version=3
+/routing ospf area
+add disabled=no instance=ospf-v2-core name=backbone-v4 area-id=0.0.0.0
+add disabled=no instance=ospf-v3-core name=backbone-v6 area-id=0.0.0.0
+/routing bgp template
+set default as=64500 disabled=no output.network=MEUS_PREFIXOS router-id=192.0.2.2
+add as=64500 name=ibgp-core router-id=192.0.2.2
+/snmp community
+add addresses=192.0.2.245/32 name=MonCore_rMR5giNTbiRx1i read-access=yes write-access=no
+/snmp
+set contact="NOC Exemplo <noc@exemplo.net.br>" enabled=yes location="POP Central - Rack A2" trap-version=2
+/system identity
+set name=core-01
+/system clock
+set time-zone-name=America/Sao_Paulo
+/system logging action
+add name=mimic-network remote=192.0.2.250 remote-port=514 src-address=192.0.2.193 target=remote
+/system logging
+add action=mimic-network topics=critical
+add action=mimic-network topics=error
+add action=mimic-network topics=warning
+add action=mimic-network topics=info,!firewall,!ppp,!dhcp
+/system ntp client
+set enabled=yes
+/system ntp client servers
+add address=192.0.2.251
+/user
+add comment="Administracao core" group=full name=admin password=CorAdm!HSo1Dl1R8Dae4w
+add comment="Backup automatico NOC" group=read name=noc-backup password=NocShr#j3GVCsIIMMx1dD
+/ip address
+add address=192.0.2.2/32 comment=Loopback interface=loopback0 network=192.0.2.2
+add address=192.0.2.22/30 comment="PtP ne-core-01" interface=sfp28-1 network=192.0.2.20
+add address=192.0.2.25/30 comment="PtP bng-01" interface=sfp28-2 network=192.0.2.24
+add address=192.0.2.30/30 comment="PtP backup borda-01" interface=sfp28-3 network=192.0.2.28
+add address=192.0.2.193/26 comment="Gateway gerencia VLAN 99" interface=vlan99-mgmt network=192.0.2.192
+/ipv6 address
+add address=2001:db8:0:1::2/128 advertise=no interface=loopback0
+add address=2001:db8:2::2/64 advertise=no interface=sfp28-1
+add address=2001:db8:3::1/64 advertise=no interface=sfp28-2
+/ip firewall address-list
+add address=192.0.2.128/26 comment="Rede NOC" list=GERENCIA_NOC
+add address=203.0.113.0/24 comment="Bloco proprio IPv4" list=MEUS_PREFIXOS
+/ip firewall filter
+add action=accept chain=input comment="Estabelecido" connection-state=established,related
+add action=drop chain=input comment="Invalido" connection-state=invalid
+add action=accept chain=input comment="ICMP" protocol=icmp
+add action=accept chain=input comment="Gerencia NOC" in-interface-list=MGMT src-address-list=GERENCIA_NOC
+add action=accept chain=input comment="OSPF core" in-interface-list=CORE protocol=ospf
+add action=accept chain=input comment="BGP interno" dst-port=179 protocol=tcp src-address=192.0.2.0/24
+add action=drop chain=input comment="Drop resto input"
+/ip route
+add comment="Rota estatica bloco corporativo via bng-01" dst-address=203.0.113.64/26 gateway=192.0.2.26
+add comment="Pool PPPoE via bng-01" dst-address=203.0.113.128/25 gateway=192.0.2.26
+/ipv6 route
+add comment="Pool PPPoE v6 via bng-01" dst-address=2001:db8:2000:100::/48 gateway=2001:db8:3::2
+/ip service
+set telnet disabled=yes
+set ftp disabled=yes
+set www disabled=yes
+set ssh address=192.0.2.128/26 disabled=no port=22
+set api disabled=yes
+set winbox address=192.0.2.128/26 disabled=no port=8291
+set api-ssl disabled=yes
+/routing bgp connection
+add as=64500 comment="iBGP ne-core-01" connect=yes input.filter=IBGP-IN listen=yes local.address=192.0.2.2 .role=ibgp name=ne-core-01 output.filter-chain=IBGP-OUT remote.address=192.0.2.4/32 .as=64500 tcp-md5-key=BgPNeCore!4HmHBNqIkB0YOD templates=ibgp-core
+add as=64500 comment="iBGP bng-01" connect=yes input.filter=IBGP-IN listen=yes local.address=192.0.2.2 .role=ibgp name=bng-01 output.filter-chain=IBGP-OUT remote.address=192.0.2.3/32 .as=64500 templates=ibgp-core
+/routing filter rule
+add chain=IBGP-IN comment="Aceita interno" rule="if (dst in 192.0.2.0/24 || dst in 203.0.113.0/24) { accept; }"
+add chain=IBGP-OUT comment="Anuncia interno" rule="if (dst in 192.0.2.0/24 || dst in 203.0.113.0/24) { accept; }"
+/routing ospf interface-template
+add area=backbone-v4 auth=md5 auth-id=1 auth-key=OspfK$KRq70uYXarKOuu cost=10 interfaces=sfp28-1 type=ptp
+add area=backbone-v4 auth=md5 auth-id=1 auth-key=OspfK$KRq70uYXarKOuu cost=10 interfaces=sfp28-2 type=ptp
+add area=backbone-v4 auth=md5 auth-id=1 auth-key=OspfK$KRq70uYXarKOuu cost=100 interfaces=sfp28-3 type=ptp
+add area=backbone-v4 interfaces=loopback0 passive
+add area=backbone-v6 cost=10 interfaces=sfp28-1 type=ptp
+add area=backbone-v6 cost=10 interfaces=sfp28-2 type=ptp
+/system note
+set show-at-login=no note="core-01 POP Central"
+/tool bandwidth-server
+set enabled=no

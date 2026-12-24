@@ -237,6 +237,11 @@ func (s *SSHService) PerformBackup(node *models.Node) (string, error) {
 		return "", translateSSHError(fmt.Errorf("failed to run command: %v", err))
 	}
 
+	if reader, ok := driver.(vendors.FactsReader); ok {
+		if f := reader.ReadFacts(raw); f != (vendors.Facts{}) {
+			node.DeviceModel, node.OSVersion, node.Serial = f.Model, f.OSVersion, f.Serial
+		}
+	}
 	return driver.NormalizeConfig(raw), nil
 }
 

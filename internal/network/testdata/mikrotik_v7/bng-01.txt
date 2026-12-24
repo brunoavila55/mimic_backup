@@ -1,0 +1,108 @@
+# 2026-06-15 09:18:40 by RouterOS 7.16.2
+# software id = I9J0-K1L2
+#
+# model = CCR2216-1G-12XS-2XQ
+# serial number = HFC00000003
+/interface bridge
+add comment="Loopback BNG" name=loopback0 protocol-mode=none
+add comment="Bridge acesso assinantes" name=bridge-bng protocol-mode=rstp vlan-filtering=yes
+/interface ethernet
+set [ find default-name=sfp28-1 ] comment="Link core-01 sfp28-2" mtu=1500
+set [ find default-name=sfp28-2 ] comment="Trunk sw-agg-01 XGigabitEthernet0/0/1" mtu=1500
+set [ find default-name=ether1 ] comment="Gerencia local" name=ether1-mgmt
+/interface vlan
+add interface=bridge-bng name=vlan99-mgmt vlan-id=99
+add interface=bridge-bng name=vlan200-pppoe-res vlan-id=200
+add interface=bridge-bng name=vlan300-pppoe-emp vlan-id=300
+/interface wireguard
+add listen-port=51820 mtu=1420 name=wg-noc-backup private-key="5MURmu/Wj/R63Fuwrt5iwnOei+T2Sfje5UNl5RkHUGM="
+/interface wireguard peers
+add allowed-address=192.0.2.66/32 comment="Peer NOC backup" endpoint-address=198.51.100.200 endpoint-port=51820 interface=wg-noc-backup preshared-key="oBvzC6Dx826/rBpk69VTfTKVUK6DB/bCxICf7xZJotA=" public-key="aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789+/ABCD0="
+/interface wireless security-profiles
+set [ find default=yes ] supplicant-identity=MikroTik
+add authentication-types=wpa2-psk mode=dynamic-keys name=lab-wifi wpa2-pre-shared-key=LabWifi!DfqxOpjmaZUwSm
+/interface bridge port
+add bridge=bridge-bng comment="Tronco switch agregacao" interface=sfp28-2
+/interface bridge vlan
+add bridge=bridge-bng tagged=bridge-bng,sfp28-2 vlan-ids=99
+add bridge=bridge-bng tagged=bridge-bng,sfp28-2 vlan-ids=200
+add bridge=bridge-bng tagged=bridge-bng,sfp28-2 vlan-ids=300
+/ip pool
+add name=pool-pppoe-res ranges=203.0.113.128-203.0.113.250
+/ipv6 pool
+add name=pool-pppoe-v6 prefix=2001:db8:2000:100::/48 prefix-length=56
+/ppp profile
+add change-tcp-mss=no comment="Perfil residencial sem ajuste de MSS" dns-server=198.51.100.53,198.51.100.54 local-address=192.0.2.3 name=prof-pppoe-res remote-address=pool-pppoe-res remote-ipv6-prefix-pool=pool-pppoe-v6 use-encryption=no
+add change-tcp-mss=no comment="Perfil empresarial" dns-server=198.51.100.53,198.51.100.54 local-address=192.0.2.3 name=prof-pppoe-emp remote-address=pool-pppoe-res use-encryption=no
+/interface pppoe-server server
+add authentication=pap,chap,mschap2 disabled=no interface=vlan200-pppoe-res max-mru=1480 max-mtu=1480 one-session-per-host=yes service-name=PPPOE-RES
+add authentication=pap,chap,mschap2 disabled=no interface=vlan300-pppoe-emp max-mru=1480 max-mtu=1480 one-session-per-host=yes service-name=PPPOE-EMP
+/ppp secret
+add comment="Assinante teste 01" name=cliente-teste-01 password=Sub01!cuynstBiX86eFY profile=prof-pppoe-res service=pppoe
+add comment="Assinante teste 02 - senha temp: TempBng#EtVSQFkU0daEHz" name=cliente-teste-02 password=Sub02!ZqgB2XBZ7i7MD1 profile=prof-pppoe-emp service=pppoe
+/ppp aaa
+set interim-update=5m use-radius=yes
+/radius
+add address=192.0.2.240 comment="RADIUS primario" secret=RadPri#n9qbntVABjPvbk service=ppp,login timeout=3s
+add address=192.0.2.241 comment="RADIUS secundario" secret="RadSec#APJ5sN\
+    MueKiBny" service=ppp,login timeout=3s
+/ip ipsec peer
+add address=198.51.100.210/32 comment="Tunel laboratorio" exchange-mode=ike2 name=peer-lab
+/ip ipsec identity
+add peer=peer-lab secret="IpsecTun$aFq0oSdtxxIyzb"
+/snmp
+set contact="NOC Exemplo <noc@exemplo.net.br>" enabled=yes location="POP Central - Rack B1" trap-version=2
+/system identity
+set name=bng-01
+/system clock
+set time-zone-name=America/Sao_Paulo
+/system logging action
+add name=mimic-network remote=192.0.2.250 remote-port=514 src-address=192.0.2.195 target=remote
+/system logging
+add action=mimic-network topics=critical
+add action=mimic-network topics=error
+add action=mimic-network topics=warning
+add action=mimic-network topics=info,!firewall,!ppp,!dhcp
+/system ntp client
+set enabled=yes
+/system ntp client servers
+add address=192.0.2.251
+/user
+add comment="Administracao BNG" group=full name=admin password=BngAdm!eeSv2jdgPy9Mct
+/ip address
+add address=192.0.2.3/32 comment=Loopback interface=loopback0 network=192.0.2.3
+add address=192.0.2.26/30 comment="PtP core-01" interface=sfp28-1 network=192.0.2.24
+add address=192.0.2.65/30 comment="WireGuard NOC" interface=wg-noc-backup network=192.0.2.64
+add address=192.0.2.195/26 comment="Gerencia VLAN 99" interface=vlan99-mgmt network=192.0.2.192
+add address=203.0.113.65/26 comment="Bloco corporativo estatico" interface=vlan300-pppoe-emp network=203.0.113.64
+/ipv6 address
+add address=2001:db8:0:1::3/128 advertise=no interface=loopback0
+add address=2001:db8:3::2/64 advertise=no interface=sfp28-1
+/ip firewall address-list
+add address=192.0.2.128/26 comment="Rede NOC" list=GERENCIA_NOC
+/ip firewall filter
+add action=accept chain=input comment="Estabelecido" connection-state=established,related
+add action=drop chain=input comment="Invalido" connection-state=invalid
+add action=accept chain=input comment="WireGuard NOC" dst-port=51820 protocol=udp src-address=198.51.100.200
+add action=accept chain=input comment="Gerencia NOC" src-address-list=GERENCIA_NOC
+add action=drop chain=input comment="Drop resto input"
+/ip route
+add comment="Default via core-01" dst-address=0.0.0.0/0 gateway=192.0.2.25
+/ip service
+set telnet disabled=yes
+set ftp disabled=yes
+set www disabled=yes
+set ssh address=192.0.2.128/26 disabled=no port=22
+set api disabled=yes
+set winbox address=192.0.2.128/26 disabled=no port=8291
+set api-ssl disabled=yes
+/routing bgp connection
+add as=64500 comment="iBGP core-01" connect=yes local.address=192.0.2.3 .role=ibgp name=core-01 remote.address=192.0.2.2/32 .as=64500 tcp-md5-key=BngPeer!8nzdKa8uhWbx9t
+/system script
+add comment="Notifica quedas no painel interno" dont-require-permissions=no name=notify-status owner=admin source="/tool fetch url=\"https://painel.exemplo.net.br/api/hook?token=tok_848e48a2d22348bd2f28a12dff9d09af6c50b57f\" keep-result=no"
+add comment="Importa certificado interno" dont-require-permissions=no name=cert-snippet owner=admin source=":local cert \"Z3loFNJbUBgXoxPNgP6zrv4tG1XRlMbFYMdaPotG0Tmycfl76ToE5Oucggny\
+    tYcpPwdH1c2ihSZq26OEAuzHz4BFn+xH9WS+hnM2fHeD0N1n\"; :put \$cert"
+/system scheduler
+add comment="Checa status a cada 5m" interval=5m name=check-status on-event=notify-status
+/system note
+set show-at-login=no note="bng-01 POP Central"

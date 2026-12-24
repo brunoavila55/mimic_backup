@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"fmt"
 	"log"
@@ -8,6 +9,7 @@ import (
 	"mimic/internal/handlers"
 	"mimic/internal/middleware"
 	"mimic/internal/models"
+	"mimic/internal/network"
 	"mimic/internal/services/scheduler"
 	"mimic/internal/services/sftp"
 	appcrypto "mimic/pkg/crypto"
@@ -43,7 +45,7 @@ func main() {
 	fmt.Println(`   /  |/  (_)___ ___  (_)____  `)
 	fmt.Println(`  / /|_/ / / __ ` + "`" + `__ \/ / ___/  `)
 	fmt.Println(` / /  / / / / / / / / / /__    `)
-	fmt.Println(`/_/  /_/_/_/ /_/ /_/_/\___/  Backup Systems v0.8.2`)
+	fmt.Println(`/_/  /_/_/_/ /_/ /_/_/\___/  Backup Systems v0.9.0`)
 	fmt.Println("===================================================")
 
 	// Database connection
@@ -104,6 +106,14 @@ func main() {
 		}
 	}
 
+	// Network map, configuration analysis and AI connections
+	networkCtx, stopNetwork := context.WithCancel(context.Background())
+	defer stopNetwork()
+	networkModule, err := network.New(networkCtx, dsn)
+	if err != nil {
+		log.Fatalf("failed to start the network module: %v", err)
+	}
+
 	// Session Store
 	store := session.New(session.Config{
 		Expiration:     24 * time.Hour,
@@ -119,7 +129,7 @@ func main() {
 	// Get Version from Git or Build Flags
 	appVersion := AppVersion
 	if appVersion == "" {
-		appVersion = "0.8.2"
+		appVersion = "0.9.0"
 	}
 
 	// Template Engine
@@ -156,9 +166,13 @@ func main() {
 
 	app := fiber.New(fiber.Config{
 		Views:     engine,
-		AppName:   "Mimic Backup Systems v0.8.2",
+		AppName:   "Mimic Backup Systems v0.9.0",
 		BodyLimit: 8 * 1024 * 1024,
 	})
+	// AI apps call these from their own servers, without cookies or Origin, so they come before
+	// the browser protections. Each one checks its own credentials.
+	networkHandler := &handlers.NetworkHandler{Module: networkModule}
+	networkHandler.RegisterPublic(app)
 	app.Use(middleware.SecurityHeadersAndOrigin())
 	app.Get("/health", func(c *fiber.Ctx) error {
 		if err := sqlDB.Ping(); err != nil {
@@ -207,6 +221,7 @@ func main() {
 	// API authentication is registered before the legacy redirecting middleware
 	// so every /api/v1 failure remains JSON.
 	protectedAPI := api.Group("", middleware.RequireAPIAuth(store, db))
+	protectedAPI.All("/network/*", networkHandler.API)
 	protectedAPI.Get("/auth/me", apiHandler.Me)
 	protectedAPI.Post("/auth/logout", apiHandler.Logout)
 	protectedAPI.Get("/dashboard", apiHandler.Dashboard)
@@ -235,6 +250,11 @@ func main() {
 	app.Get("/setup/superuser", setupHandler.GetCreateSuperuser)
 	setupLimiter := limiter.New(limiter.Config{Max: 10, Expiration: time.Minute})
 	app.Post("/setup/superuser", setupLimiter, setupHandler.PostCreateSuperuser)
+
+	// The network screens. The page itself is public: it asks for the login when needed.
+	app.Static("/network/assets", "./frontend-network/dist/assets", fiber.Static{MaxAge: 31536000})
+	app.Get("/network", networkHandler.Page)
+	app.Get("/network/*", networkHandler.Page)
 
 	// ── Auth Routes (public) ──────────────────────────
 	spaEnabled := strings.EqualFold(os.Getenv("SPA_ENABLED"), "true")
@@ -400,6 +420,8 @@ func main() {
 		log.Printf("[System] Graceful HTTP shutdown failed: %v", err)
 	}
 	sch.Stop()
+	stopNetwork()
+	networkModule.Close()
 	if err := sqlDB.Close(); err != nil {
 		log.Printf("[Database] Failed to close connection pool: %v", err)
 	}

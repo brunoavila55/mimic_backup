@@ -73,8 +73,12 @@ type Node struct {
 	VerifyHostKey        bool       `gorm:"default:true"`
 	SSHPublicFingerprint string
 	SSHPrivateKey        string
-	AlertSnoozeUntil     *time.Time   `gorm:"index"`
-	Backups              []NodeBackup `gorm:"foreignKey:NodeID"`
+	// Read from the device's own export during a backup.
+	DeviceModel      string
+	OSVersion        string
+	Serial           string
+	AlertSnoozeUntil *time.Time   `gorm:"index"`
+	Backups          []NodeBackup `gorm:"foreignKey:NodeID"`
 }
 
 func (n *Node) IsSnoozed() bool {

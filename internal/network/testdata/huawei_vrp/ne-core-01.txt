@@ -1,0 +1,144 @@
+!Software Version V800R022C00SPC600
+#
+sysname ne-core-01
+#
+info-center enable
+info-center loghost 192.0.2.250 local-time
+#
+clock timezone BRT minus 03:00:00
+ntp-service server disable
+ntp-service unicast-server 192.0.2.251
+#
+snmp-agent
+snmp-agent local-engineid 800007DB03001122334455
+snmp-agent community read cipher %^%#0badb56edc4cb1f2d44ce090cfbcf42f9cfa%^%# acl 2001
+snmp-agent community write cipher %^%#31f6556c0774a1135a88290e88d88d3bbd3c%^%# acl 2001
+snmp-agent sys-info contact NOC Exemplo <noc@exemplo.net.br>
+snmp-agent sys-info location POP Central - Rack A3
+snmp-agent sys-info version v2c
+#
+acl number 2001
+ description ACL Gerencia SNMP
+ rule 5 permit source 192.0.2.245 0
+ rule 10 deny
+#
+acl number 2010
+ description ACL Gerencia SSH
+ rule 5 permit source 192.0.2.128 0.0.0.63
+ rule 10 deny
+#
+aaa
+ authentication-scheme default
+  authentication-mode local
+ authorization-scheme default
+  authorization-mode local
+ local-user admin password irreversible-cipher $1c$rQo9W1fBa6gNjP2PJfuLkRxYVCzVlDG2$t9QsarEK1uqL7KZRq3arlWvqKs4H+J8I$
+ local-user admin privilege level 15
+ local-user admin service-type ssh
+ local-user noc-ro password simple NeSimp!CVrksu0seyvtKQ
+ local-user noc-ro privilege level 3
+ local-user noc-ro service-type ssh
+#
+stelnet server enable
+ssh user admin authentication-type password
+ssh user admin service-type stelnet
+ssh server acl 2010
+telnet server disable
+#
+user-interface vty 0 4
+ authentication-mode aaa
+ set authentication password simple NeTel!8ACd1h1PWM9Jvn
+ user privilege level 15
+ protocol inbound ssh
+#
+interface LoopBack0
+ description Loopback interna
+ ip address 192.0.2.4 32
+ ipv6 enable
+ ipv6 address 2001:db8:0:1::4/128
+#
+interface 100GE0/1/0
+ description Link borda-01 sfp-sfpplus1
+ undo shutdown
+ mtu 1500
+ ip address 192.0.2.18 30
+ ipv6 enable
+ ipv6 address 2001:db8:1::2/64
+ ospf network-type p2p
+ ospf cost 10
+ ospf authentication-mode md5 1 cipher %^%#5a8c1d8f69fda1d99a74ae242b930a3b%^%#
+#
+interface 100GE0/1/1
+ description Link core-01 sfp28-1
+ undo shutdown
+ mtu 9000
+ ip address 192.0.2.21 30
+ ipv6 enable
+ ipv6 address 2001:db8:2::1/64
+ ospf network-type p2p
+ ospf cost 10
+ ospf authentication-mode md5 1 cipher %^%#5a8c1d8f69fda1d99a74ae242b930a3b%^%#
+#
+interface 100GE0/1/2
+ description Transito Operadora Beta AS64497
+ undo shutdown
+ mtu 1500
+ ip address 198.51.100.6/30
+ ipv6 enable
+ ipv6 address 2001:db8:101::2/64
+#
+interface 100GE0/1/3
+ description PTT Exemplo AS64498
+ undo shutdown
+ mtu 1500
+ ip address 198.51.100.10/29
+#
+interface GigabitEthernet0/0/0
+ description Gerencia OOB
+ ip address 192.0.2.196 26
+#
+ospf 1 router-id 192.0.2.4
+ area 0.0.0.0
+  network 192.0.2.4 0.0.0.0
+  network 192.0.2.16 0.0.0.3
+  network 192.0.2.20 0.0.0.3
+#
+bgp 64500
+ router-id 192.0.2.4
+ peer 192.0.2.1 as-number 64500
+ peer 192.0.2.1 description iBGP borda-01
+ peer 192.0.2.1 connect-interface LoopBack0
+ peer 192.0.2.1 password cipher %^%#23c8289bf5803a84824a2dc55655a35f%^%#
+ peer 192.0.2.2 as-number 64500
+ peer 192.0.2.2 description iBGP core-01
+ peer 192.0.2.2 connect-interface LoopBack0
+ peer 198.51.100.5 as-number 64497
+ peer 198.51.100.5 description Transito Operadora Beta
+ peer 198.51.100.9 as-number 64498
+ peer 198.51.100.9 description PTT Exemplo RS
+ #
+ ipv4-family unicast
+  undo synchronization
+  network 203.0.113.0 24
+  peer 192.0.2.1 enable
+  peer 192.0.2.1 next-hop-local
+  peer 192.0.2.2 enable
+  peer 192.0.2.2 next-hop-local
+  peer 198.51.100.5 enable
+  peer 198.51.100.9 enable
+  peer 198.51.100.9 route-policy PTT-IN import
+  peer 198.51.100.9 route-policy PTT-OUT export
+  peer 198.51.100.9 route-limit 50000 80
+#
+route-policy PTT-IN permit node 10
+ if-match ip-prefix PREFIXOS-VALIDOS
+#
+route-policy PTT-OUT permit node 10
+ if-match ip-prefix MEU-BLOCO
+#
+ip ip-prefix MEU-BLOCO index 10 permit 203.0.113.0 24
+ip ip-prefix PREFIXOS-VALIDOS index 10 permit 198.51.100.0 24
+#
+ip route-static 203.0.113.0 24 NULL0 description Blackhole bloco proprio
+#
+return

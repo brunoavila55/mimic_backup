@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../hooks/useAuth'
 import { Icon } from '../components/Icons'
 import { useToast } from '../components/Toast'
+import { NetworkTools } from '../network/components/tools'
 
 export function AppShell() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -12,7 +13,8 @@ export function AppShell() {
   const location = useLocation()
   const sidebarRef = useRef(null)
   const menuRef = useRef(null)
-  const title = location.pathname.startsWith('/nodes/') ? 'Node details' : location.pathname.startsWith('/nodes') ? 'Nodes' : location.pathname.startsWith('/settings') ? 'Settings' : 'Overview'
+  const network = /^\/network(\/|$)/.test(location.pathname)
+  const title = network ? 'Network' : location.pathname.startsWith('/nodes/') ? 'Node details' : location.pathname.startsWith('/nodes') ? 'Nodes' : location.pathname.startsWith('/settings') ? 'Settings' : 'Overview'
 
   useEffect(() => {
     if (!sidebarOpen) return
@@ -36,8 +38,6 @@ export function AppShell() {
   const handleLogout = async () => {
     try { await logout(); navigate('/login', { replace: true }) } catch (error) { notify(error.message || 'Could not sign out. Please try again.', 'error') }
   }
-  // The network screens are a separate page of the same server.
-  const external = (href, label, icon) => <a href={href} className="sidebar-link"><Icon name={icon}/><span>{label}</span><Icon name="arrow" size={14} className="nav-chevron"/></a>
   const nav = (to, label, icon, end = false) => <NavLink end={end} to={to} className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={() => setSidebarOpen(false)}><Icon name={icon}/><span>{label}</span><Icon name="arrow" size={14} className="nav-chevron"/></NavLink>
 
   return <div className={`layout react-layout ${sidebarOpen ? 'sidebar-open' : ''}`}>
@@ -50,20 +50,23 @@ export function AppShell() {
         {nav('/', 'Overview', 'dashboard', true)}
         {nav('/nodes', 'Nodes', 'nodes')}
         <div className="sidebar-section">Network</div>
-        {external('/network/mapa', 'Network map', 'network')}
-        {external('/network/achados', 'Findings', 'alert')}
-        {external('/network/conectar', 'Connect your AI', 'plug')}
+        {nav('/network', 'Analysis', 'activity', true)}
+        {nav('/network/mapa', 'Network map', 'network')}
+        {nav('/network/achados', 'Findings', 'alert')}
+        {nav('/network/equipamentos', 'Devices', 'nodes')}
+        {nav('/network/configuracoes', 'AI connections', 'plug')}
         <div className="sidebar-section">Administration</div>
         {nav('/settings', 'Settings', 'settings')}
       </nav>
-      <div className="sidebar-note"><Icon name="shield" size={20}/><strong>Your recovery starts here.</strong><p>Keep every configuration accounted for.</p></div>
       <div className="sidebar-user"><div className="sidebar-user-inner"><div className="user-avatar">{user.avatar ? <img src={user.avatar} alt=""/> : user.username.slice(0, 2).toUpperCase()}</div><div className="user-info"><div className="user-name">{user.username}</div><div className="user-role">{user.role}</div></div></div><button type="button" className="sidebar-logout" onClick={handleLogout}><Icon name="logout" size={16}/><span>Log out</span></button></div>
     </aside>
     <button type="button" className="sidebar-overlay" aria-label="Close menu" tabIndex={sidebarOpen ? 0 : -1} onClick={() => setSidebarOpen(false)}/>
-    <main className="main" inert={sidebarOpen ? true : undefined}>
-      <header className="header"><div className="header-left"><button ref={menuRef} type="button" className="mobile-menu-btn" aria-label="Open navigation" aria-expanded={sidebarOpen} aria-controls="workspace-navigation" onClick={() => setSidebarOpen(true)}><Icon name="menu"/></button><div className="breadcrumb"><span className="breadcrumb-root">Workspace</span><Icon name="arrow" size={13}/><span className="breadcrumb-current">{title}</span></div></div><div className="header-right"><span className="react-live"><Icon name="shield" size={15}/>Authenticated session</span><span className="header-divider"/><span className="header-avatar" aria-hidden="true">{user.username.slice(0, 2).toUpperCase()}</span></div></header>
-      <div className="content page-enter" id="workspace-content" tabIndex={-1}><Outlet /></div>
-      <footer className="app-footer"><span>Mimic Backup Systems</span><span>Configuration clarity. Recovery confidence. <span className="footer-version">v0.9.0</span></span></footer>
+    <main className={`main ${network ? 'is-network' : ''}`} inert={sidebarOpen ? true : undefined}>
+      <header className="header"><div className="header-left"><button ref={menuRef} type="button" className="mobile-menu-btn" aria-label="Open navigation" aria-expanded={sidebarOpen} aria-controls="workspace-navigation" onClick={() => setSidebarOpen(true)}><Icon name="menu"/></button><div className="breadcrumb"><span className="breadcrumb-root">Workspace</span><Icon name="arrow" size={13}/><span className="breadcrumb-current">{title}</span></div></div><div className="header-right">{network && <NetworkTools/>}<span className="react-live"><Icon name="shield" size={15}/>Authenticated session</span><span className="header-divider"/><span className="header-avatar" aria-hidden="true">{user.username.slice(0, 2).toUpperCase()}</span></div></header>
+      {network
+        ? <div className="net network-content" id="workspace-content" tabIndex={-1} key={location.pathname}><Outlet /></div>
+        : <div className="content page-enter" id="workspace-content" tabIndex={-1}><Outlet /></div>}
+      {!network && <footer className="app-footer"><span>Mimic Backup Systems</span><span>Configuration clarity. Recovery confidence. <span className="footer-version">v0.9.0</span></span></footer>}
     </main>
   </div>
 }

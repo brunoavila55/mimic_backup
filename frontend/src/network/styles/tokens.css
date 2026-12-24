@@ -1,0 +1,52 @@
+/* Colors of the network screens, from the palette in static/css/style.css. Components never use a loose color. */
+:root {
+  color-scheme: dark;
+
+  --canvas: #101216;
+  --surface: #181b21;
+  --surface-2: #1c1f26;
+  --surface-3: #292634;
+  --line: #2c3038;
+  --line-strong: #767181;
+  --ink: #efefe8;
+  --ink-2: #c2bfce;
+  --ink-3: #9ea2ab;
+
+  --brand: #b5a5ed;
+  --action: #b5a5ed;
+  --action-hover: #c9bcf7;
+  --on-action: #17131f;
+  --selected: #332d46;
+  --focus: #b5a5ed;
+
+  --sev-critica: #ff8fa6;
+  --sev-critica-bg: #47142a;
+  --sev-alta: #ffab78;
+  --sev-alta-bg: #452312;
+  --sev-media: #f2cd5c;
+  --sev-media-bg: #3a300f;
+  --sev-baixa: #7dd3bf;
+  --sev-baixa-bg: #12392f;
+  --sev-info: #b3bfd2;
+  --sev-info-bg: #28354d;
+
+  --ok: #b2eb88;
+  --ok-bg: #253323;
+  --warn: #f2cd5c;
+  --warn-bg: #3a300f;
+  --bad: #ff8fa6;
+  --bad-bg: #47142a;
+
+  --code-bg: #13151a;
+  --code-gutter: #9ea2ab;
+  --code-mark: #4a3d10;
+  --code-mask: #3d3750;
+  --add-bg: #12381f;
+  --del-bg: #47142a;
+
+  --shadow-pop: 0 1px 2px rgb(0 0 0 / 40%), 0 16px 40px rgb(0 0 0 / 50%);
+  --scrim: rgb(4 8 16 / 62%);
+
+  --radius-control: 6px;
+  --radius-panel: 10px;
+}

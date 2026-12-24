@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Navigate, NavLink, useParams } from 'react-router-dom'
+import { Navigate, NavLink, useParams } from 'react-router'
 import { api } from '../api/client'
 import { ErrorState } from '../components/ErrorState'
 import { Icon } from '../components/Icons'

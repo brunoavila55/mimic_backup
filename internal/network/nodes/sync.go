@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -21,6 +22,7 @@ const Every = 20 * time.Second
 
 // Sync copies from Mimic. It only reads Mimic's tables.
 type Sync struct {
+	mu      sync.Mutex // one linking at a time, from the clock or from a form
 	q       *store.Queries
 	backups *backup.Service
 	log     *slog.Logger
@@ -28,7 +30,7 @@ type Sync struct {
 
 // New creates a Sync.
 func New(db *pgxpool.Pool, backups *backup.Service, log *slog.Logger) *Sync {
-	return &Sync{store.New(db), backups, log}
+	return &Sync{q: store.New(db), backups: backups, log: log}
 }
 
 // Run synchronizes until ctx ends.
@@ -47,8 +49,10 @@ func (s *Sync) Run(ctx context.Context) {
 	}
 }
 
-// Once links nodes to devices and imports the newest backup of each one.
-func (s *Sync) Once(ctx context.Context) error {
+// Link gives each node its device, without importing backups.
+func (s *Sync) Link(ctx context.Context) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if err := s.q.DetachDeletedNodes(ctx); err != nil {
 		return fmt.Errorf("detach deleted nodes: %w", err)
 	}
@@ -64,6 +68,15 @@ func (s *Sync) Once(ctx context.Context) error {
 	}
 	if err := s.q.FollowNodeNames(ctx); err != nil {
 		errs = append(errs, fmt.Errorf("follow names: %w", err))
+	}
+	return errors.Join(errs...)
+}
+
+// Once links nodes to devices and imports the newest backup of each one.
+func (s *Sync) Once(ctx context.Context) error {
+	var errs []error
+	if err := s.Link(ctx); err != nil {
+		errs = append(errs, err)
 	}
 	pending, err := s.q.PendingNodeBackups(ctx)
 	if err != nil {

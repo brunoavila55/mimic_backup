@@ -30,9 +30,9 @@ export function LoginPage() {
     <section className="react-login-brand">
       <div className="react-login-brand-inner">
         <div className="react-login-logo"><img src="/static/img/logo.svg" alt="Mimic"/><span>Mimic</span></div>
-        <span className="dashboard-eyebrow"><span className="dashboard-live-dot"/>Backup e análise da rede</span>
-        <h1>Saiba o que mudou.<br/><em>Recupere sem susto.</em></h1>
-        <p>Backup das configurações, histórico de versões e mapa da rede em um só lugar.</p>
+        <span className="dashboard-eyebrow"><span className="dashboard-live-dot"/>Gestão da infraestrutura de rede</span>
+        <h1>Conheça a sua rede.<br/><em>Saiba o que corrigir.</em></h1>
+        <p>Equipamentos, backups, mapa da rede e análise das configurações em um só lugar.</p>
         <div className="react-login-proof"><div><strong>SHA-256</strong><span>Controle de integridade</span></div><div><strong>AES-GCM</strong><span>Segredos criptografados</span></div><div><strong>RBAC</strong><span>Acesso por perfil</span></div></div>
       </div>
     </section>

@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -45,6 +46,66 @@ type deviceJSON struct {
 	CurrentBackupID *int64     `json:"current_backup_id"`
 	PathKind        *string    `json:"path_kind"`
 	LinkCount       int32      `json:"link_count"`
+	// How Mimic collects it by SSH. Null for a device added by hand.
+	Collection *collectionJSON `json:"collection"`
+}
+
+type collectionJSON struct {
+	NodeID       int64      `json:"node_id"`
+	IP           string     `json:"ip"`
+	Port         int32      `json:"port"`
+	Tags         string     `json:"tags"`
+	Status       string     `json:"status"` // falhou, pausado, sem_backup, atrasado or em_dia
+	Error        string     `json:"error"`
+	NextBackupAt *time.Time `json:"next_backup_at"`
+	SnoozedUntil *time.Time `json:"snoozed_until"`
+}
+
+// lateAfter is the same limit the overview of backups uses.
+const lateAfter = 48 * time.Hour
+
+func toCollectionJSON(r store.ListCollectionsRow, now time.Time) *collectionJSON {
+	c := &collectionJSON{NodeID: r.NodeID, IP: r.Ip, Port: r.Port, Tags: r.Tags, Error: r.LastError, NextBackupAt: r.NextBackupAt}
+	if r.AlertSnoozeUntil != nil && r.AlertSnoozeUntil.After(now) {
+		c.SnoozedUntil = r.AlertSnoozeUntil
+	}
+	switch {
+	case !r.Enabled:
+		c.Status = "pausado"
+	case r.LastStatus == "error":
+		c.Status = "falhou"
+	case r.LastBackupAt == nil:
+		c.Status = "sem_backup"
+	// A weekly backup is not late while its next run is still ahead.
+	case now.Sub(*r.LastBackupAt) > lateAfter && (r.NextBackupAt == nil || r.NextBackupAt.Before(now)):
+		c.Status = "atrasado"
+	default:
+		c.Status = "em_dia"
+	}
+	return c
+}
+
+// withCollection adds how each device is collected. The time of the last backup becomes the time
+// Mimic last read the device, because a configuration that did not change creates no version.
+func (s *Server) withCollection(ctx context.Context, deviceID *int64, devices ...*deviceJSON) error {
+	rows, err := s.Q.ListCollections(ctx, deviceID)
+	if err != nil {
+		return err
+	}
+	byDevice := make(map[int64]store.ListCollectionsRow, len(rows))
+	for _, r := range rows {
+		byDevice[r.DeviceID] = r
+	}
+	now := time.Now()
+	for _, d := range devices {
+		if r, ok := byDevice[d.ID]; ok {
+			d.Collection = toCollectionJSON(r, now)
+			if r.LastBackupAt != nil {
+				d.LastBackupAt = r.LastBackupAt
+			}
+		}
+	}
+	return nil
 }
 
 type devicePathJSON struct {
@@ -310,6 +371,14 @@ func (s *Server) listDevices(w http.ResponseWriter, r *http.Request) {
 	for _, row := range rows {
 		items = append(items, toDeviceJSON(row))
 	}
+	refs := make([]*deviceJSON, len(items))
+	for i := range items {
+		refs[i] = &items[i]
+	}
+	if err := s.withCollection(r.Context(), nil, refs...); err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }
 
@@ -426,10 +495,15 @@ func (s *Server) getDevice(w http.ResponseWriter, r *http.Request) {
 	for _, p := range paths {
 		pathList = append(pathList, devicePathJSON{ID: p.ID, Name: p.Name, Kind: p.Kind})
 	}
+	device := toDeviceJSONFromGet(dev)
+	if err := s.withCollection(r.Context(), &id, &device); err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, deviceDetailJSON{
-		deviceJSON: toDeviceJSONFromGet(dev), NodeID: dev.NodeID,
-		Addresses:  addrStrs,
-		Paths:      pathList,
+		deviceJSON: device, NodeID: dev.NodeID,
+		Addresses: addrStrs,
+		Paths:     pathList,
 	})
 }
 
@@ -608,7 +682,7 @@ func (s *Server) deleteDevice(w http.ResponseWriter, r *http.Request) {
 	}
 	// Otherwise the synchronization would bring it back empty, without links and history.
 	if cur, err := s.Q.GetDevice(r.Context(), id); err == nil && cur.NodeID != nil {
-		writeError(w, http.StatusConflict, "vem_do_mimic", "Este equipamento vem da lista de nodes do Mimic. Apague o node primeiro.")
+		writeError(w, http.StatusConflict, "vem_do_mimic", "O Mimic ainda coleta este equipamento por SSH. Apague a coleta primeiro.")
 		return
 	}
 	err := pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {

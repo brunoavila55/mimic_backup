@@ -3,6 +3,12 @@
 Este documento registra o estado anterior à migração React. O frontend legado
 permanece disponível; a API e a SPA são adicionadas em paralelo.
 
+> **Desde a unificação das telas (24/12/2026):** `/nodes` e `/nodes/:id` levam à lista e à
+> ficha únicas em `/network/equipamentos`. Em React já dá para fazer backup, silenciar,
+> apagar e enviar por SFTP, chamando as rotas antigas por `action()` em `src/api/client.js`.
+> Só os formulários continuam em Go. A SPA é o padrão quando `frontend/dist` existe, e HTMX e
+> Alpine são servidos de `static/vendor`. O texto abaixo é o registro histórico.
+
 ## Estado implementado em 19/09/2026
 
 ### Concluído

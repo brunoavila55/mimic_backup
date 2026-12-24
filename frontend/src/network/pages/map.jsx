@@ -13,6 +13,7 @@ import { api } from '../lib/api'
 import { fmtCapacity, fold, plural } from '../lib/format'
 import { useFilters, useTitle } from '../lib/hooks'
 import { linkKindLabel, linkRoleLabel, roleLabel } from '../lib/labels'
+import { useSession } from '../lib/session'
 
 const pathRefresh = ['map', 'paths', 'overview', 'queue', 'device', 'devices', 'links']
 
@@ -32,6 +33,7 @@ const side = (get) => {
 }
 
 function ListMode({ data }) {
+  const { user } = useSession()
   const { run, busy } = useAction()
   const [editing, setEditing] = useState(null)
   const [sort, setSort] = useState('a')
@@ -46,28 +48,29 @@ function ListMode({ data }) {
     if (r) toast(r.created ? plural(r.created, 'sugestão nova.', 'sugestões novas.') : 'Nenhuma sugestão nova no inventário.')
   }
   const toast = useToast()
+  const editable = user.can_write
   const columns = [
     { key: 'a', label: 'Equipamento', value: (l) => l.device_a.name, cell: side((l) => [l.device_a, l.interface_a]) },
     { key: 'b', label: 'Ligado em', value: (l) => l.device_b.name, cell: side((l) => [l.device_b, l.interface_b]) },
     { key: 'kind', label: 'Tipo', value: (l) => linkKindLabel[l.kind], cell: (l) => (l.kind === 'outro' ? <span className="text-ink-3">Não informado</span> : linkKindLabel[l.kind]), hide: 'max-lg:hidden' },
     { key: 'role', label: 'Papel', value: (l) => linkRoleLabel[l.role], cell: (l) => linkRoleLabel[l.role], hide: 'max-lg:hidden' },
     { key: 'cap', label: 'Capacidade', value: (l) => l.capacity_mbps, cell: (l) => fmtCapacity(l.capacity_mbps), hide: 'max-md:hidden' },
-    { key: 'edit', label: '', value: () => 0, width: 80, cell: (l) => <Button size="sm" look="quiet" aria-label={`Editar ligação entre ${l.device_a.name} e ${l.device_b.name}`} onClick={() => setEditing(l)}>Editar</Button> },
-  ]
+    editable && { key: 'edit', label: '', value: () => 0, width: 80, cell: (l) => <Button size="sm" look="quiet" aria-label={`Editar ligação entre ${l.device_a.name} e ${l.device_b.name}`} onClick={() => setEditing(l)}>Editar</Button> },
+  ].filter(Boolean)
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 px-4 pb-8 lg:px-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="space-y-4">
-        <Section title="Nova ligação"><QuickLink /></Section>
+        {editable && <Section title="Nova ligação"><QuickLink /></Section>}
         <Section title={`Ligações (${data.links.filter((l) => l.status === 'confirmada').length})`} flush action={<div className="w-44 sm:w-60"><Input type="search" aria-label="Buscar ligação" placeholder="Buscar" className="h-8" value={q} onChange={(e) => setQ(e.target.value)} /></div>}>
           {links.length === 0 ? (
-            <p className="px-4 py-5 text-sm text-ink-2">{q ? 'Nenhuma ligação com esse texto.' : 'Nenhuma ligação cadastrada. Comece pela linha acima: escolha os dois equipamentos e aperte Enter.'}</p>
+            <p className="px-4 py-5 text-sm text-ink-2">{q ? 'Nenhuma ligação com esse texto.' : editable ? 'Nenhuma ligação cadastrada. Comece pela linha acima: escolha os dois equipamentos e aperte Enter.' : 'Nenhuma ligação cadastrada.'}</p>
           ) : (
             <div className="flex max-h-[70dvh] flex-col overflow-hidden rounded-b-panel"><DataTable label="Ligações" columns={columns} rows={links} sort={sort} onSort={setSort} rowHeight={52} /></div>
           )}
         </Section>
       </div>
       <div className="space-y-4">
-        <Section title={`Sugestões (${suggestions.length})`} flush action={<Button size="sm" icon={Sparkles} busy={busy} onClick={suggest}>Procurar</Button>}>
+        <Section title={`Sugestões (${suggestions.length})`} flush action={editable && <Button size="sm" icon={Sparkles} busy={busy} onClick={suggest}>Procurar</Button>}>
           {suggestions.length === 0 ? (
             <p className="px-4 py-4 text-sm text-ink-2">O app compara IPs, peers BGP e descrições do inventário para sugerir ligações.</p>
           ) : (
@@ -77,10 +80,10 @@ function ListMode({ data }) {
                   <p className="font-mono text-sm font-medium wrap-anywhere">{l.device_a.name} e {l.device_b.name}</p>
                   {(l.interface_a || l.interface_b) && <p className="font-mono text-xs wrap-anywhere text-ink-2">{l.interface_a || '?'} → {l.interface_b || '?'}</p>}
                   <p className="mt-1 text-sm text-ink-2">{l.reason}</p>
-                  <div className="mt-2 flex gap-2">
+                  {editable && <div className="mt-2 flex gap-2">
                     <Button size="sm" look="primary" disabled={busy} onClick={() => decide(l, 'confirm')}>Confirmar</Button>
                     <Button size="sm" disabled={busy} onClick={() => decide(l, 'reject')}>Não é isso</Button>
-                  </div>
+                  </div>}
                 </li>
               ))}
             </ul>
@@ -149,6 +152,7 @@ function PathEditor({ data, draft, setDraft, onClose }) {
 }
 
 function PathList({ data, selected, onSelect, onEdit, onNew }) {
+  const { user } = useSession()
   const { run, busy } = useAction()
   const [removing, setRemoving] = useState(null)
   const move = (p, dir) => {
@@ -168,9 +172,9 @@ function PathList({ data, selected, onSelect, onEdit, onNew }) {
     <div>
       <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-1">
         <h2 className="text-base font-semibold">Caminhos</h2>
-        <Button size="sm" look={data.paths.length ? 'secondary' : 'primary'} icon={Plus} onClick={onNew}>Novo caminho</Button>
+        {user.can_write && <Button size="sm" look={data.paths.length ? 'secondary' : 'primary'} icon={Plus} onClick={onNew}>Novo caminho</Button>}
       </div>
-      {data.paths.length === 0 && <p className="px-4 py-2 text-sm text-ink-2">Desenhe por onde passa o tráfego mais importante. O Claude começa a leitura por ele.</p>}
+      {data.paths.length === 0 && <p className="px-4 py-2 text-sm text-ink-2">{user.can_write ? 'Desenhe por onde passa o tráfego mais importante. A IA começa a leitura por ele.' : 'Nenhum caminho cadastrado.'}</p>}
       {['principal', 'reserva'].map((kind) => {
         const list = data.paths.filter((p) => p.kind === kind)
         if (!list.length) return null
@@ -190,7 +194,7 @@ function PathList({ data, selected, onSelect, onEdit, onNew }) {
                       <span className="block font-mono text-xs text-ink-2">{p.hops.map((h, i) => <Fragment key={i}>{i > 0 && ' → '}<span className="inline-block max-w-full wrap-anywhere">{h.device.name}</span></Fragment>)}</span>
                       {p.hops.some((h) => h.missing_link) && <span className="block text-xs text-warn">Falta informar ligação entre passos</span>}
                     </button>
-                    {on && (
+                    {on && user.can_write && (
                       <div className="flex gap-1 px-3 pb-2">
                         <Button size="sm" look="quiet" icon={Pencil} onClick={() => onEdit(p)}>Editar</Button>
                         <Button size="sm" look="quiet" icon={Trash2} onClick={() => setRemoving(p)}>Apagar</Button>
@@ -282,10 +286,11 @@ function usePositions() {
 /* ---------- page ---------- */
 
 function MapMode({ data, filters }) {
+  const { user } = useSession()
   const { run } = useAction()
   const selectedPath = Number(filters.get('caminho')) || null
   const [selected, setSelected] = useState(null)
-  const [draft, setDraft] = useState(filters.get('novo') === 'caminho' ? { name: '', kind: 'principal', ids: [] } : null)
+  const [draft, setDraft] = useState(user.can_write && filters.get('novo') === 'caminho' ? { name: '', kind: 'principal', ids: [] } : null)
   const [editing, setEditing] = useState(null) // links of the clicked line
   const device = data.devices.find((d) => d.id === selected)
   const positions = usePositions()
@@ -313,16 +318,16 @@ function MapMode({ data, filters }) {
   return (
     <div className="flex min-h-0 flex-1 border-t border-line max-lg:flex-col">
       <div className="relative min-h-0 min-w-0 flex-1">
-        <MapCanvas data={data} selected={selected} selectedPath={draft ? null : selectedPath} picking={draft?.ids} onSelect={select} onMove={positions.move} onReset={placed.length && !draft ? () => setResetting(true) : null} onLink={link} onEdge={setEditing} />
-        {!draft && <p className="pointer-events-none absolute top-3 left-3 rounded-control bg-surface/90 px-2.5 py-1 text-xs text-ink-2 max-lg:hidden">Arraste um equipamento para mudar de lugar. Para ligar, puxe o ponto da borda até outro.</p>}
+        <MapCanvas data={data} selected={selected} selectedPath={draft ? null : selectedPath} picking={draft?.ids} onSelect={select} onMove={positions.move} readOnly={!user.can_write} onReset={user.can_write && placed.length && !draft ? () => setResetting(true) : null} onLink={link} onEdge={setEditing} />
+        {user.can_write && !draft && <p className="pointer-events-none absolute top-3 left-3 rounded-control bg-surface/90 px-2.5 py-1 text-xs text-ink-2 max-lg:hidden">Arraste um equipamento para mudar de lugar. Para ligar, puxe o ponto da borda até outro.</p>}
       </div>
       <aside aria-label="Caminhos" className="shrink-0 overflow-y-auto border-line bg-surface pb-4 max-lg:max-h-[45%] max-lg:border-t lg:w-80 lg:border-l">
         {draft ? (
           <PathEditor data={data} draft={draft} setDraft={setDraft} onClose={stop} />
         ) : (
           <>
-            {device && <DeviceSummary device={device} links={data.links} placed={placed.some((p) => p.device_id === device.id)} onAuto={() => positions.clear(device.id)} onClose={() => setSelected(null)} />}
-            {homeless > 0 && (
+            {device && <DeviceSummary device={device} links={data.links} placed={user.can_write && placed.some((p) => p.device_id === device.id)} onAuto={() => positions.clear(device.id)} onClose={() => setSelected(null)} />}
+            {user.can_write && homeless > 0 && (
               <div className="px-4 pt-4">
                 <Notice title={plural(homeless, 'equipamento sem local', 'equipamentos sem local')} action={<Link to="/network/equipamentos?local=-" className={buttonClass('secondary', 'sm')}>Definir locais</Link>}>
                   Diga a cidade ou o POP de cada um. Até lá, quem não está em um caminho nem foi posicionado fica junto na caixa “Sem local”. Clique nela para abrir.
@@ -342,14 +347,14 @@ function MapMode({ data, filters }) {
           <p>{plural(placed.length, 'equipamento posicionado à mão volta', 'equipamentos posicionados à mão voltam')} à posição automática, para toda a equipe. Isso não pode ser desfeito. Ligações e caminhos continuam.</p>
         </Dialog>
       )}
-      {editing?.length === 1 && editing[0].status === 'confirmada' && <LinkDialog link={editing[0]} onClose={() => setEditing(null)} />}
-      {editing && !(editing.length === 1 && editing[0].status === 'confirmada') && (
+      {user.can_write && editing?.length === 1 && editing[0].status === 'confirmada' && <LinkDialog link={editing[0]} onClose={() => setEditing(null)} />}
+      {editing && !(user.can_write && editing.length === 1 && editing[0].status === 'confirmada') && (
         <Dialog title="Ligações entre os dois" onClose={() => setEditing(null)}>
           <ul className="space-y-2">
             {editing.map((l) => (
               <li key={l.id} className="flex items-center justify-between gap-3 text-sm">
                 <span className="font-mono wrap-anywhere">{l.device_a.name} {l.interface_a} → {l.device_b.name} {l.interface_b}</span>
-                {l.status === 'sugerida' ? <Link to="/network/mapa?modo=lista" className={buttonClass('secondary', 'sm')}>Conferir sugestão</Link> : <Button size="sm" onClick={() => setEditing([l])}>Editar</Button>}
+                {l.status === 'sugerida' ? <Link to="/network/mapa?modo=lista" className={buttonClass('secondary', 'sm')}>Conferir sugestão</Link> : user.can_write && <Button size="sm" onClick={() => setEditing([l])}>Editar</Button>}
               </li>
             ))}
           </ul>
@@ -360,6 +365,7 @@ function MapMode({ data, filters }) {
 }
 
 export default function MapPage() {
+  const { user } = useSession()
   useTitle('Mapa da rede')
   const filters = useFilters()
   const list = filters.get('modo') === 'lista'
@@ -369,12 +375,12 @@ export default function MapPage() {
     <div className="flex h-full flex-col">
       <PageHeader title="Mapa da rede">
         <Segmented label="Modo" value={list ? 'lista' : ''} onChange={(v) => filters.set({ modo: v })} options={[{ value: '', label: 'Mapa', icon: Network }, { value: 'lista', label: 'Lista', icon: List }]} />
-        <Button icon={Plus} onClick={() => setCreating(true)}><span>Equipamento<span className="max-sm:hidden"> sem backup</span></span></Button>
+        {user.can_write && <Button icon={Plus} onClick={() => setCreating(true)}><span>Equipamento<span className="max-sm:hidden"> sem backup</span></span></Button>}
       </PageHeader>
       <QueryState query={q}>
         {(data) =>
           data.devices.length === 0 ? (
-            <EmptyState icon={Route} title="Ainda não há equipamentos" action={<><Link to="/network/enviar" className={buttonClass('primary')}>Enviar backups</Link><Button onClick={() => setCreating(true)}>Criar sem backup</Button></>}>
+            <EmptyState icon={Route} title="Ainda não há equipamentos" action={user.can_write && <><Link to="/network/enviar" className={buttonClass('primary')}>Enviar backups</Link><Button onClick={() => setCreating(true)}>Criar sem backup</Button></>}>
               Envie os .txt ou crie os equipamentos pelo nome. Depois diga quem está ligado em quem.
             </EmptyState>
           ) : list ? (

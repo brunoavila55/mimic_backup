@@ -8,7 +8,7 @@
         showToken: false,
         previewScope() {
             const value = this.targetGroup.trim();
-            return !value || value === '*' || value.toLowerCase() === 'global' ? 'Todos os nodes' : value;
+            return !value || value === '*' || value.toLowerCase() === 'global' ? 'Todos os equipamentos' : value;
         }
      }"
      x-init="targetGroup = $refs.targetGroup.value">
@@ -43,7 +43,7 @@
                 <i class="bx bx-id-card"></i>
                 <div>
                     <h2>Identificação da regra</h2>
-                    <p>Dê um nome à regra e escolha se ela vale para todos ou para um grupo de nodes.</p>
+                    <p>Dê um nome à regra e escolha se ela vale para todos ou para um grupo de equipamentos.</p>
                 </div>
             </div>
 
@@ -75,10 +75,10 @@
                            x-model="targetGroup"
                            required />
                     <datalist id="alert-groups">
-                        <option value="*">Todos os nodes</option>
+                        <option value="*">Todos os equipamentos</option>
                         {{ range .Groups }}<option value="{{ . }}">{{ . }}</option>{{ end }}
                     </datalist>
-                    <div class="form-hint">Use <span class="font-mono">*</span> para todos os nodes, ou digite o nome exato de um grupo.</div>
+                    <div class="form-hint">Use <span class="font-mono">*</span> para todos os equipamentos, ou digite o nome exato de um grupo.</div>
                 </div>
             </div>
 
@@ -174,7 +174,7 @@
                 <i class="bx bx-filter-alt"></i>
                 <div>
                     <h2>Eventos</h2>
-                    <p>Escolha pelo menos um evento. Falhas repetidas do mesmo node não geram avisos repetidos.</p>
+                    <p>Escolha pelo menos um evento. Falhas repetidas do mesmo equipamento não geram avisos repetidos.</p>
                 </div>
             </div>
 
@@ -192,7 +192,7 @@
                     <i class="bx bx-error"></i>
                     <span>
                         <strong>Falha e recuperação de backup</strong>
-                        <small>Avisa quando um node começa a falhar e quando volta ao normal.</small>
+                        <small>Avisa quando um equipamento começa a falhar e quando volta ao normal.</small>
                     </span>
                 </label>
             </div>
@@ -227,9 +227,9 @@
                 <h2>Sem excesso de avisos</h2>
                 <p>O aviso de falha sai só quando o estado muda, então falhas seguidas não geram uma mensagem a cada tentativa.</p>
                 <div class="alert-side-list">
-                    <span><i class="bx bx-check-circle"></i>A regra pode valer para um grupo ou para todos os nodes</span>
+                    <span><i class="bx bx-check-circle"></i>A regra pode valer para um grupo ou para todos os equipamentos</span>
                     <span><i class="bx bx-check-circle"></i>Os segredos ficam criptografados no banco</span>
-                    <span><i class="bx bx-check-circle"></i>Nodes silenciados não geram avisos por um tempo</span>
+                    <span><i class="bx bx-check-circle"></i>Equipamentos silenciados não geram avisos por um tempo</span>
                 </div>
             </div>
 

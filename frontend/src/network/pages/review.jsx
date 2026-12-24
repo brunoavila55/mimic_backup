@@ -122,7 +122,7 @@ function Review({ backup }) {
           {backup.mcp_liberado ? (
             <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ok"><ShieldCheck size={18} aria-hidden /> Liberado</span>
           ) : backup.device ? (
-            <Button look={suspicions.length ? 'secondary' : 'primary'} icon={LockOpen} busy={busy} disabled={!all.data} onClick={() => (suspicions.length ? setAsking(true) : release())}>Liberar para o Claude</Button>
+            <Button look={suspicions.length ? 'secondary' : 'primary'} icon={LockOpen} busy={busy} disabled={!all.data} onClick={() => (suspicions.length ? setAsking(true) : release())}>Liberar para a IA</Button>
           ) : (
             <Link to="/network/enviar" className={buttonClass('primary')}>Escolher o equipamento</Link>
           )}
@@ -152,10 +152,10 @@ function Review({ backup }) {
       {text.error ? (
         <ErrorState error={text.error} />
       ) : (
-        <ConfigViewer lineCount={backup.line_count} {...text} goTo={goTo} highlight={current && !selection ? [current.line, current.line] : null} className="min-h-0 flex-1 py-2" label="Texto que o Claude vai ler" />
+        <ConfigViewer lineCount={backup.line_count} {...text} goTo={goTo} highlight={current && !selection ? [current.line, current.line] : null} className="min-h-0 flex-1 py-2" label="Texto que a IA vai ler" />
       )}
       <div className="border-t border-line px-4 py-2 lg:px-6">
-        <Notice className="py-2">O Claude vai ler exatamente este texto. IPs, nomes e descrições aparecem como estão.</Notice>
+        <Notice className="py-2">A IA vai ler exatamente este texto. IPs, nomes e descrições aparecem como estão.</Notice>
       </div>
       {asking && (
         <Dialog
@@ -168,7 +168,7 @@ function Review({ backup }) {
             </>
           }
         >
-          <p>Ainda {suspicions.length === 1 ? 'há 1 trecho que parece' : `há ${suspicions.length} trechos que parecem`} senha sem máscara. Se liberar agora, o Claude vai ler do jeito que está, e isso não tem volta.</p>
+          <p>Ainda {suspicions.length === 1 ? 'há 1 trecho que parece' : `há ${suspicions.length} trechos que parecem`} senha sem máscara. Se liberar agora, a IA vai ler do jeito que está, e isso não tem volta.</p>
         </Dialog>
       )}
     </div>

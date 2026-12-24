@@ -15,7 +15,7 @@
         preview() {
             const time = this.backupHour ? ' às ' + this.backupHour : '';
             const day = this.frequency === '168' && this.backupDay ? ', ' + this.dayLabel() : '';
-            return this.enabled ? this.cadenceLabel() + day + time : 'Pausada. Os nodes não fazem backup sozinhos.';
+            return this.enabled ? this.cadenceLabel() + day + time : 'Pausada. Os equipamentos não fazem backup sozinhos.';
         }
      }">
     <div class="routine-form-header">
@@ -29,7 +29,7 @@
                     Agendamento
                 </div>
                 <h1 class="page-title">{{ if .IsEdit }}Editar rotina{{ else }}Nova rotina{{ end }}</h1>
-                <p class="page-desc">{{ if .IsEdit }}Mude o horário de todos os nodes da rotina de uma vez.{{ else }}Crie um horário de backup para vários nodes.{{ end }}</p>
+                <p class="page-desc">{{ if .IsEdit }}Mude o horário de todos os equipamentos da rotina de uma vez.{{ else }}Crie um horário de backup para vários equipamentos.{{ end }}</p>
             </div>
         </div>
     </div>
@@ -47,7 +47,7 @@
                 <i class="bx bx-id-card"></i>
                 <div>
                     <h2>Identificação da rotina</h2>
-                    <p>Use um nome claro, porque os nodes e a importação por CSV usam esse nome.</p>
+                    <p>Use um nome claro, porque os equipamentos e a importação por CSV usam esse nome.</p>
                 </div>
             </div>
 
@@ -126,7 +126,7 @@
                     <input type="checkbox" name="enabled" x-model="enabled" {{ if or (not .Routine.ID) .Routine.Enabled }}checked{{ end }} />
                     <span>
                         <strong x-text="enabled ? 'Rotina ativa' : 'Rotina pausada'"></strong>
-                        <small x-text="enabled ? 'Os nodes fazem backup sozinhos.' : 'Os nodes continuam na rotina, mas o backup automático não roda.'"></small>
+                        <small x-text="enabled ? 'Os equipamentos fazem backup sozinhos.' : 'Os equipamentos continuam na rotina, mas o backup automático não roda.'"></small>
                     </span>
                     <i :class="enabled ? 'bx bx-check-circle' : 'bx bx-pause-circle'"></i>
                 </label>
@@ -152,10 +152,10 @@
                     <i class="bx bx-info-circle"></i>
                 </div>
                 <h2>O que muda</h2>
-                <p>Os nodes da rotina têm a mesma frequência. Pausar interrompe os backups automáticos sem tirar os nodes dela.</p>
+                <p>Os equipamentos da rotina têm a mesma frequência. Pausar interrompe os backups automáticos sem tirar os equipamentos dela.</p>
                 <div class="routine-side-list">
-                    <span><i class="bx bx-check-circle"></i>Os nodes continuam visíveis na rotina</span>
-                    <span><i class="bx bx-check-circle"></i>Não dá para apagar enquanto houver nodes usando</span>
+                    <span><i class="bx bx-check-circle"></i>Os equipamentos continuam visíveis na rotina</span>
+                    <span><i class="bx bx-check-circle"></i>Não dá para apagar enquanto houver equipamentos usando</span>
                     <span><i class="bx bx-check-circle"></i>O backup manual continua funcionando</span>
                 </div>
             </div>
@@ -163,7 +163,7 @@
             {{ if .IsEdit }}
             <div class="routine-side-card">
                 <div class="routine-side-title">
-                    <span>Nodes que usam</span>
+                    <span>Equipamentos que usam</span>
                     <strong>{{ len .Routine.Nodes }}</strong>
                 </div>
                 {{ if .Routine.Nodes }}
@@ -176,7 +176,7 @@
                     {{ end }}
                 </div>
                 {{ else }}
-                <p class="routine-side-muted">Nenhum node usa esta rotina ainda.</p>
+                <p class="routine-side-muted">Nenhum equipamento usa esta rotina ainda.</p>
                 {{ end }}
             </div>
             {{ end }}

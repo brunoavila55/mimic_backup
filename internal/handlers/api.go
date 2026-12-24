@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -13,6 +14,13 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/session"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
+)
+
+const (
+	maxHistoryVersions = 100
+	maxHistoryFailures = 30
+	// noVersion names the left side when there is nothing older to compare with.
+	noVersion = "sem versão anterior"
 )
 
 type APIHandler struct {
@@ -245,6 +253,10 @@ func (h *APIHandler) Dashboard(c *fiber.Ctx) error {
 	for _, backup := range snapshot.RecentChanges {
 		dto.RecentChanges = append(dto.RecentChanges, backupDTO(backup, false))
 	}
+	// The log is only for who can audit, here as in the settings.
+	if role, _ := c.Locals("role").(string); !access.Allows(role, access.ViewAudit) {
+		snapshot.RecentActivity = nil
+	}
 	for _, entry := range snapshot.RecentActivity {
 		dto.RecentActivity = append(dto.RecentActivity, apiActivityDTO{
 			ID: entry.ID, Level: entry.Level, Category: entry.Category,
@@ -261,7 +273,7 @@ func (h *APIHandler) ListNodes(c *fiber.Ctx) error {
 	}
 	result, err := (&NodeHandler{DB: h.DB}).loadNodeList(filters, time.Now())
 	if err != nil {
-		return writeAPIError(c, fiber.StatusInternalServerError, "nodes_unavailable", "Não foi possível carregar os nodes.", nil)
+		return writeAPIError(c, fiber.StatusInternalServerError, "nodes_unavailable", "Não foi possível carregar os equipamentos.", nil)
 	}
 	nodes := make([]apiNodeDTO, 0, len(result.Nodes))
 	for _, node := range result.Nodes {
@@ -276,16 +288,25 @@ func (h *APIHandler) ListNodes(c *fiber.Ctx) error {
 func (h *APIHandler) Node(c *fiber.Ctx) error {
 	var node models.Node
 	if err := h.DB.Preload("Routine").Preload("Credential").Where("id = ?", c.Params("id")).First(&node).Error; err != nil {
-		return writeAPIError(c, fiber.StatusNotFound, "not_found", "Node não encontrado.", nil)
+		return writeAPIError(c, fiber.StatusNotFound, "not_found", "Equipamento não encontrado.", nil)
 	}
-	var backups []models.NodeBackup
-	if err := h.DB.Where("node_id = ?", node.ID).Order("version desc").Limit(100).Find(&backups).Error; err != nil {
-		return writeAPIError(c, fiber.StatusInternalServerError, "backups_unavailable", "Não foi possível carregar o histórico.", nil)
+	// Versions and failures have separate limits, so a device that keeps failing never hides its versions.
+	items := make([]apiBackupDTO, 0, maxHistoryVersions)
+	for status, limit := range map[string]int{"success": maxHistoryVersions, "error": maxHistoryFailures} {
+		var backups []models.NodeBackup
+		if err := h.DB.Omit("config").Where("node_id = ? AND status = ?", node.ID, status).Order("created_at desc, id desc").Limit(limit).Find(&backups).Error; err != nil {
+			return writeAPIError(c, fiber.StatusInternalServerError, "backups_unavailable", "Não foi possível carregar o histórico.", nil)
+		}
+		for _, backup := range backups {
+			items = append(items, backupDTO(backup, false))
+		}
 	}
-	items := make([]apiBackupDTO, 0, len(backups))
-	for _, backup := range backups {
-		items = append(items, backupDTO(backup, false))
-	}
+	sort.Slice(items, func(i, j int) bool {
+		if items[i].CreatedAt.Equal(items[j].CreatedAt) {
+			return items[i].ID > items[j].ID
+		}
+		return items[i].CreatedAt.After(items[j].CreatedAt)
+	})
 	return c.JSON(fiber.Map{"data": fiber.Map{"node": nodeDTO(node), "backups": items}})
 }
 
@@ -329,9 +350,12 @@ func (h *APIHandler) BackupDiff(c *fiber.Ctx) error {
 	if err := h.DB.Where("id = ?", c.Params("id")).First(&current).Error; err != nil {
 		return writeAPIError(c, fiber.StatusNotFound, "not_found", "Backup não encontrado.", nil)
 	}
+	if current.Status != "success" {
+		return writeAPIError(c, fiber.StatusConflict, "backup_failed", "Este backup falhou e não trouxe configuração para comparar.", nil)
+	}
 	var previous models.NodeBackup
 	err := h.DB.Where("node_id = ? AND version < ? AND status = ?", current.NodeID, current.Version, "success").Order("version desc").First(&previous).Error
-	left, label := "", "None"
+	left, label := "", noVersion
 	if err == nil {
 		left, label = previous.Config, fmt.Sprintf("v%d", previous.Version)
 	} else if err != gorm.ErrRecordNotFound {
@@ -349,11 +373,11 @@ func (h *APIHandler) CompareBackups(c *fiber.Ctx) error {
 	if err := h.DB.Where("id = ?", rightID).First(&right).Error; err != nil {
 		return writeAPIError(c, fiber.StatusNotFound, "not_found", "O backup escolhido não foi encontrado.", nil)
 	}
-	leftContent, leftLabel := "", "None"
+	leftContent, leftLabel := "", noVersion
 	if leftID := c.Query("left_id"); leftID != "" && leftID != "0" {
 		var left models.NodeBackup
 		if err := h.DB.Where("id = ? AND node_id = ?", leftID, right.NodeID).First(&left).Error; err != nil {
-			return writeAPIError(c, fiber.StatusNotFound, "not_found", "O backup base não foi encontrado neste node.", nil)
+			return writeAPIError(c, fiber.StatusNotFound, "not_found", "O backup base não foi encontrado neste equipamento.", nil)
 		}
 		leftContent, leftLabel = left.Config, fmt.Sprintf("v%d", left.Version)
 	}

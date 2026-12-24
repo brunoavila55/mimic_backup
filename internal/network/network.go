@@ -37,8 +37,10 @@ type Module struct {
 	API    http.Handler // behind Mimic's login, see api.WithUser
 	Public http.Handler // /mcp, /oauth/* and /.well-known/*
 
-	db   *pgxpool.Pool
-	done sync.WaitGroup
+	db    *pgxpool.Pool
+	nodes *nodes.Sync
+	log   *slog.Logger
+	done  sync.WaitGroup
 }
 
 // key reads an override in base64 or derives the key from SECRET_KEY. The override exists to
@@ -111,11 +113,19 @@ func New(ctx context.Context, dsn string) (*Module, error) {
 		Cfg: &httpapi.Config{AppBaseURL: base, EncryptionKey: encryption, RedactionHMACKey: redaction, MaxUploadBytes: maxUpload},
 		DB:  db, Q: store.New(db), Auth: service, Log: log, MCP: mcpserver.New(db, service, base),
 	}
-	m := &Module{API: srv.API(), Public: srv.Public(), db: db}
-	sync := nodes.New(db, backup.New(db, encryption, redaction, maxUpload), log)
-	m.done.Go(func() { sync.Run(ctx) })
+	m := &Module{API: srv.API(), Public: srv.Public(), db: db, log: log}
+	m.nodes = nodes.New(db, backup.New(db, encryption, redaction, maxUpload), log)
+	m.done.Go(func() { m.nodes.Run(ctx) })
 	m.done.Go(func() { m.sweep(ctx, service, log) })
 	return m, nil
+}
+
+// NodesChanged links new nodes to devices now, so what was just saved is already on the list.
+// An error is only logged, because the synchronization tries again soon.
+func (m *Module) NodesChanged(ctx context.Context) {
+	if err := m.nodes.Link(ctx); err != nil {
+		m.log.Error("link nodes", "error", err)
+	}
 }
 
 // sweep returns abandoned readings to the queue and removes what expired.

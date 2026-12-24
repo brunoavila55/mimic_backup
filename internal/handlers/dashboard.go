@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"mimic/internal/models"
+	"mimic/internal/notify"
 	"os"
 	"strings"
 	"time"
@@ -125,7 +126,7 @@ func dashboardAttentionItem(node models.Node, now time.Time) DashboardAttentionI
 	} else if node.LastBackupAt == nil {
 		item.Label = "Sem backup"
 		item.Title = "Falta o primeiro backup"
-		item.Detail = "Este node está ativo, mas ainda não tem nenhum backup com sucesso."
+		item.Detail = "Está ativo, mas ainda não tem nenhum backup com sucesso."
 	} else {
 		item.Detail = fmt.Sprintf("O último backup com sucesso foi há %s.", shortDuration(now.Sub(*node.LastBackupAt)))
 	}
@@ -214,11 +215,11 @@ func (h *DashboardHandler) loadDashboard(now time.Time) (DashboardSnapshot, erro
 	if err := h.DB.Model(&models.Node{}).Select(`
 		COUNT(*) AS total_nodes,
 		COUNT(*) FILTER (WHERE enabled = TRUE) AS active_nodes,
-		COUNT(*) FILTER (WHERE enabled = TRUE AND last_status = 'success' AND last_backup_at >= ?) AS healthy_nodes,
+		COUNT(*) FILTER (WHERE enabled = TRUE AND last_status = 'success' AND (last_backup_at >= ? OR next_backup_at > ?)) AS healthy_nodes,
 		COUNT(*) FILTER (WHERE enabled = TRUE AND last_status = 'error') AS failed_nodes,
-		COUNT(*) FILTER (WHERE enabled = TRUE AND (last_status IS NULL OR last_status <> 'error') AND (last_backup_at IS NULL OR last_backup_at < ?)) AS silent_nodes,
+		COUNT(*) FILTER (WHERE enabled = TRUE AND (last_status IS NULL OR last_status <> 'error') AND (last_backup_at IS NULL OR (last_backup_at < ? AND (next_backup_at IS NULL OR next_backup_at <= ?)))) AS silent_nodes,
 		COUNT(*) FILTER (WHERE enabled = TRUE AND next_backup_at > ?) AS scheduled_nodes
-	`, threshold, threshold, now).Scan(&nodes).Error; err != nil {
+	`, threshold, now, threshold, now, now).Scan(&nodes).Error; err != nil {
 		return snapshot, fmt.Errorf("load fleet summary: %w", err)
 	}
 
@@ -259,8 +260,8 @@ func (h *DashboardHandler) loadDashboard(now time.Time) (DashboardSnapshot, erro
 	var attentionNodes []models.Node
 	if err := h.DB.Where(`enabled = TRUE AND (
 		last_status = 'error' OR
-		((last_status IS NULL OR last_status <> 'error') AND (last_backup_at IS NULL OR last_backup_at < ?))
-	)`, threshold).
+		((last_status IS NULL OR last_status <> 'error') AND (last_backup_at IS NULL OR (last_backup_at < ? AND (next_backup_at IS NULL OR next_backup_at <= ?))))
+	)`, threshold, now).
 		Order("CASE WHEN last_status = 'error' THEN 0 ELSE 1 END").
 		Order("last_backup_at ASC NULLS FIRST").
 		Limit(dashboardAttentionLimit).
@@ -321,7 +322,7 @@ func (h *DashboardHandler) loadDashboard(now time.Time) (DashboardSnapshot, erro
 		snapshot.SFTP.Tone = "muted"
 		snapshot.SFTP.Detail = "O envio remoto não foi configurado"
 	case !settings.Enabled:
-		snapshot.SFTP.State = "Paused"
+		snapshot.SFTP.State = "Pausado"
 		snapshot.SFTP.Tone = "warning"
 		snapshot.SFTP.Detail = "Configurado, mas com o envio automático pausado"
 	case settings.LastExportStatus == "error" || settings.LastExportStatus == "partial":
@@ -329,7 +330,7 @@ func (h *DashboardHandler) loadDashboard(now time.Time) (DashboardSnapshot, erro
 		snapshot.SFTP.Tone = "danger"
 		snapshot.SFTP.Detail = "O último envio não terminou"
 	default:
-		snapshot.SFTP.State = "Operational"
+		snapshot.SFTP.State = "Funcionando"
 		snapshot.SFTP.Tone = "success"
 		snapshot.SFTP.Detail = "O envio remoto está ativo"
 	}
@@ -352,7 +353,7 @@ func (h *DashboardHandler) GetDashboard(c *fiber.Ctx) error {
 	if err != nil {
 		log.Printf("[Dashboard] Failed to build operations snapshot: %v", err)
 		if partialRequest {
-			c.Set("HX-Trigger", `{"showNotification":{"message":"Dashboard refresh failed. The previous data was kept.","type":"error"}}`)
+			notify.Set(c, "Não foi possível atualizar. Os dados anteriores continuam na tela.", "error")
 			return c.SendStatus(fiber.StatusInternalServerError)
 		}
 		data["LoadError"] = "Não foi possível carregar os dados. Atualize a página ou veja os registros do app."

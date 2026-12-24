@@ -185,14 +185,23 @@ type McpToken struct {
 }
 
 type Node struct {
-	ID          int64      `json:"id"`
-	Name        string     `json:"name"`
-	Vendor      string     `json:"vendor"`
-	Group       string     `json:"group"`
-	DeviceModel string     `json:"device_model"`
-	OsVersion   string     `json:"os_version"`
-	Serial      string     `json:"serial"`
-	DeletedAt   *time.Time `json:"deleted_at"`
+	ID               int64      `json:"id"`
+	Name             string     `json:"name"`
+	Vendor           string     `json:"vendor"`
+	Group            string     `json:"group"`
+	DeviceModel      string     `json:"device_model"`
+	OsVersion        string     `json:"os_version"`
+	Serial           string     `json:"serial"`
+	Enabled          bool       `json:"enabled"`
+	Ip               string     `json:"ip"`
+	Port             int64      `json:"port"`
+	LastStatus       string     `json:"last_status"`
+	LastError        string     `json:"last_error"`
+	LastBackupAt     *time.Time `json:"last_backup_at"`
+	NextBackupAt     *time.Time `json:"next_backup_at"`
+	AlertSnoozeUntil *time.Time `json:"alert_snooze_until"`
+	Tags             string     `json:"tags"`
+	DeletedAt        *time.Time `json:"deleted_at"`
 }
 
 type NodeBackup struct {

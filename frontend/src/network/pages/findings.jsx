@@ -10,6 +10,7 @@ import { api, query } from '../lib/api'
 import { fmtAgo, fmtNumber, plural } from '../lib/format'
 import { useDebounced, useFilters, useMedia, useTitle } from '../lib/hooks'
 import { SEVERITIES, severityLabel } from '../lib/labels'
+import { useSession } from '../lib/session'
 
 const STATUS_VIEWS = {
   '': { label: 'Em aberto', status: 'aberto,confirmado' },
@@ -76,6 +77,7 @@ function Row({ finding: f, selected, onOpen }) {
 }
 
 export default function FindingsPage() {
+  const { user } = useSession()
   useTitle('Achados')
   const filters = useFilters()
   const severity = filters.list('severidade')
@@ -185,7 +187,7 @@ export default function FindingsPage() {
                 action={
                   <>
                     <Link to="/network/conectar" className={buttonClass('primary')}>Conectar sua IA</Link>
-                    <Link to="/network/enviar" className={buttonClass()}><Upload size={16} aria-hidden />Enviar backups</Link>
+                    {user.can_write && <Link to="/network/enviar" className={buttonClass()}><Upload size={16} aria-hidden />Enviar backups</Link>}
                   </>
                 }
               >

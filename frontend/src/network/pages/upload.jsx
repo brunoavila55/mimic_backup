@@ -189,7 +189,7 @@ export default function UploadPage() {
           </Section>
         )}
         <Pending />
-        <Notice title="As senhas são trocadas por códigos antes de o Claude ler">
+        <Notice title="As senhas são trocadas por códigos antes de a IA ler">
           O primeiro arquivo de cada marca, e qualquer um com trecho suspeito, só é liberado depois que você confere. IPs, nomes e descrições não são escondidos.
         </Notice>
       </div>

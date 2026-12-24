@@ -5,7 +5,7 @@
         frequency: '{{ if .Node.Frequency }}{{ .Node.Frequency }}{{ else }}24{{ end }}',
         backupHour: '{{ if .Node.BackupHour }}{{ .Node.BackupHour }}{{ else }}{{ end }}',
         getPreviewText() {
-            if (this.scheduleType === 'routine') return 'Este node segue o horário da rotina escolhida.';
+            if (this.scheduleType === 'routine') return 'Este equipamento segue o horário da rotina escolhida.';
             if (!this.backupHour) return 'Escolha um horário para ver quando o backup vai rodar.';
             let parts = this.backupHour.split(':');
             if (parts.length < 2) return 'Horário para começar o backup.';
@@ -28,14 +28,14 @@
      }">
     <div class="page-header node-form-header">
         <div class="flex items-center gap-3">
-            <a href="/nodes" class="btn btn-ghost btn-icon" aria-label="Voltar para os nodes"><i class="bx bx-arrow-back"></i></a>
+            <a href="/nodes" class="btn btn-ghost btn-icon" aria-label="Voltar para os equipamentos"><i class="bx bx-arrow-back"></i></a>
             <div>
                 <div class="nodes-eyebrow">
                     <i class="bx bx-network-chart"></i>
-                    Cadastro de node
+                    Cadastro de equipamento
                 </div>
                 <h1 class="page-title">{{ .Title }}</h1>
-                <p class="page-desc">{{ if .Node.ID }}Atualize os dados, o acesso e o backup deste node.{{ else }}Cadastre um equipamento e diga como o Mimic entra nele e faz o backup.{{ end }}</p>
+                <p class="page-desc">{{ if .Node.ID }}Atualize os dados, o acesso e o backup deste equipamento.{{ else }}Cadastre um equipamento e diga como o Mimic entra nele e faz o backup.{{ end }}</p>
             </div>
         </div>
     </div>
@@ -160,7 +160,7 @@
                     <div class="form-group">
                         <label class="form-label">Credencial SSH</label>
                         <select name="credential_id" class="form-input" x-model="credentialId">
-                            <option value="">Usuário e senha só deste node</option>
+                            <option value="">Usuário e senha só deste equipamento</option>
                             {{ range .Credentials }}
                             <option value="{{ .ID }}" {{ if $.Node.CredentialID }}{{ if eq .ID (deref $.Node.CredentialID) }}selected{{ end }}{{ end }}>{{ .Name }} ({{ .Username }})</option>
                             {{ end }}
@@ -183,7 +183,7 @@
 
                     <div x-show="credentialId" x-cloak class="node-auth-note">
                         <i class="bx bx-check-shield"></i>
-                        <span>Este node vai entrar com a credencial escolhida.</span>
+                        <span>Este equipamento vai entrar com a credencial escolhida.</span>
                     </div>
                 </div>
             </section>
@@ -194,7 +194,7 @@
                         <i class="bx bx-time-five"></i>
                         <div>
                             <strong>Backup</strong>
-                            <span>Escolha se este node tem horário próprio ou segue uma rotina.</span>
+                            <span>Escolha se este equipamento tem horário próprio ou segue uma rotina.</span>
                         </div>
                     </div>
                 </div>
@@ -278,7 +278,7 @@
                 <a href="/nodes" class="btn btn-secondary">Cancelar</a>
                 <button type="submit" class="btn btn-primary">
                     <i class="bx bx-save"></i>
-                    Salvar node
+                    Salvar equipamento
                 </button>
             </div>
         </div>

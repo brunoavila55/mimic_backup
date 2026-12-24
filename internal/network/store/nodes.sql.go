@@ -7,6 +7,7 @@ package store
 
 import (
 	"context"
+	"time"
 )
 
 const adoptDevice = `-- name: AdoptDevice :execrows
@@ -107,6 +108,61 @@ WHERE n.id = d.node_id AND n.name <> d.node_name
 func (q *Queries) FollowNodeNames(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, followNodeNames)
 	return err
+}
+
+const listCollections = `-- name: ListCollections :many
+SELECT d.id AS device_id, n.id AS node_id, COALESCE(n.ip, '')::text AS ip, COALESCE(n.port, 22)::int AS port,
+  COALESCE(n.enabled, false)::boolean AS enabled, COALESCE(n.last_status, 'never')::text AS last_status, COALESCE(n.last_error, '')::text AS last_error,
+  n.last_backup_at, n.next_backup_at, n.alert_snooze_until, COALESCE(n.tags, '')::text AS tags
+FROM devices d JOIN public.nodes n ON n.id = d.node_id AND n.deleted_at IS NULL
+WHERE $1::bigint IS NULL OR d.id = $1
+`
+
+type ListCollectionsRow struct {
+	DeviceID         int64      `json:"device_id"`
+	NodeID           int64      `json:"node_id"`
+	Ip               string     `json:"ip"`
+	Port             int32      `json:"port"`
+	Enabled          bool       `json:"enabled"`
+	LastStatus       string     `json:"last_status"`
+	LastError        string     `json:"last_error"`
+	LastBackupAt     *time.Time `json:"last_backup_at"`
+	NextBackupAt     *time.Time `json:"next_backup_at"`
+	AlertSnoozeUntil *time.Time `json:"alert_snooze_until"`
+	Tags             string     `json:"tags"`
+}
+
+// How Mimic collects each device by SSH. Only for the screens: the AI does not need it.
+func (q *Queries) ListCollections(ctx context.Context, deviceID *int64) ([]ListCollectionsRow, error) {
+	rows, err := q.db.Query(ctx, listCollections, deviceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCollectionsRow{}
+	for rows.Next() {
+		var i ListCollectionsRow
+		if err := rows.Scan(
+			&i.DeviceID,
+			&i.NodeID,
+			&i.Ip,
+			&i.Port,
+			&i.Enabled,
+			&i.LastStatus,
+			&i.LastError,
+			&i.LastBackupAt,
+			&i.NextBackupAt,
+			&i.AlertSnoozeUntil,
+			&i.Tags,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const markNodeBackup = `-- name: MarkNodeBackup :exec

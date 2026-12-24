@@ -28,7 +28,7 @@ function Status({ token, waiting }) {
     <div role="status">
       {token ? (
         <Notice tone="ok" title="Conectado">
-          {token.last_used_at ? `Última consulta ${fmtAgo(token.last_used_at)}. ` : ''}Para desconectar, use as <Link to="/network/configuracoes" className={underline}>Configurações</Link>.
+          {token.last_used_at ? `Última consulta ${fmtAgo(token.last_used_at)}. ` : ''}Para desconectar, use as <Link to="/settings/ia" className={underline}>Configurações</Link>.
         </Notice>
       ) : (
         waiting && <Notice><span className="inline-flex items-center gap-2"><LoaderCircle size={16} className="animate-spin" aria-hidden /> {waiting}</span></Notice>
@@ -101,7 +101,7 @@ function CodeSteps({ tokens, url, created, setCreated }) {
           {created ? (
             <>
               <CommandBlock label="Terminal onde você usa o Claude Code" text={`claude mcp add --transport http mimic ${url} \\\n  --header "Authorization: Bearer ${created.token}"`} />
-              <Notice tone="warn">Copie agora. O token não aparece de novo. Se perder, crie outro e revogue este em <Link to="/network/configuracoes" className="underline underline-offset-4">Configurações</Link>.</Notice>
+              <Notice tone="warn">Copie agora. O token não aparece de novo. Se perder, crie outro e revogue este em <Link to="/settings/ia" className="underline underline-offset-4">Configurações</Link>.</Notice>
             </>
           ) : (
             <p className="text-sm text-ink-2">O comando aparece aqui assim que você criar o token.</p>

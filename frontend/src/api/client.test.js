@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiFetch } from './client'
+import { action, ApiError, apiFetch } from './client'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -25,5 +25,28 @@ describe('apiFetch', () => {
       name: 'ApiError', code: 'forbidden', status: 403,
     }))
     await request.catch((error) => expect(error).toBeInstanceOf(ApiError))
+  })
+})
+
+describe('action', () => {
+  const answer = (notice, status = 200) => vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status, headers: notice ? { 'HX-Trigger': JSON.stringify({ showNotification: notice }) } : {} }))
+
+  it('returns the message of the server', async () => {
+    const fetchMock = answer({ message: 'Backup iniciado.', type: 'success' })
+    await expect(action('/nodes/1/trigger')).resolves.toBe('Backup iniciado.')
+    expect(fetchMock).toHaveBeenCalledWith('/nodes/1/trigger', expect.objectContaining({ method: 'POST', headers: { 'HX-Request': 'true' } }))
+  })
+
+  it('fails when the server refuses, even with status 200', async () => {
+    answer({ message: 'Credencial em uso.', type: 'error' })
+    await expect(action('/settings/credentials/1', { method: 'DELETE' })).rejects.toThrow('Credencial em uso.')
+  })
+
+  it('tells the app when the session ended', async () => {
+    const ended = vi.fn()
+    window.addEventListener('session-ended', ended, { once: true })
+    answer(null, 401)
+    await expect(action('/nodes/1/trigger')).rejects.toEqual(expect.objectContaining({ status: 401 }))
+    expect(ended).toHaveBeenCalled()
   })
 })

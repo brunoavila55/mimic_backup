@@ -27,7 +27,7 @@ var labels = map[string]string{
 	"credential":    "Credencial",
 	"export":        "Envio",
 	"network":       "Rede",
-	"node":          "Node",
+	"node":          "Equipamento",
 	"routine":       "Rotina",
 	"sftp":          "SFTP",
 	"system":        "Sistema",

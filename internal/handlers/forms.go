@@ -3,8 +3,8 @@ package handlers
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/csv"
-	"encoding/json"
 	"fmt"
 	"image"
 	_ "image/jpeg"
@@ -13,6 +13,7 @@ import (
 	"log"
 	"mimic/internal/access"
 	"mimic/internal/models"
+	"mimic/internal/notify"
 	"mimic/internal/services/alert"
 	"mimic/internal/services/sftp"
 	"mimic/pkg/crypto"
@@ -36,6 +37,18 @@ type FormHandler struct {
 	DB    *gorm.DB
 	Store *session.Store
 	Sftp  *sftp.SftpService
+	// NodesChanged brings a change in the nodes to the network map right away. Optional.
+	NodesChanged func(context.Context)
+}
+
+func (h *FormHandler) nodesChanged() {
+	if h.NodesChanged == nil {
+		return
+	}
+	// Fiber reuses its request context after the answer, so it must not reach the database driver.
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	h.NodesChanged(ctx)
 }
 
 var userMutationMu sync.Mutex
@@ -45,20 +58,7 @@ func setNotification(c *fiber.Ctx, message, kind string) {
 }
 
 func setNotificationWithEvents(c *fiber.Ctx, message, kind string, events ...string) {
-	trigger := fiber.Map{
-		"showNotification": fiber.Map{
-			"message": message,
-			"type":    kind,
-		},
-	}
-	for _, event := range events {
-		trigger[event] = fiber.Map{}
-	}
-	payload, err := json.Marshal(trigger)
-	if err != nil {
-		return
-	}
-	c.Set("HX-Trigger", string(payload))
+	notify.Set(c, message, kind, events...)
 }
 
 // ── Node Forms ─────────────────────────────────────────
@@ -179,7 +179,7 @@ func detectCSVDelimiter(reader *bufio.Reader) rune {
 }
 
 func renderNodeImport(c *fiber.Ctx, data fiber.Map) error {
-	data["Title"] = "Importar nodes"
+	data["Title"] = "Importar equipamentos"
 	data["Username"] = c.Locals("username")
 	data["Avatar"] = c.Locals("avatar")
 	data["Role"] = c.Locals("role")
@@ -209,14 +209,15 @@ func (h *FormHandler) nodeGroups() []string {
 }
 
 func (h *FormHandler) NewNode(c *fiber.Ctx) error {
-	return h.renderNodeForm(c, models.Node{}, "", 0)
+	// The list may send a device that was added by hand and will now be collected.
+	return h.renderNodeForm(c, models.Node{Name: strings.TrimSpace(c.Query("name")), Vendor: normalizeNodeVendor(c.Query("vendor"))}, "", 0)
 }
 
 func (h *FormHandler) EditNode(c *fiber.Ctx) error {
 	id := c.Params("id")
 	var node models.Node
 	if err := h.DB.Where("id = ?", id).First(&node).Error; err != nil {
-		return c.Status(404).SendString("Node não encontrado")
+		return c.Status(404).SendString("Equipamento não encontrado")
 	}
 
 	return h.renderNodeForm(c, node, "", 0)
@@ -242,9 +243,9 @@ func (h *FormHandler) renderNodeForm(c *fiber.Ctx, node models.Node, errMsg stri
 
 	groups := h.nodeGroups()
 
-	title := "Novo node"
+	title := "Novo equipamento com SSH"
 	if node.ID != 0 {
-		title = "Edit " + node.Name
+		title = "Editar " + node.Name
 	}
 
 	return c.Render("node_form", fiber.Map{
@@ -268,7 +269,7 @@ func (h *FormHandler) SaveNode(c *fiber.Ctx) error {
 
 	if id != "" {
 		if err := h.DB.Where("id = ?", id).First(&node).Error; err != nil {
-			return c.Status(404).SendString("Node não encontrado")
+			return c.Status(404).SendString("Equipamento não encontrado")
 		}
 	}
 
@@ -278,7 +279,7 @@ func (h *FormHandler) SaveNode(c *fiber.Ctx) error {
 	node.Username = strings.TrimSpace(c.FormValue("username"))
 
 	if node.Name == "" || node.IP == "" {
-		return h.renderNodeForm(c, node, "Informe o nome e o IP do node.", fiber.StatusBadRequest)
+		return h.renderNodeForm(c, node, "Informe o nome e o IP do equipamento.", fiber.StatusBadRequest)
 	}
 	if !supportedNodeVendors[node.Vendor] {
 		return h.renderNodeForm(c, node, "Marca inválida.", fiber.StatusBadRequest)
@@ -348,11 +349,12 @@ func (h *FormHandler) SaveNode(c *fiber.Ctx) error {
 
 	if err := h.DB.Save(&node).Error; err != nil {
 		log.Printf("[Node] Failed to save node: %v", err)
-		return h.renderNodeForm(c, node, "Não foi possível salvar o node.", fiber.StatusInternalServerError)
+		return h.renderNodeForm(c, node, "Não foi possível salvar o equipamento.", fiber.StatusInternalServerError)
 	}
-	writeAuditLog(h.DB, c, "success", "node", "Node salvo", "node="+node.Name)
+	writeAuditLog(h.DB, c, "success", "node", "Equipamento salvo", "node="+node.Name)
+	h.nodesChanged()
 
-	setNotification(c, "Node salvo", "success")
+	setNotification(c, "Equipamento salvo", "success")
 	return c.Redirect("/nodes")
 }
 
@@ -360,11 +362,11 @@ func (h *FormHandler) DeleteNodeConfirm(c *fiber.Ctx) error {
 	id := c.Params("id")
 	var node models.Node
 	if err := h.DB.Where("id = ?", id).First(&node).Error; err != nil {
-		return c.Status(404).SendString("Node não encontrado")
+		return c.Status(404).SendString("Equipamento não encontrado")
 	}
 
 	return c.Render("node_confirm_delete", fiber.Map{
-		"Title":        "Delete " + node.Name,
+		"Title":        "Apagar " + node.Name,
 		"Username":     c.Locals("username"),
 		"Avatar":       c.Locals("avatar"),
 		"Role":         c.Locals("role"),
@@ -382,12 +384,13 @@ func (h *FormHandler) DeleteNode(c *fiber.Ctx) error {
 		return tx.Where("id = ?", id).Delete(&models.Node{}).Error
 	})
 	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).SendString("Não foi possível apagar o node")
+		return c.Status(fiber.StatusInternalServerError).SendString("Não foi possível apagar o equipamento")
 	}
-	writeAuditLog(h.DB, c, "warning", "node", "Node apagado", "node_id="+id)
+	writeAuditLog(h.DB, c, "warning", "node", "Coleta por SSH apagada", "node_id="+id)
+	h.nodesChanged()
 
 	if c.Get("HX-Request") == "true" {
-		setNotification(c, "Node apagado", "success")
+		setNotification(c, "Equipamento apagado", "success")
 		return c.SendString("")
 	}
 
@@ -629,28 +632,31 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 
 		if err := h.DB.Create(&node).Error; err != nil {
 			errorCount++
-			errors = append(errors, fmt.Sprintf("Line %d (%s): %v", lineNum, nodeName, err))
+			errors = append(errors, fmt.Sprintf("Linha %d (%s): %v", lineNum, nodeName, err))
 			continue
 		}
 
 		successCount++
 	}
 
+	if successCount > 0 {
+		h.nodesChanged()
+	}
 	issueCount := errorCount + warningCount
 	if rowCount == 0 {
-		return renderNodeImport(c, fiber.Map{"Error": "Nenhum node no CSV."})
+		return renderNodeImport(c, fiber.Map{"Error": "Nenhum equipamento no CSV."})
 	}
 
 	if successCount == 0 {
 		return renderNodeImport(c, fiber.Map{
-			"Error":      "Nenhum node foi importado. Veja os erros abaixo.",
+			"Error":      "Nenhum equipamento foi importado. Veja os erros abaixo.",
 			"ErrorCount": issueCount,
 			"Errors":     errors,
 		})
 	}
 
 	return renderNodeImport(c, fiber.Map{
-		"Success":    fmt.Sprintf("%d nodes importados.", successCount),
+		"Success":    fmt.Sprintf("%d equipamentos importados.", successCount),
 		"ErrorCount": issueCount,
 		"Errors":     errors,
 	})
@@ -665,7 +671,7 @@ func (h *FormHandler) renderUserForm(c *fiber.Ctx, user models.User, errMsg stri
 
 	title := "Novo usuário"
 	if user.ID != 0 {
-		title = "Edit " + user.Username
+		title = "Editar " + user.Username
 	}
 
 	var adminCount int64
@@ -874,7 +880,7 @@ func (h *FormHandler) renderCredentialForm(c *fiber.Ctx, credential models.Crede
 
 	title := "Nova credencial"
 	if credential.ID != 0 {
-		title = "Edit " + credential.Name
+		title = "Editar " + credential.Name
 	}
 
 	return c.Render("credential_form", fiber.Map{
@@ -984,7 +990,7 @@ func (h *FormHandler) DeleteCredential(c *fiber.Ctx) error {
 	var linkedNodes int64
 	h.DB.Model(&models.Node{}).Where("credential_id = ?", credential.ID).Count(&linkedNodes)
 	if linkedNodes > 0 {
-		message := fmt.Sprintf("%d node(s) usam esta credencial. Tire-a dos nodes antes de apagar.", linkedNodes)
+		message := fmt.Sprintf("%d equipamento(s) usam esta credencial. Troque a credencial deles antes de apagar.", linkedNodes)
 		if c.Get("HX-Request") == "true" {
 			setNotification(c, message, "error")
 			c.Set("HX-Reswap", "none")
@@ -1024,7 +1030,7 @@ func (h *FormHandler) renderRoutineForm(c *fiber.Ctx, routine models.BackupRouti
 
 	title := "Nova rotina"
 	if routine.ID != 0 {
-		title = "Edit " + routine.Name
+		title = "Editar " + routine.Name
 	}
 
 	return c.Render("routine_form", fiber.Map{
@@ -1134,7 +1140,7 @@ func (h *FormHandler) DeleteRoutine(c *fiber.Ctx) error {
 	var linkedNodes int64
 	h.DB.Model(&models.Node{}).Where("routine_id = ?", routine.ID).Count(&linkedNodes)
 	if linkedNodes > 0 {
-		message := fmt.Sprintf("%d node(s) usam esta rotina. Mude-os de rotina antes de apagar.", linkedNodes)
+		message := fmt.Sprintf("%d equipamento(s) usam esta rotina. Mude-os de rotina antes de apagar.", linkedNodes)
 		if c.Get("HX-Request") == "true" {
 			setNotification(c, message, "error")
 			c.Set("HX-Reswap", "none")
@@ -1630,7 +1636,7 @@ func (h *FormHandler) PostSync(c *fiber.Ctx) error {
 	if failureCount > 0 {
 		setNotificationWithEvents(c, fmt.Sprintf("Envio parcial: %d enviados, %d com falha", successCount, failureCount), "warning", "exportSyncCompleted")
 	} else {
-		setNotificationWithEvents(c, fmt.Sprintf("Envio concluído: %d nodes", successCount), "success", "exportSyncCompleted")
+		setNotificationWithEvents(c, fmt.Sprintf("Envio concluído: %d equipamentos", successCount), "success", "exportSyncCompleted")
 	}
 	return c.SendStatus(200)
 }
@@ -1649,7 +1655,7 @@ func (h *FormHandler) renderAlertRuleForm(c *fiber.Ctx, rule models.AlertRule, e
 
 	title := "Nova regra de alerta"
 	if rule.ID != 0 {
-		title = "Edit " + rule.Name
+		title = "Editar " + rule.Name
 	}
 
 	var groups []string
@@ -1915,7 +1921,7 @@ func (h *FormHandler) SnoozeNode(c *fiber.Ctx) error {
 
 	var node models.Node
 	if err := h.DB.Where("id = ?", id).First(&node).Error; err != nil {
-		setNotification(c, "Node não encontrado", "error")
+		setNotification(c, "Equipamento não encontrado", "error")
 		return c.SendStatus(404)
 	}
 
@@ -1932,7 +1938,7 @@ func (h *FormHandler) SnoozeNode(c *fiber.Ctx) error {
 		setNotification(c, "Não foi possível mudar os alertas", "error")
 		return c.SendStatus(fiber.StatusInternalServerError)
 	}
-	writeAuditLog(h.DB, c, "info", "node", "Alertas do node alterados", fmt.Sprintf("node=%s hours=%d", node.Name, hours))
+	writeAuditLog(h.DB, c, "info", "node", "Alertas do equipamento alterados", fmt.Sprintf("node=%s hours=%d", node.Name, hours))
 
 	c.Set("HX-Redirect", "/nodes")
 	return c.SendStatus(200)

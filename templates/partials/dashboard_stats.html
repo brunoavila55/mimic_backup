@@ -42,15 +42,15 @@
     <div class="dashboard-onboarding-copy">
         <span class="dashboard-eyebrow">Primeiros passos</span>
         <h2>Comece a proteger a sua rede</h2>
-        <p>Cadastre uma credencial, um node e uma rotina de backup. O Mimic começa a guardar o histórico sozinho.</p>
+        <p>Cadastre uma credencial, um equipamento e uma rotina de backup. O Mimic começa a guardar o histórico sozinho.</p>
         {{ if or (eq .Role "Administrator") (eq .Role "Operator") }}
         <div class="dashboard-onboarding-actions">
             <a href="/settings/credentials" class="btn btn-secondary">Cadastrar credenciais</a>
-            <a href="/nodes/new" class="btn btn-primary">Cadastrar o primeiro node</a>
+            <a href="/nodes/new" class="btn btn-primary">Cadastrar o primeiro equipamento</a>
         </div>
         {{ else }}
         <div class="dashboard-onboarding-actions">
-            <a href="/nodes" class="btn btn-secondary">Ver nodes</a>
+            <a href="/nodes" class="btn btn-secondary">Ver equipamentos</a>
         </div>
         {{ end }}
     </div>
@@ -70,13 +70,13 @@
         <div class="dashboard-status-copy">
             <span class="dashboard-eyebrow">Situação da rede</span>
             {{ if gt .Dashboard.Stats.AttentionNodes 0 }}
-            <h2>{{ .Dashboard.Stats.AttentionNodes }} nodes precisam de ação</h2>
+            <h2>{{ .Dashboard.Stats.AttentionNodes }} equipamentos precisam de ação</h2>
             <p>{{ .Dashboard.Stats.FailedNodes }} com falha e {{ .Dashboard.Stats.SilentNodes }} sem backup recente.</p>
             <a href="#attention-queue">Ver o que fazer</a>
             {{ else }}
             <h2>Está tudo em dia</h2>
-            <p>Todos os nodes ativos têm backup nas últimas 48 horas.</p>
-            <a href="/nodes">Ver os nodes</a>
+            <p>Todos os equipamentos ativos têm backup nas últimas 48 horas.</p>
+            <a href="/nodes">Ver os equipamentos</a>
             {{ end }}
         </div>
     </article>
@@ -84,7 +84,7 @@
     <div class="dashboard-metric-grid">
         <a href="/nodes?status=active" class="dashboard-metric-card">
             <span class="dashboard-metric-icon">FL</span>
-            <div><span>Nodes ativos</span><strong>{{ .Dashboard.Stats.ActiveNodes }}</strong><small>de {{ .Dashboard.Stats.TotalNodes }} cadastrados</small></div>
+            <div><span>Equipamentos ativos</span><strong>{{ .Dashboard.Stats.ActiveNodes }}</strong><small>de {{ .Dashboard.Stats.TotalNodes }} cadastrados</small></div>
         </a>
         <article class="dashboard-metric-card {{ if gt .Dashboard.Stats.Failed24h 0 }}metric-warning{{ else }}metric-success{{ end }}">
             <span class="dashboard-metric-icon">OK</span>
@@ -92,7 +92,7 @@
         </article>
         <a href="/nodes?status=error" class="dashboard-metric-card {{ if gt .Dashboard.Stats.AttentionNodes 0 }}metric-danger{{ end }}">
             <span class="dashboard-metric-icon">AT</span>
-            <div><span>Precisam de atenção</span><strong>{{ .Dashboard.Stats.AttentionNodes }}</strong><small>nodes com falha ou desatualizados</small></div>
+            <div><span>Precisam de atenção</span><strong>{{ .Dashboard.Stats.AttentionNodes }}</strong><small>equipamentos com falha ou desatualizados</small></div>
         </a>
         <article class="dashboard-metric-card {{ if gt .Dashboard.Stats.Changes24h 0 }}metric-info{{ end }}">
             <span class="dashboard-metric-icon">DF</span>
@@ -135,7 +135,7 @@
             {{ else }}
             <div class="dashboard-empty-state is-positive">
                 <span>OK</span>
-                <div><strong>Nada pendente</strong><p>Nenhum node com falha ou atrasado.</p></div>
+                <div><strong>Nada pendente</strong><p>Nenhum equipamento com falha ou atrasado.</p></div>
             </div>
             {{ end }}
         </article>
@@ -172,8 +172,8 @@
     <aside class="dashboard-secondary-column">
         <article class="dashboard-section-card dashboard-coverage-card">
             <header class="dashboard-section-header">
-                <div><span class="dashboard-eyebrow">Controles</span><h2>Cobertura e risco</h2><p>Situação dos nodes ativos.</p></div>
-                <a href="/nodes" class="dashboard-text-link">Ver nodes</a>
+                <div><span class="dashboard-eyebrow">Controles</span><h2>Cobertura e risco</h2><p>Situação dos equipamentos ativos.</p></div>
+                <a href="/nodes" class="dashboard-text-link">Ver equipamentos</a>
             </header>
             <div class="dashboard-coverage-list">
                 <div class="dashboard-coverage-row">
@@ -214,7 +214,7 @@
             {{ else }}
             <div class="dashboard-empty-state">
                 <span>--</span>
-                <div><strong>Nenhuma execução marcada</strong><p>Escolha uma rotina ou um horário para os nodes ativos.</p></div>
+                <div><strong>Nenhuma execução marcada</strong><p>Escolha uma rotina ou um horário para os equipamentos ativos.</p></div>
             </div>
             {{ end }}
         </article>
@@ -225,7 +225,7 @@
     <article class="dashboard-section-card">
         <header class="dashboard-section-header">
             <div><span class="dashboard-eyebrow">Configurações</span><h2>Mudanças recentes</h2><p>Últimos backups que trouxeram mudança.</p></div>
-            <a href="/nodes" class="dashboard-text-link">Abrir nodes</a>
+            <a href="/nodes" class="dashboard-text-link">Abrir equipamentos</a>
         </header>
         {{ if .Dashboard.RecentChanges }}
         <div class="dashboard-change-list">

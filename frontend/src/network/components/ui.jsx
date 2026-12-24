@@ -3,9 +3,13 @@ import {
   Check,
   CircleAlert,
   CircleCheck,
+  CircleDashed,
   CircleDot,
+  CirclePause,
   CircleSlash,
+  Clock,
   Copy,
+  Hand,
   Info,
   LoaderCircle,
   OctagonAlert,
@@ -15,7 +19,7 @@ import {
 } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
 import { copyText } from '../lib/clipboard'
-import { confidenceLabel, readingLabel, severityLabel, statusLabel } from '../lib/labels'
+import { collectionLabel, confidenceLabel, readingLabel, severityLabel, statusLabel } from '../lib/labels'
 
 export const cx = (...c) => c.filter(Boolean).join(' ')
 
@@ -190,6 +194,26 @@ export function Coverage({ value, reading }) {
   )
 }
 
+const collectionLook = {
+  em_dia: [CircleCheck, 'text-ok'],
+  atrasado: [Clock, 'text-warn'],
+  falhou: [OctagonAlert, 'text-danger'],
+  sem_backup: [CircleDashed, 'text-warn'],
+  pausado: [CirclePause, 'text-ink-3'],
+  manual: [Hand, 'text-ink-3'],
+}
+
+/** Situation of the SSH backup of a device. */
+export function CollectionBadge({ status = 'manual', children }) {
+  const [Icon, color] = collectionLook[status]
+  return (
+    <span className="inline-flex items-center gap-1.5 text-sm whitespace-nowrap">
+      <Icon size={16} className={cx('shrink-0', color)} aria-hidden />
+      <span>{collectionLabel[status]}{children}</span>
+    </span>
+  )
+}
+
 /* ---------- messages and states ---------- */
 
 const noticeLook = {
@@ -317,7 +341,7 @@ export function Dialog({ title, onClose, children, footer, wide }) {
       onClick={(e) => e.target === ref.current && onClose()}
       className={cx(
         'anim-fade m-auto max-h-[92dvh] w-[calc(100vw-1.5rem)] overflow-hidden rounded-panel bg-surface p-0 text-ink shadow-pop backdrop:bg-scrim',
-        wide ? 'max-w-2xl' : 'max-w-md',
+        wide === 'full' ? 'max-w-5xl' : wide ? 'max-w-2xl' : 'max-w-md',
       )}
     >
       <div className="flex max-h-[92dvh] flex-col">
@@ -387,13 +411,14 @@ export function useAction() {
       setBusy(true)
       try {
         const result = await fn()
-        await Promise.all(refresh.map((k) => client.invalidateQueries({ queryKey: [k] })))
-        if (success) toast(success, { action: undo && { label: 'Desfazer', run: undo } })
+        if (success) toast(typeof success === 'function' ? success(result) : success, { action: undo && { label: 'Desfazer', run: undo } })
         return result ?? true
       } catch (e) {
         toast(e.message, { tone: 'danger' })
         return false
       } finally {
+        // Also after an error: the screen may be showing something that no longer exists.
+        await Promise.all(refresh.map((k) => client.invalidateQueries({ queryKey: [k] })))
         setBusy(false)
       }
     },

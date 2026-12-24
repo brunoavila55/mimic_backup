@@ -5,7 +5,7 @@
                 <i class="bx bx-server"></i>
                 Inventário da rede
             </div>
-            <h1 class="page-title">Nodes</h1>
+            <h1 class="page-title">Equipamentos</h1>
             <p class="page-desc">Equipamentos, situação dos backups e agendamentos em um só lugar.</p>
         </div>
         {{ if or (eq .Role "Administrator") (eq .Role "Operator") }}
@@ -24,7 +24,7 @@
             </button>
             <a href="/nodes/new" class="btn btn-primary">
                 <i class="bx bx-plus"></i>
-                Novo node
+                Novo equipamento
             </a>
         </div>
         {{ end }}
@@ -33,7 +33,7 @@
     <div class="nodes-overview">
         <div class="nodes-kpi">
             <div>
-                <span>Total de nodes</span>
+                <span>Total de equipamentos</span>
                 <strong>{{ .NodeStats.Total }}</strong>
             </div>
             <i class="bx bx-server"></i>

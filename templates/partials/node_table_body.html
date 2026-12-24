@@ -128,7 +128,7 @@
 
                 <button type="button"
                         hx-delete="/nodes/{{ .ID }}"
-                        hx-confirm="Apagar este node?"
+                        hx-confirm="Apagar este equipamento?"
                         hx-target="closest tr"
                         hx-swap="delete"
                         class="action-btn danger"
@@ -148,12 +148,12 @@
         <td colspan="6" class="table-empty nodes-empty">
         {{ end }}
             <i class="bx bx-server"></i>
-            <strong>Nenhum node encontrado</strong>
-            <span>Mude os filtros ou cadastre o primeiro node.</span>
+            <strong>Nenhum equipamento encontrado</strong>
+            <span>Mude os filtros ou cadastre o primeiro equipamento.</span>
             {{ if or (eq .Role "Administrator") (eq .Role "Operator") }}
             <a href="/nodes/new" class="btn btn-primary btn-sm">
                 <i class="bx bx-plus"></i>
-                Novo node
+                Novo equipamento
             </a>
             {{ end }}
         </td>

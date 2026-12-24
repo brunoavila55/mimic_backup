@@ -204,7 +204,7 @@ func (e *Engine) replace(lines []string, s string, parts []part, found []interva
 	}
 }
 
-var safeTail = regexp.MustCompile(`(?i)^(?:(?:\\?["\x27])?\s*:\s*\\?["\x27]?\[SEGREDO:|(?:-auth|\s+(?:temp(?:orária)?|antiga|nova|provisória))?\s*[:=]?\s*["\x27]?\[SEGREDO:|-policy\b|-list\b|\s*[:=]\s*(?:""|'')|\s*[:= ]?\s*(?:(?:read|write|simple|cipher|irreversible-cipher|encrypted|plain|md5|[0-9]+)\s+){0,4}[\\'"]*\[SEGREDO:|\s*[:= ]?\s*['"]?\\$)`)
+var safeTail = regexp.MustCompile(`(?i)^(?:(?:\\?["\x27])?\s*:\s*\\?["\x27]?\[SEGREDO:|(?:-auth|\s+(?:temp(?:orária)?|antiga|nova|provisória))?\s*[:=]?\s*["\x27]?\[SEGREDO:|-policy\b|-list\b|-last-change\s+\d+\s*$|\s*[:=]\s*(?:""|'')|\s*[:= ]?\s*(?:(?:read|write|simple|cipher|irreversible-cipher|encrypted|plain|md5|[0-9]+)\s+){0,4}[\\'"]*\[SEGREDO:|\s*[:= ]?\s*['"]?\\$)`)
 
 func (r *Result) inspect(line int, s string) {
 	// Convert offsets incrementally, so many matches on one line stay linear.
@@ -235,6 +235,7 @@ func (r *Result) inspect(line int, s string) {
 		word := strings.ToLower(s[m[0]:m[1]])
 		if safeTail.MatchString(tail) || word == "pass" && strings.HasSuffix(before, "allow-") ||
 			word == "password" && strings.HasSuffix(before, "authentication-type") ||
+			word == "psk" && strings.HasSuffix(before, `proposal "`) || // the name of a default StoneOS proposal
 			word == "psk" && (strings.HasSuffix(before, "wpa2-") || strings.HasSuffix(before, "wpa-")) && !strings.HasPrefix(tail, "=") ||
 			(word == "community" && (strings.HasSuffix(before, "/snmp") || bgpCommunity.MatchString(strings.TrimLeft(tail, " \t=")))) ||
 			(word == "secret" && strings.HasSuffix(before, "/ppp")) {
@@ -250,7 +251,7 @@ func (r *Result) inspect(line int, s string) {
 		if k := strings.IndexByte(s[a:b], '='); k >= 0 && k < b-a-2 {
 			a += k + 1
 		}
-		if publicKey.MatchString(s[max(0, a-60):a]) || !looksLikeKey(s[a:b]) {
+		if publicKey.MatchString(s[max(0, a-60):a]) || stoneOSName.MatchString(s[a:b]) || !looksLikeKey(s[a:b]) {
 			continue
 		}
 		v := span(a, b)
@@ -258,6 +259,10 @@ func (r *Result) inspect(line int, s string) {
 		r.Suspicions = append(r.Suspicions, v)
 	}
 }
+
+// Long names that every StoneOS configuration has. Without this, each new
+// version of a Hillstone would wait for a person.
+var stoneOSName = regexp.MustCompile(`^(?:trust_domain_ssl_proxy_(?:rsa|ecc)_\d{3,4}|icmp-unreachable-session-keep|hillstone-dashboard-query-group)$`)
 
 func looksLikeKey(s string) bool {
 	if len(s) < 28 {

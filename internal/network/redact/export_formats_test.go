@@ -90,3 +90,30 @@ func TestWholeValueIsMasked(t *testing.T) {
 		}
 	}
 }
+
+func TestHillstoneSecretsAreMaskedWithoutFalseAlarms(t *testing.T) {
+	const secret = "Kx9vQ2pLm+w8Zr/TjY="
+	for _, s := range []string{
+		`  password $`, `  key "$" `, `  value "$" `, `  pre-share "$"`, `  secret "$"`, `  login-password $`,
+		`snmp-server host 192.0.2.0/24 version 2c community $ ro`, `snmp-server trap-host 192.0.2.9 version 2c community $`,
+		`snmp-server user u group g v3 auth-protocol sha $ enc-protocol aes $`,
+	} {
+		line := strings.ReplaceAll(s, "$", secret)
+		e := New([]byte("test"))
+		g := e.Apply([]string{line}, nil)
+		if strings.Contains(g.Lines[0], secret) || !strings.Contains(g.Lines[0], "[SEGREDO:") || len(g.Suspicions) > 0 {
+			t.Errorf("%s -> %s (suspicions=%d)", line, g.Lines[0], len(g.Suspicions))
+		}
+		if again := e.Apply(g.Lines, nil); again.Lines[0] != g.Lines[0] {
+			t.Errorf("not idempotent: %s -> %s", g.Lines[0], again.Lines[0])
+		}
+	}
+	plain := []string{
+		`isakmp proposal "psk-sha256-aes128-g2"`, `  isakmp-proposal "psk-md5-3des-g2"`, `  password-last-change 1700000000`,
+		`pki trust-domain "trust_domain_ssl_proxy_rsa_4096"`, `  keypair "Default-Key-2048"`, `  icmp-unreachable-session-keep`,
+		`  dashboard-query-group "hillstone-dashboard-query-group" user "hillstone"`,
+	}
+	if g := New([]byte("test")).Apply(plain, nil); strings.Join(g.Lines, "\n") != strings.Join(plain, "\n") || len(g.Suspicions) > 0 {
+		t.Errorf("changed: %q suspicions=%+v", g.Lines, g.Suspicions)
+	}
+}

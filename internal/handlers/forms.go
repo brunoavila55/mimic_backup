@@ -104,10 +104,11 @@ func setNotificationWithEvents(c *fiber.Ctx, message, kind string, events ...str
 // ── Node Forms ─────────────────────────────────────────
 
 var supportedNodeVendors = map[string]bool{
-	"cisco":    true,
-	"mikrotik": true,
-	"huawei":   true,
-	"juniper":  true,
+	"cisco":     true,
+	"mikrotik":  true,
+	"huawei":    true,
+	"juniper":   true,
+	"hillstone": true,
 }
 
 var supportedNodeFrequencies = map[string]bool{
@@ -602,7 +603,7 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 
 		if !supportedNodeVendors[nodeVendor] {
 			errorCount++
-			errors = append(errors, fmt.Sprintf("Linha %d (%s): marca '%s' não suportada. Use cisco, mikrotik, huawei ou juniper.", lineNum, nodeName, getCol("vendor")))
+			errors = append(errors, fmt.Sprintf("Linha %d (%s): marca '%s' não suportada. Use cisco, mikrotik, huawei, juniper ou hillstone.", lineNum, nodeName, getCol("vendor")))
 			continue
 		}
 

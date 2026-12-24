@@ -22,6 +22,7 @@ var (
 		vendor  string
 		pattern *regexp.Regexp
 	}{
+		{"hillstone", regexp.MustCompile(`(?im)^# global configuration version:|^ip vrouter "|\bHillstone Networks\b`)},
 		{"mikrotik", regexp.MustCompile(`(?im)^#.*(?:RouterOS|MikroTik)|^/(?:system[ /]identity|interface (?:bridge|ethernet|wireguard)|ip (?:address|firewall)|ppp secret)\b`)},
 		{"huawei_olt", regexp.MustCompile(`(?im)\bMA(?:56|58)\d\d|^\s*(?:interface gpon|ont add|service-port \d+ vlan|\[global-config\]|\[gpon)\b|huawei olt`)},
 		{"huawei", regexp.MustCompile(`(?im)^(?:!Software Version|!Last configuration|\s*sysname |#?\s*Huawei|.*\bVRP \(R\)|\s*aaa\s*\n\s*local-user )`)},

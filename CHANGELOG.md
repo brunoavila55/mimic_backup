@@ -2,6 +2,10 @@
 
 ## Não lançado
 
+### Hillstone
+
+- Backup por SSH de equipamentos Hillstone (StoneOS), como firewall e CGNAT. A marca é reconhecida nos arquivos enviados, e as senhas dela são mascaradas.
+
 ### Um app só
 
 - Uma visão geral, uma lista de equipamentos, uma ficha por equipamento e uma tela de configurações. Antes, backups e rede tinham cada um a sua. Os endereços antigos levam aos novos.

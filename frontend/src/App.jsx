@@ -11,6 +11,7 @@ import { UploadProvider } from './network/lib/uploads'
 
 const AuthorizePage = lazy(() => import('./network/pages/authorize'))
 const OverviewPage = lazy(() => import('./network/pages/overview'))
+const IpamPage = lazy(() => import('./network/pages/ipam'))
 const FindingsPage = lazy(() => import('./network/pages/findings'))
 const DevicesPage = lazy(() => import('./network/pages/devices'))
 const DevicePage = lazy(() => import('./network/pages/device'))
@@ -44,6 +45,7 @@ export default function App() {
               <Route path="network/equipamentos" element={<DevicesPage />} />
               <Route path="network/equipamentos/:id" element={<DevicePage />} />
               <Route path="network/mapa" element={<MapPage />} />
+              <Route path="network/ips" element={<IpamPage />} />
               <Route path="network/achados" element={<FindingsPage />} />
               <Route element={<WriterOnly />}>
                 <Route path="network/enviar" element={<UploadPage />} />

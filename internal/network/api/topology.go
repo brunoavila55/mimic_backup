@@ -346,7 +346,12 @@ func (s *Server) rejectLink(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) suggestLinks(w http.ResponseWriter, r *http.Request) {
-	created, err := s.topologyService().Suggest(r.Context(), actor(r))
+	ports, err := s.IPAM.Ports(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	created, err := s.topologyService().Suggest(r.Context(), actor(r), ports)
 	if err != nil {
 		s.fail(w, r, err)
 		return

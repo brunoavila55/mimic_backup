@@ -141,6 +141,29 @@ type InventoryItem struct {
 	UpdatedAt  time.Time       `json:"updated_at"`
 }
 
+type IpamLabel struct {
+	Prefix    netip.Prefix `json:"prefix"`
+	Name      string       `json:"name"`
+	Origin    string       `json:"origin"`
+	UpdatedAt time.Time    `json:"updated_at"`
+}
+
+type IpamNetwork struct {
+	ID        int64        `json:"id"`
+	Prefix    netip.Prefix `json:"prefix"`
+	Name      string       `json:"name"`
+	CreatedBy int64        `json:"created_by"`
+	CreatedAt time.Time    `json:"created_at"`
+}
+
+type IpamReservation struct {
+	ID        int64        `json:"id"`
+	Prefix    netip.Prefix `json:"prefix"`
+	Name      string       `json:"name"`
+	CreatedBy int64        `json:"created_by"`
+	CreatedAt time.Time    `json:"created_at"`
+}
+
 type Link struct {
 	ID           int64     `json:"id"`
 	DeviceAID    int64     `json:"device_a_id"`
@@ -155,6 +178,16 @@ type Link struct {
 	Status       string    `json:"status"`
 	Reason       string    `json:"reason"`
 	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+type LlmSetting struct {
+	OnlyRow      bool      `json:"only_row"`
+	Provider     string    `json:"provider"`
+	BaseUrl      string    `json:"base_url"`
+	AccountID    string    `json:"account_id"`
+	Model        string    `json:"model"`
+	KeyEncrypted string    `json:"key_encrypted"`
 	UpdatedAt    time.Time `json:"updated_at"`
 }
 

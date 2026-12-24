@@ -8,6 +8,13 @@
 - Cinco senhas erradas bloqueiam a conta por 15 minutos, só para o endereço de onde vieram: ninguém consegue trancar outra pessoa para fora. Atrás de proxy, informe a rede dele em `TRUSTED_PROXIES`; antes, todos dividiam o mesmo limite.
 - Os registros de falha de login mostram o endereço de origem.
 
+### Endereços IP
+
+- Tela nova, Endereços IP: cadastre as redes da empresa e veja o que está em uso, onde está configurado e o que está livre. Os IPs são lidos dos backups: portas, rotas, pools e qualquer outra citação. Um bloco livre pode ser reservado.
+- LLM opcional, em um servidor próprio ou na Cloudflare, em Configurações → LLM. Ela dá nome às sub-redes e sugere ligações pelos comentários das portas. O que está livre é sempre calculado, nunca respondido pela LLM.
+- A busca de ligações do mapa também lê as portas direto dos backups liberados, sem esperar uma IA ler os arquivos.
+- "Pedir um backup" na visão geral: escreva o nome do jeito que lembrar e baixe o arquivo.
+
 ### FiberHome
 
 - As senhas de PPPoE e de Wi-Fi dos clientes nas OLTs FiberHome são mascaradas. Arquivos já guardados são mascarados de novo ao iniciar. A marca é reconhecida nos arquivos enviados.

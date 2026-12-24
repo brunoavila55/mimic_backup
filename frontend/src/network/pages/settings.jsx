@@ -7,6 +7,7 @@ import { label } from '../../lib/labels'
 import { Button, buttonClass, cx, Dialog, Input, PageHeader, QueryState, Section, Select, SkeletonRows, useAction } from '../components/ui'
 import { api } from '../lib/api'
 import { TwoFactor } from '../components/two-factor'
+import { LLMSettings } from '../components/llm-settings'
 import { fmtAgo, fmtDate, plural } from '../lib/format'
 import { useTitle } from '../lib/hooks'
 import { providerLabel } from '../lib/providers'
@@ -116,6 +117,7 @@ const actionText = {
   ligacao_criada: 'criou uma ligação', ligacao_atualizada: 'editou uma ligação', ligacao_completada: 'completou uma ligação', ligacao_confirmada: 'confirmou uma ligação', ligacao_rejeitada: 'rejeitou uma ligação', ligacao_removida: 'apagou uma ligação', sugestoes_geradas: 'procurou ligações',
   caminho_criado: 'criou um caminho', caminho_atualizado: 'editou um caminho', caminho_removido: 'apagou um caminho', caminhos_reordenados: 'mudou a ordem dos caminhos',
   achado_status_alterado: 'mudou a situação de um achado', achado_status_desfeito: 'desfez a mudança de um achado',
+  ipam_rede_criada: 'cadastrou a rede', ipam_rede_removida: 'tirou do cadastro a rede', ipam_reserva_criada: 'reservou', ipam_reserva_removida: 'soltou a reserva', ipam_nome_definido: 'deu nome à rede', llm_configurada: 'configurou a LLM:',
   'mcp.listar_dispositivos': 'listou equipamentos', 'mcp.resumo_dispositivo': 'consultou um equipamento', 'mcp.situacao_da_fila': 'consultou a fila', 'mcp.proximo_da_fila': 'pegou o próximo da fila',
   'mcp.ler_configuracao': 'leu uma configuração', 'mcp.buscar_configuracao': 'buscou nas configurações', 'mcp.comparar_backups': 'comparou versões', 'mcp.gravar_inventario': 'gravou inventário', 'mcp.concluir_leitura': 'concluiu uma leitura',
   'mcp.consultar_inventario': 'consultou o inventário', 'mcp.listar_caminhos': 'consultou os caminhos', 'mcp.registrar_caminho': 'enviou um caminho', 'mcp.mapear_vizinhanca': 'consultou as ligações', 'mcp.registrar_ligacao': 'enviou uma ligação',
@@ -351,6 +353,7 @@ const GROUPS = [
   ]],
   ['Rede e IA', [
     { id: 'ia', label: 'Conexões de IA', Page: Tokens },
+    { id: 'llm', label: 'LLM', Page: LLMSettings, can: 'manage_system' },
     { id: 'mascaras', label: 'Máscaras', Page: Rules },
     { id: 'locais', label: 'Locais', Page: Sites },
   ]],

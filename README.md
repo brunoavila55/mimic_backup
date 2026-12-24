@@ -150,6 +150,12 @@ The AI provider's servers call Mimic, so they need HTTPS and `APP_ORIGIN`. They 
 
 A person approves the connection once, on the Mimic screens. After that it works from anywhere, including a phone.
 
+### IP addresses and the optional LLM
+
+**Endereços IP** (IP addresses) reads the addresses in use from the latest backups and calculates what is free in the networks you register. A free block can be reserved. "Free" means that no backup mentions it.
+
+An administrator can connect a small LLM in **Configurações → LLM**: one on your own server (Ollama, LM Studio, vLLM, or anything compatible with the OpenAI chat API) or Cloudflare Workers AI. It names subnets, suggests links from port comments, and understands requests such as "quero o backup do faxinal 1". It receives only device names, port names, comments, and IP addresses from released files, plus the text of those requests.
+
 ## Getting started
 
 1. **Create the administrator.** On your first visit, complete the setup wizard to check the environment and create the initial account.

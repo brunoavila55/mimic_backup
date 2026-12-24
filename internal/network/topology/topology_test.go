@@ -287,7 +287,7 @@ func TestSuggestHeuristicsAndSuppression(t *testing.T) {
 	// Unreleased backup inventory must be ignored.
 	insertInventory(t, db, b4, "ip", "unrel", `{"endereco":"192.0.2.201/30","interface":"e1"}`, 1)
 
-	created, err := svc.Suggest(ctx, act)
+	created, err := svc.Suggest(ctx, act, nil)
 	if err != nil {
 		t.Fatalf("suggest: %v", err)
 	}
@@ -297,7 +297,7 @@ func TestSuggestHeuristicsAndSuppression(t *testing.T) {
 	}
 
 	// Re-running Suggest produces 0 new suggestions.
-	again, err := svc.Suggest(ctx, act)
+	again, err := svc.Suggest(ctx, act, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -313,7 +313,7 @@ func TestSuggestHeuristicsAndSuppression(t *testing.T) {
 	if _, err := svc.RejectLink(ctx, act, allLinks[0].ID); err != nil {
 		t.Fatal(err)
 	}
-	afterReject, err := svc.Suggest(ctx, act)
+	afterReject, err := svc.Suggest(ctx, act, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -327,7 +327,7 @@ func TestSuggestHeuristicsAndSuppression(t *testing.T) {
 	}
 	insertInventory(t, db, b0, "ip", "p2p-suppressed", `{"endereco":"192.0.2.101/30","interface":"sfp8"}`, 10)
 	insertInventory(t, db, b3, "ip", "p2p-suppressed", `{"endereco":"192.0.2.102/30","interface":"sfp8"}`, 10)
-	suppressed, err := svc.Suggest(ctx, act)
+	suppressed, err := svc.Suggest(ctx, act, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -45,7 +45,7 @@ function ListMode({ data }) {
   const decide = (l, what) => run(() => api(`/links/${l.id}/${what}`, { method: 'POST' }), { refresh: linkRefresh, success: what === 'confirm' ? 'Ligação confirmada.' : 'Certo, não vou sugerir de novo.' })
   const suggest = async () => {
     const r = await run(() => api('/links/suggest', { method: 'POST' }), { refresh: linkRefresh })
-    if (r) toast(r.created ? plural(r.created, 'sugestão nova.', 'sugestões novas.') : 'Nenhuma sugestão nova no inventário.')
+    if (r) toast(r.created ? plural(r.created, 'sugestão nova.', 'sugestões novas.') : 'Nenhuma sugestão nova nos backups.')
   }
   const toast = useToast()
   const editable = user.can_write

@@ -35,12 +35,11 @@ func oauthErr(code, description string) error { return &OAuthError{code, descrip
 // ErrTooManyClients limits the open registration endpoint.
 var ErrTooManyClients = errors.New("too many client registrations")
 
-// Only the published callback addresses of these three services can receive a code.
+// Only the published callback addresses of these two services can receive a code.
 // Registration is open by design, so this list is what stops a stranger's site from asking for access.
 var callbacks = map[string]*regexp.Regexp{
 	"claude":  regexp.MustCompile(`^https://claude\.(ai|com)/api/mcp/auth_callback$`),
 	"chatgpt": regexp.MustCompile(`^https://chatgpt\.com/(connector_platform_oauth_redirect|connector/oauth/[A-Za-z0-9_-]+)$`),
-	"gemini":  regexp.MustCompile(`^https://oauth-redirect(-sandbox|-test)?\.googleusercontent\.com/[ar]/[A-Za-z0-9_.-]+$`),
 }
 
 func providerOf(uris []string) string {
@@ -59,7 +58,7 @@ type OAuthClient struct{ ID, Secret, AuthMethod string }
 func (s *Service) RegisterClient(ctx context.Context, uris []string, method string) (OAuthClient, error) {
 	provider := providerOf(uris)
 	if provider == "" || len(uris) > 20 {
-		return OAuthClient{}, oauthErr("invalid_redirect_uri", "only claude.ai, ChatGPT and Gemini can connect")
+		return OAuthClient{}, oauthErr("invalid_redirect_uri", "only claude.ai and ChatGPT can connect")
 	}
 	if method == "" {
 		method = "client_secret_basic" // default of RFC 7591
@@ -189,7 +188,7 @@ func (s *Service) ExchangeCode(ctx context.Context, c store.OauthClient, code, r
 // Refresh renews the access of a connection.
 //
 // Public clients get a new refresh token every time, and using a replaced one closes the
-// connection. Google keeps the first refresh token forever, so Gemini never rotates.
+// connection. A client with a secret keeps its refresh token.
 func (s *Service) Refresh(ctx context.Context, c store.OauthClient, refresh string) (OAuthTokens, error) {
 	invalid := oauthErr("invalid_grant", "refresh token is invalid, expired or revoked")
 	hash := s.hash(refresh)
@@ -215,7 +214,7 @@ func (s *Service) Refresh(ctx context.Context, c store.OauthClient, refresh stri
 		if out.Access, err = s.issue(ctx, q, t.TokenID, "access", AccessTTL); err != nil {
 			return err
 		}
-		if c.AuthMethod != "none" || c.Provider == "gemini" {
+		if c.AuthMethod != "none" {
 			return q.ExtendOAuthRefresh(ctx, store.ExtendOAuthRefreshParams{Hash: hash, ExpiresAt: time.Now().Add(refreshTTL)})
 		}
 		if err := q.RotateOAuthRefresh(ctx, hash); err != nil {

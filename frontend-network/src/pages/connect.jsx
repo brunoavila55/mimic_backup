@@ -43,7 +43,6 @@ function WebSteps({ id, tokens, url }) {
   const mine = tokens.find((t) => t.provider === id && t.created_by === user.id && !t.revoked_at)
   return (
     <>
-      {p.warning && <Notice tone="warn" title={`O ${p.label} pode não funcionar no Brasil`} className="mb-6">{p.warning}</Notice>}
       <ol>
         <Step n={1} title="Copie o endereço">
           <CommandBlock label="Endereço do Mimic" text={url} />

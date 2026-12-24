@@ -17,7 +17,6 @@ import (
 const (
 	claudeCallback  = "https://claude.ai/api/mcp/auth_callback"
 	chatgptCallback = "https://chatgpt.com/connector_platform_oauth_redirect"
-	geminiCallback  = "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-1-rede_example_com"
 	testVerifier    = "verifier-verifier-verifier-verifier-verifier-1"
 )
 
@@ -119,7 +118,7 @@ func TestOAuthDiscovery(t *testing.T) {
 }
 
 func TestOAuthConnectsEachProvider(t *testing.T) {
-	for callback, method := range map[string]string{claudeCallback: "none", chatgptCallback: "client_secret_post", geminiCallback: "client_secret_basic"} {
+	for callback, method := range map[string]string{claudeCallback: "none", chatgptCallback: "client_secret_post"} {
 		t.Run(callback, func(t *testing.T) {
 			_, c := newOAuthServer(t)
 			reg := c.register(callback, method)
@@ -185,11 +184,11 @@ func TestOAuthRefresh(t *testing.T) {
 		t.Fatalf("connection must close after a replay: %d", r.Code)
 	}
 
-	gem, keep := connect(geminiCallback, "none")
+	gpt, keep := connect(chatgptCallback, "client_secret_basic")
 	for range 2 {
-		r := c.form("/oauth/token", refresh(gem, keep))
+		r := c.form("/oauth/token", refresh(gpt, keep))
 		if _, rotated := jsonOf(t, r)["refresh_token"]; r.Code != 200 || rotated {
-			t.Fatalf("gemini must keep its refresh token: %d", r.Code)
+			t.Fatalf("a client with a secret must keep its refresh token: %d", r.Code)
 		}
 	}
 	if r := c.form("/oauth/token", refresh(reg, keep)); r.Code != 400 {
@@ -199,7 +198,7 @@ func TestOAuthRefresh(t *testing.T) {
 	if _, err := s.DB.Exec(t.Context(), `UPDATE public.users SET deleted_at = now()`); err != nil {
 		t.Fatal(err)
 	}
-	if r := c.form("/oauth/token", refresh(gem, keep)); r.Code != 400 {
+	if r := c.form("/oauth/token", refresh(gpt, keep)); r.Code != 400 {
 		t.Fatalf("disabled user refreshed: %d", r.Code)
 	}
 }

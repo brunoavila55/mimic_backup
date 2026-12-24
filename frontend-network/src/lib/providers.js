@@ -16,14 +16,6 @@ export const PROVIDERS = {
     phone: 'Abra chatgpt.com no navegador do celular com a mesma conta. Na conversa, digite @ e escolha Mimic.',
     note: 'O seu plano ou o administrador da conta pode bloquear servidores MCP personalizados.',
   },
-  gemini: {
-    label: 'Gemini',
-    href: 'https://gemini.google.com',
-    open: 'Abrir o Gemini',
-    steps: ['No computador, abra Configurações e depois Apps conectados.', 'Em Apps personalizados, clique em Adicionar.', 'Cole o endereço e clique em Avançar. Não preencha as credenciais avançadas.'],
-    phone: 'Abra o aplicativo do Gemini com a mesma conta e cite o Mimic no pedido.',
-    warning: 'O Google só promete esta opção para contas pessoais, nos Estados Unidos, em inglês e com o histórico ligado. Se ela não aparecer na sua conta, use o Claude ou o ChatGPT.',
-  },
   code: { label: 'Claude Code' },
 }
 

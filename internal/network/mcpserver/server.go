@@ -74,7 +74,7 @@ func New(db *pgxpool.Pool, service *auth.Service, baseURL string) http.Handler {
 		}
 		t, err := service.MCPToken(r.Context(), value)
 		if err != nil {
-			// Points web clients (claude.ai, ChatGPT, Gemini) to the login flow.
+			// Points web clients (claude.ai, ChatGPT) to the login flow.
 			w.Header().Set("WWW-Authenticate", `Bearer resource_metadata="`+strings.TrimSuffix(baseURL, "/")+`/.well-known/oauth-protected-resource/mcp"`)
 			http.Error(w, "Conecte de novo pela tela Conectar, ou use um token Bearer válido criado nela.", http.StatusUnauthorized)
 			return

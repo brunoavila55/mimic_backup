@@ -10,7 +10,7 @@ import { useTitle } from '../lib/hooks'
 const STEPS = [
   { key: 'has_backups', title: 'Receber os backups', text: 'Um arquivo de configuração por equipamento, até 300 de uma vez.', to: '/enviar', action: 'Enviar backups' },
   { key: 'has_primary_path', title: 'Desenhar os caminhos principais', text: 'Diga por onde passa o tráfego mais importante. O Claude começa por aí.', to: '/mapa?novo=caminho', action: 'Desenhar no mapa' },
-  { key: 'mcp_connected', title: 'Conectar sua IA', text: 'Claude, ChatGPT ou Gemini, com a sua própria conta.', to: '/conectar', action: 'Conectar' },
+  { key: 'mcp_connected', title: 'Conectar sua IA', text: 'Claude ou ChatGPT, com a sua própria conta.', to: '/conectar', action: 'Conectar' },
   { key: 'has_findings', title: 'Ver os achados', text: 'Peça à IA para ler a fila. Os problemas aparecem aqui.', to: '/achados', action: 'Abrir achados' },
 ]
 

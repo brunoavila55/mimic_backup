@@ -125,7 +125,7 @@ Mimic turns the backups it already collects into a network map that your own AI 
 - **Masked:** passwords, keys, and communities are masked before any AI reads the text. The first file of each vendor, and any suspicious one, waits until someone reviews it and releases it. IP addresses, names, and descriptions are not masked.
 - **Read only for devices:** this module never connects to a device. Fixes are suggestions for a person to review.
 
-Each person connects their own Claude, ChatGPT, or Gemini account in **Connect your AI**, signing in with their Mimic user. There is nothing to install.
+Each person connects their own Claude or ChatGPT account in **Connect your AI**, signing in with their Mimic user. There is nothing to install.
 
 ### Publishing for the AI apps
 

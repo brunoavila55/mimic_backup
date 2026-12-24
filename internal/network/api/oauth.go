@@ -14,7 +14,7 @@ import (
 	"mimic/internal/network/auth"
 )
 
-// The web versions of claude.ai, ChatGPT and Gemini connect with OAuth 2.1: they register
+// The web versions of claude.ai and ChatGPT connect with OAuth 2.1: they register
 // themselves, the user approves on /network/autorizar with their Mimic login, and their servers
 // exchange the code. Only /mcp and the routes below are called from outside. The approval
 // screen and /api are opened by the user's browser, inside the internal network.
@@ -192,7 +192,7 @@ func (s *Server) checkAsk(w http.ResponseWriter, r *http.Request, a oauthAsk) (p
 	}
 	if err != nil || a.ResponseType != "code" || a.ChallengeMode != "S256" || !auth.ValidChallenge(a.Challenge) ||
 		(a.Resource != "" && !s.validResource([]string{a.Resource})) {
-		writeError(w, http.StatusUnprocessableEntity, "pedido_invalido", "Este pedido de conexão não é válido ou expirou. Comece de novo pelo Claude, ChatGPT ou Gemini.")
+		writeError(w, http.StatusUnprocessableEntity, "pedido_invalido", "Este pedido de conexão não é válido ou expirou. Comece de novo pelo Claude ou pelo ChatGPT.")
 		return "", false, false
 	}
 	scopes := strings.Fields(a.Scope)
@@ -217,7 +217,7 @@ func (s *Server) oauthRequest(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-var providerNames = map[string]string{"claude": "Claude", "chatgpt": "ChatGPT", "gemini": "Gemini"}
+var providerNames = map[string]string{"claude": "Claude", "chatgpt": "ChatGPT"}
 
 func (s *Server) oauthDecide(w http.ResponseWriter, r *http.Request) {
 	var in struct {

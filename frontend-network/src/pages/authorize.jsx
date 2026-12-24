@@ -14,7 +14,7 @@ const options = [
   { value: 'read_write', title: 'Consultar e registrar', text: 'Também lê a fila, grava o inventário e registra achados. Nunca apaga nada.' },
 ]
 
-// Claude, ChatGPT or Gemini sends the person here to approve the connection.
+// Claude or ChatGPT sends the person here to approve the connection.
 export default function AuthorizePage() {
   const { user } = useSession()
   const { run, busy } = useAction()

@@ -195,14 +195,18 @@ func main() {
 	app.Static("/assets", "./frontend/dist/assets")
 
 	// Handlers
+	loginGuard, err := handlers.NewLoginGuard(os.Getenv("TRUSTED_PROXIES"))
+	if err != nil {
+		log.Fatalf("invalid TRUSTED_PROXIES, use networks such as 172.18.0.0/16: %v", err)
+	}
 	sftpService := &sftp.SftpService{DB: db}
 	setupHandler := &handlers.SetupHandler{DB: db, Store: store}
-	authHandler := &handlers.AuthHandler{DB: db, Store: store}
+	authHandler := &handlers.AuthHandler{DB: db, Store: store, Guard: loginGuard}
 	dashboardHandler := &handlers.DashboardHandler{DB: db}
 	nodeHandler := &handlers.NodeHandler{DB: db}
 	settingsHandler := &handlers.SettingsHandler{DB: db, Store: store, Sftp: sftpService}
 	formHandler := &handlers.FormHandler{DB: db, Store: store, Sftp: sftpService, NodesChanged: networkModule.NodesChanged}
-	apiHandler := &handlers.APIHandler{DB: db, Store: store}
+	apiHandler := &handlers.APIHandler{DB: db, Store: store, Guard: loginGuard}
 
 	// ── Setup Middleware ───────────────────────────────
 	app.Use(middleware.RequireSetup(db))
@@ -217,15 +221,7 @@ func main() {
 		}
 		return c.JSON(fiber.Map{"data": fiber.Map{"status": "ok"}})
 	})
-	apiLoginLimiter := limiter.New(limiter.Config{
-		Max: 10, Expiration: time.Minute,
-		LimitReached: func(c *fiber.Ctx) error {
-			return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
-				"error": fiber.Map{"code": "rate_limited", "message": "Muitas tentativas. Aguarde um minuto e tente de novo."},
-			})
-		},
-	})
-	api.Post("/auth/login", apiLoginLimiter, apiHandler.Login)
+	api.Post("/auth/login", apiHandler.Login)
 
 	// API authentication is registered before the legacy redirecting middleware
 	// so every /api/v1 failure remains JSON.
@@ -233,6 +229,10 @@ func main() {
 	protectedAPI.All("/network/*", networkHandler.API)
 	protectedAPI.Get("/auth/me", apiHandler.Me)
 	protectedAPI.Post("/auth/logout", apiHandler.Logout)
+	protectedAPI.Post("/auth/2fa/setup", apiHandler.SetupTwoFactor)
+	protectedAPI.Post("/auth/2fa/enable", apiHandler.EnableTwoFactor)
+	protectedAPI.Post("/auth/2fa/disable", apiHandler.DisableTwoFactor)
+	protectedAPI.Post("/users/:id/2fa/reset", middleware.RequireAPIPermission(access.ManageUsers), apiHandler.ResetUserTwoFactor)
 	protectedAPI.Get("/dashboard", apiHandler.Dashboard)
 	protectedAPI.Get("/nodes", apiHandler.ListNodes)
 	protectedAPI.Get("/nodes/:id", apiHandler.Node)
@@ -280,16 +280,7 @@ func main() {
 	} else {
 		app.Get("/login", authHandler.GetLogin)
 	}
-	loginLimiter := limiter.New(limiter.Config{
-		Max:        10,
-		Expiration: time.Minute,
-		LimitReached: func(c *fiber.Ctx) error {
-			return c.Status(fiber.StatusTooManyRequests).Render("login", fiber.Map{
-				"Title": "Login", "Error": "Muitas tentativas. Aguarde um minuto e tente de novo.",
-			})
-		},
-	})
-	app.Post("/login", loginLimiter, authHandler.PostLogin)
+	app.Post("/login", authHandler.PostLogin)
 	app.Post("/logout", authHandler.Logout)
 
 	// ── Auth Middleware ───────────────────────────────

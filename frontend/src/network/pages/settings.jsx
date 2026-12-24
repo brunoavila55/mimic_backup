@@ -6,6 +6,7 @@ import { action, api as settingsApi } from '../../api/client'
 import { label } from '../../lib/labels'
 import { Button, buttonClass, cx, Dialog, Input, PageHeader, QueryState, Section, Select, SkeletonRows, useAction } from '../components/ui'
 import { api } from '../lib/api'
+import { TwoFactor } from '../components/two-factor'
 import { fmtAgo, fmtDate, plural } from '../lib/format'
 import { useTitle } from '../lib/hooks'
 import { providerLabel } from '../lib/providers'
@@ -166,7 +167,7 @@ const newButton = (href, text) => <a href={href} className={buttonClass('primary
 const Tag = ({ on, children }) => <span className={cx('rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap', on ? 'bg-ok-bg text-ok' : 'bg-surface-3 text-ink-2')}>{children}</span>
 
 /** List with edit and delete. `view(item)` gives {title, text, tag, on, keep}; `keep` hides the delete button. */
-function Records({ tab, title, field = tab, empty, add, warning, view }) {
+function Records({ tab, title, field = tab, empty, add, warning, view, extra }) {
   const q = useQuery(settingsQuery(tab))
   const { run, busy } = useAction()
   const [removing, setRemoving] = useState(null)
@@ -186,6 +187,7 @@ function Records({ tab, title, field = tab, empty, add, warning, view }) {
                   <span className="min-w-0 flex-1 basis-52"><span className="font-medium wrap-anywhere">{v.title}</span><span className="block text-xs wrap-anywhere text-ink-2">{v.text}</span></span>
                   <Tag on={v.on}>{v.tag}</Tag>
                   <span className="flex gap-1">
+                    {extra?.(item, d)}
                     <a href={`/settings/${tab}/${item.id}/edit`} className={buttonClass('quiet', 'sm')}>Editar</a>
                     {!v.keep && <Button size="sm" look="quiet" onClick={() => setRemoving({ id: item.id, name: v.title })}>Apagar</Button>}
                   </span>
@@ -212,9 +214,29 @@ const Routines = () => (
   <Records tab="routines" title="Rotinas de backup" add="Nova rotina" empty="Nenhuma rotina cadastrada." warning="Confira antes quais equipamentos seguem esta rotina."
     view={(r) => ({ title: r.name, text: [`A cada ${r.frequency}h${r.backup_hour ? `, às ${r.backup_hour}` : ''}`, r.description, usedBy(r.node_count)].filter(Boolean).join(' · '), tag: r.enabled ? 'Ativa' : 'Pausada', on: r.enabled })} />
 )
+/** For who lost the phone and the recovery codes. */
+function ResetTwoFactor({ user }) {
+  const { run, busy } = useAction()
+  const [open, setOpen] = useState(false)
+  const reset = async () => {
+    if (await run(() => settingsApi.resetTwoFactor(user.id), { refresh: ['settings'], success: `${user.username} entra só com a senha até ligar de novo.` })) setOpen(false)
+  }
+  return (
+    <>
+      <Button size="sm" look="quiet" onClick={() => setOpen(true)}>Desligar 2 etapas</Button>
+      {open && (
+        <Dialog title={`Desligar as duas etapas de ${user.username}?`} onClose={() => setOpen(false)} footer={<><Button onClick={() => setOpen(false)}>Cancelar</Button><Button look="danger" busy={busy} onClick={reset}>Desligar</Button></>}>
+          <p>Use quando a pessoa perdeu o celular e os códigos de recuperação. Ela sai de todos os aparelhos e volta a entrar só com a senha. Confirme antes que o pedido é mesmo dela.</p>
+        </Dialog>
+      )}
+    </>
+  )
+}
+
 const Users = () => (
   <Records tab="users" title="Usuários" add="Novo usuário" empty="Nenhum usuário." warning="A pessoa perde o acesso na hora."
-    view={(u, d) => ({ title: u.username, text: [u.email || 'Sem e-mail', `criado em ${fmtDate(u.created_at)}`].join(' · '), tag: label(u.role), on: u.role === 'Administrator', keep: u.id === d.current_user_id })} />
+    extra={(u, d) => u.two_factor && u.id !== d.current_user_id && <ResetTwoFactor user={u} />}
+    view={(u, d) => ({ title: u.username, text: [u.email || 'Sem e-mail', u.two_factor ? 'senha e código do celular' : 'só senha', `criado em ${fmtDate(u.created_at)}`].join(' · '), tag: label(u.role), on: u.role === 'Administrator', keep: u.id === d.current_user_id })} />
 )
 const Alerts = () => (
   <Records tab="alerts" title="Regras de alerta" add="Nova regra" empty="Nenhuma regra cadastrada." warning="A equipe deixa de receber estes avisos."
@@ -236,11 +258,14 @@ function Facts({ items }) {
 function Profile() {
   const q = useQuery(settingsQuery('profile'))
   return (
-    <Section title="Meu perfil" action={<a href="/settings/profile?legacy=1" className={buttonClass('secondary', 'sm')}>Editar perfil e senha</a>}>
-      <QueryState query={q} skeleton={<SkeletonRows rows={2} />}>
-        {(d) => <Facts items={[['Usuário', d.username], ['E-mail', d.email || 'Não informado'], ['Perfil', label(d.role)], ['Conta criada em', fmtDate(d.created_at)]]} />}
-      </QueryState>
-    </Section>
+    <div className="grid gap-4">
+      <Section title="Meu perfil" action={<a href="/settings/profile?legacy=1" className={buttonClass('secondary', 'sm')}>Editar perfil e senha</a>}>
+        <QueryState query={q} skeleton={<SkeletonRows rows={2} />}>
+          {(d) => <Facts items={[['Usuário', d.username], ['E-mail', d.email || 'Não informado'], ['Perfil', label(d.role)], ['Conta criada em', fmtDate(d.created_at)]]} />}
+        </QueryState>
+      </Section>
+      {q.data && <TwoFactor enabled={q.data.two_factor} codesLeft={q.data.recovery_codes_left} />}
+    </div>
   )
 }
 

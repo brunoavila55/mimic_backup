@@ -27,6 +27,7 @@
                 <form action="/login" method="POST" class="login-form">
                     <div class="login-field"><label for="login-user">Usuário</label><input id="login-user" type="text" name="username" value="{{ .LoginUsername }}" required autocomplete="username" autofocus /></div>
                     <div class="login-field"><label for="login-pass">Senha</label><div class="login-password-wrap"><input id="login-pass" type="password" name="password" required autocomplete="current-password" /><button type="button" class="login-eye" onclick="togglePassword(this)" aria-label="Mostrar senha" aria-pressed="false"><span id="password-toggle-label">Mostrar</span></button></div></div>
+                    <div class="login-field"><label for="login-code">Código de verificação, se você usa</label><input id="login-code" type="text" name="code" autocomplete="one-time-code" /></div>
                     <button type="submit" class="login-btn"><span>Entrar</span></button>
                 </form>
                 <p class="login-access-note">Acesso só para pessoas autorizadas.</p>

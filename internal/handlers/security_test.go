@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 
@@ -84,9 +85,14 @@ func profileRequest(cookie *http.Cookie, fields map[string]string) *http.Request
 
 func securityApp(db *gorm.DB, store *session.Store) *fiber.App {
 	app := fiber.New(fiber.Config{Views: testViews{}})
-	api := &APIHandler{DB: db, Store: store}
+	guard, _ := NewLoginGuard(os.Getenv("TRUSTED_PROXIES"))
+	api := &APIHandler{DB: db, Store: store, Guard: guard}
 	forms := &FormHandler{DB: db, Store: store}
 	app.Post("/login", api.Login)
+	app.Post("/2fa/setup", middleware.RequireAPIAuth(store, db), api.SetupTwoFactor)
+	app.Post("/2fa/enable", middleware.RequireAPIAuth(store, db), api.EnableTwoFactor)
+	app.Post("/2fa/disable", middleware.RequireAPIAuth(store, db), api.DisableTwoFactor)
+	app.Post("/2fa/reset/:id", middleware.RequireAPIAuth(store, db), api.ResetUserTwoFactor)
 	app.Get("/api", middleware.RequireAPIAuth(store, db), api.Me)
 	app.Get("/legacy", middleware.RequireAuth(store, db), func(c *fiber.Ctx) error { return c.SendStatus(200) })
 	app.Post("/profile", middleware.RequireAuth(store, db), forms.SaveProfile)

@@ -106,6 +106,7 @@ Edit `.env` and fill in the two required values:
 | `TZ` | The application and database time zone. | `America/Sao_Paulo` |
 | `COOKIE_SECURE` | Set to `true` when serving the application over HTTPS. | `false` |
 | `APP_ORIGIN` | The full public URL, such as `https://mimic.example.com`, when using a reverse proxy. | Empty |
+| `TRUSTED_PROXIES` | Network of the reverse proxy, such as `172.18.0.0/16`. Without it, everyone behind the proxy shares the same login attempt limit. | Empty |
 
 To generate a random value, run `openssl rand -hex 32`. Run it again to generate the other secret, then copy each result into the corresponding field in `.env`.
 
@@ -139,7 +140,7 @@ Each person connects their own Claude or ChatGPT account in **Configurações �
 
 ### Publishing for the AI apps
 
-The AI provider's servers call Mimic, so they need HTTPS and `APP_ORIGIN`. Keep the screens on your internal network or VPN, and publish only these paths:
+The AI provider's servers call Mimic, so they need HTTPS and `APP_ORIGIN`. They only use these paths. If nobody needs the screens from outside, publish only them:
 
 | Path | Used for |
 | --- | --- |
@@ -147,7 +148,7 @@ The AI provider's servers call Mimic, so they need HTTPS and `APP_ORIGIN`. Keep 
 | `/oauth/register`, `/oauth/token`, `/oauth/revoke` | Connecting an account |
 | `/.well-known/oauth-*` | Discovery |
 
-A person approves the connection once, from the internal network or VPN. After that it works from anywhere, including a phone.
+A person approves the connection once, on the Mimic screens. After that it works from anywhere, including a phone.
 
 ## Getting started
 
@@ -169,7 +170,8 @@ A person approves the connection once, from the internal network or VPN. After t
 
 ## Operations and persistence
 
-- **HTTPS:** when publishing the interface, configure HTTPS on the reverse proxy, set `COOKIE_SECURE=true`, and set `APP_ORIGIN` to the access URL.
+- **HTTPS:** when publishing the interface, configure HTTPS on the reverse proxy, set `COOKIE_SECURE=true`, set `APP_ORIGIN` to the access URL, and set `TRUSTED_PROXIES` to the network of the proxy.
+- **Sign-in:** 5 wrong passwords block that account for 15 minutes, only for the address they came from. Each person can turn on two-step verification in **Configurações → Meu perfil** (Settings, My profile), with any authenticator app. If someone loses the phone and the recovery codes, an administrator turns it off in the user list. If the only administrator loses both, run `UPDATE users SET totp_enabled = false, totp_secret = '', recovery_codes = '' WHERE username = '...'` in the database.
 - **Data:** preserve the `mimic_pgdata19` and `mimic_uploads` volumes. The first contains the database; the second contains application uploads.
 - **Backups:** keep backups of PostgreSQL, uploads, and the encryption key. Exporting device configurations over SFTP does not replace a backup of the application database.
 - **Updates:** back up your data before updating. Mimic applies schema migrations at startup.

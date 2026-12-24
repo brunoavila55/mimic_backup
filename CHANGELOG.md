@@ -2,6 +2,12 @@
 
 ## Não lançado
 
+### Entrada
+
+- Verificação em duas etapas, com o código de um aplicativo autenticador. Cada pessoa liga em Configurações → Meu perfil e recebe 8 códigos de recuperação. Um administrador pode desligar a de quem perdeu o celular.
+- Cinco senhas erradas bloqueiam a conta por 15 minutos, só para o endereço de onde vieram: ninguém consegue trancar outra pessoa para fora. Atrás de proxy, informe a rede dele em `TRUSTED_PROXIES`; antes, todos dividiam o mesmo limite.
+- Os registros de falha de login mostram o endereço de origem.
+
 ### FiberHome
 
 - As senhas de PPPoE e de Wi-Fi dos clientes nas OLTs FiberHome são mascaradas. Arquivos já guardados são mascarados de novo ao iniciar. A marca é reconhecida nos arquivos enviados.

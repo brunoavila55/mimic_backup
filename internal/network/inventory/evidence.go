@@ -15,7 +15,9 @@ import (
 var (
 	continuation = regexp.MustCompile(`\\[ \t]*\n[ \t]*`)
 	vlanRange    = regexp.MustCompile(`(?i)\b([0-9]{1,4})\s*(?:-|to)\s*([0-9]{1,4})\b`)
-	nameField    = regexp.MustCompile(`(nome|name|interface|porta|bridge|vrf|pool|lista|peer|perfil|profile|gateway|next_hop|vizinho|neighbor|endereco|endereço|address|hostname|port_name|route_map|routing_table|prefix_list|^ip$|^ip_|_ip$)`)
+	// StoneOS names a subinterface after its VLAN, which appears nowhere else.
+	stoneOSVLAN = regexp.MustCompile(`(?m)^\s*interface (?:x?ethernet|aggregate|redundant)\d+(?:/\d+)*\.(\d{1,4})\s*$`)
+	nameField   = regexp.MustCompile(`(nome|name|interface|porta|bridge|vrf|pool|lista|peer|perfil|profile|gateway|next_hop|vizinho|neighbor|endereco|endereço|address|hostname|port_name|route_map|routing_table|prefix_list|^ip$|^ip_|_ip$)`)
 )
 
 func attributesPresent(text string, value any, key string, vlan bool) bool {
@@ -96,6 +98,11 @@ func present(text, value string, vlan bool) bool {
 		if id, err := strconv.Atoi(value); err == nil {
 			if id < 1 || id > 4094 {
 				return false
+			}
+			for _, match := range stoneOSVLAN.FindAllStringSubmatch(text, -1) {
+				if match[1] == strconv.Itoa(id) {
+					return true
+				}
 			}
 			for _, match := range vlanRange.FindAllStringSubmatch(text, -1) {
 				low, _ := strconv.Atoi(match[1])

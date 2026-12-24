@@ -33,6 +33,14 @@ var formats = []format{
 	{regexp.MustCompile(`(?i)\bpppoe\s+username\s+\S+\s+(?:password\s+)?(?:cipher\s+)?()\S`), "senha"},
 	{regexp.MustCompile(`(?i)\bterminal user name\s+\S+\s+()\S`), "senha"},
 
+	// FiberHome OLT. The password of the customer comes after the user, without a keyword.
+	{regexp.MustCompile(`(?i)\bpppoe(?:v6)?\s+pro\w*\s+(?:en|dis)\w*\s+\S+\s+()\S`), "senha"},
+	{regexp.MustCompile(`(?i)\b(?:[\w-]*pswd|wpa[-_]?key)\s+()\S`), "senha"},
+	{regexp.MustCompile(`(?i)\bwep[-_]key\s+\S+\s+()\S`), "senha"},
+	{regexp.MustCompile(`(?i)\bwep[-_]key\s+\S+\s+\S+\s+()\S`), "senha"},
+	{regexp.MustCompile(`(?i)\bwep[-_]key\s+\S+\s+\S+\s+\S+\s+()\S`), "senha"},
+	{regexp.MustCompile(`(?i)\b(?:up|down)?load\s.*\bs?ftp\s+(?:config\s+)?\d+\.\d+\.\d+\.\d+\s+\S+\s+()\S`), "senha"},
+
 	// Other brands
 	{regexp.MustCompile(`(?i)\bsnmp-server host\s+\S+\s+(?:(?:traps|informs)\s+)?(?:version\s+(?:1|2c|3\s+\S+)\s+)?(?:community\s+)?()\S`), "community"},
 	{regexp.MustCompile(`(?i)\bsnmp-server user\s.*?\sauth\s+(?:md5|sha(?:[ -]?(?:1|2|224|256|384|512))?(?:-(?:224|256|384|512))?)\s+()\S`), "chave"},

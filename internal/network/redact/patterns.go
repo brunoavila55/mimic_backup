@@ -20,14 +20,14 @@ var (
 		`(?:access[-_]?|auth[-_]?|api[-_]?|bot[-_]?|refresh[-_]?)?token|api[-_.]?key|authorization|bearer|chave|segredo|contraseña|` +
 		`(?:authentication-mode|authentication|auth)\s+(?:md5|hmac-sha256|simple)|irreversible-cipher|cipher|md5-password|tcp-md5|(?:ldp|ospf|bgp) md5` +
 		`)((?:\\?["'])?\s*[:=]\s*|\s+)`)
-	qualifier = regexp.MustCompile(`(?i)^(?:read|write|ro|rw|simple|irreversible-cipher|cipher|encrypted|clear|plaintext|plain-text|ascii|hex|md5|sha[0-9]*|aes128|bearer|basic|plain|key-string|0|5|6|7|8|9)\s+`)
+	qualifier = regexp.MustCompile(`(?i)^(?:read(?:[-_]?only|[-_]?write)?|write|ro|rw|simple|irreversible-cipher|cipher|encrypted|clear|plaintext|plain-text|ascii|hex|md5|sha[0-9]*|aes128|bearer|basic|plain|key-string|0|5|6|7|8|9)\s+`)
 	keyID     = regexp.MustCompile(`^\d+\s+`)
 	// "crypto isakmp key 123456 address 192.0.2.1": the number is the key itself.
 	notKeyID     = regexp.MustCompile(`(?i)^\d+\s+(?:address|hostname)\b`)
 	bgpCommunity = regexp.MustCompile(`^\d+:\d+(?::\d+)?(?:$|[,; \t])`)
 	urlLogin     = regexp.MustCompile(`(?i)\b[a-z][a-z0-9+.-]*://([^\s/@:"']+):([^\s/"']+)@`)
 	botToken     = regexp.MustCompile(`(?i)/bot([0-9]+:[a-z0-9_-]+)`)
-	suspicious   = regexp.MustCompile(`(?i)\b(?:[a-z0-9]+[_.])*(?:pw|pass(?:word|wd|phrase)?|pwd|senha[s]?|segredo[s]?|chave[s]?|secret[s]?|token[s]?|credencia(?:l|is)|credential[s]?|psk|api[-_]?key|private[-_]?key|community|contraseña)\b`)
+	suspicious   = regexp.MustCompile(`(?i)\b(?:[a-z0-9]+[_.])*(?:pw|pass(?:word|wd|phrase)?|pwd|senha[s]?|segredo[s]?|chave[s]?|secret[s]?|token[s]?|credencia(?:l|is)|credential[s]?|psk|pswd|wpa[-_]?key|api[-_]?key|private[-_]?key|community|contraseña)\b`)
 	blob         = regexp.MustCompile(`[a-zA-Z0-9+/_=-]{28,}`)
 	publicKey    = regexp.MustCompile(`(?i)\bpublic[-_]?key\s*[:= ]\s*["']?$`)
 )

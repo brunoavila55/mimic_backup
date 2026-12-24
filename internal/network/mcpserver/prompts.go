@@ -13,6 +13,8 @@ const care = `
 Cuidados na leitura
 MikroTik — /export omite valores padrão. Ausência de linha não significa desativado. v6 e v7 diferem em BGP, OSPF e filtros. Uma barra invertida no fim da linha continua na próxima.
 Huawei — roteadores e switches VRP separam blocos por #. A OLT tem sintaxe própria. Também omite valores padrão.
+Hillstone — cada interface aparece duas vezes: primeiro vazia, depois com a configuração. Cite a segunda. O número da subinterface é a VLAN (aggregate1.89 é a VLAN 89). O endereço vem com máscara (255.255.255.252 é /30). Rotas e NAT (snatrule) ficam dentro de ip vrouter.
+FiberHome — a OLT tem sintaxe própria, que muda entre AN5516 e AN6000. Para a topologia importam as portas de uplink, as VLANs e o IP de gerência. As linhas de cada ONU são de clientes: resuma, sem registrar uma por uma.
 Marca desconhecida — registre só o que for claro e reduza a confiança.
 O backup mostra configuração. O log mostra o que aconteceu no horário registrado. Não afirme que há queda, perda ou CPU alta sem log correspondente. Ausência de log não prova ausência de problema, pois o envio pode estar desligado ou ter ocorrido descarte. Escreva “pode causar” quando depender do tráfego real.
 ` + instructions

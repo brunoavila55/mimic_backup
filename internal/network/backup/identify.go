@@ -24,6 +24,7 @@ var (
 	}{
 		{"hillstone", regexp.MustCompile(`(?im)^# global configuration version:|^ip vrouter "|\bHillstone Networks\b`)},
 		{"mikrotik", regexp.MustCompile(`(?im)^#.*(?:RouterOS|MikroTik)|^/(?:system[ /]identity|interface (?:bridge|ethernet|wireguard)|ip (?:address|firewall)|ppp secret)\b`)},
+		{"fiberhome", regexp.MustCompile(`(?im)^\s*(?:onu (?:ipv6-)?wan-cfg \d|onu wifi (?:attribute|connection) \d|whitelist add (?:phy-id|logic-id|password) |set whitelist (?:phy|logic)_\w+ |set wancfg sl|set authorization sl\w* \d+ link )`)},
 		{"huawei_olt", regexp.MustCompile(`(?im)\bMA(?:56|58)\d\d|^\s*(?:interface gpon|ont add|service-port \d+ vlan|\[global-config\]|\[gpon)\b|huawei olt`)},
 		{"huawei", regexp.MustCompile(`(?im)^(?:!Software Version|!Last configuration|\s*sysname |#?\s*Huawei|.*\bVRP \(R\)|\s*aaa\s*\n\s*local-user )`)},
 		{"cisco", regexp.MustCompile(`(?im)^(?:.*Cisco IOS|version \d+\.\d+|Building configuration|service password-encryption|interface GigabitEthernet\d)`)},

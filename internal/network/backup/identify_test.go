@@ -18,6 +18,8 @@ func TestIdentity(t *testing.T) {
 		{"version 15.2\nhostname edge", identity{"cisco", "edge", "", "", "15.2"}},
 		{"set system host-name jun", identity{"juniper", "jun", "", "", ""}},
 		{"!\nVersion 5.5R10\n\nip vrouter \"trust-vr\"\nexit\nhostname \"cgnat-lab\"\n", identity{"hillstone", "cgnat-lab", "", "", "5.5R10"}},
+		{"whitelist add phy-id FHTT00000001 type HG6145 slot 1 pon 1 onuid 1", identity{"fiberhome", "", "", "", ""}},
+		{"interface gpon 0/1\n description OLT-FIBERHOME", identity{"huawei_olt", "", "", "", ""}},
 		{"# unknown\nhostname abc", identity{"", "abc", "", "", ""}},
 	} {
 		if got := identify(tc.input); got != tc.want {

@@ -9,6 +9,7 @@ docker-compose.yml
 docs/
 **/node_modules
 frontend/dist
+frontend-network/dist
 static/uploads/*
 !static/uploads/avatars
 static/uploads/avatars/*
@@ -25,3 +26,4 @@ coverage/
 .idea/
 .vscode/
 .DS_Store
+backups/

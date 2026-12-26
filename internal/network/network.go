@@ -113,11 +113,12 @@ func New(ctx context.Context, dsn string) (*Module, error) {
 		return removed, added
 	})
 	service := auth.NewService(db, tokens)
-	chat := assistant.New(db, redaction, log)
+	plan := ipam.New(ctx, db)
+	chat := assistant.New(db, redaction, log, plan.LLM)
 	srv := &httpapi.Server{
 		Cfg: &httpapi.Config{AppBaseURL: base, EncryptionKey: encryption, RedactionHMACKey: redaction, MaxUploadBytes: maxUpload},
 		DB:  db, Q: store.New(db), Auth: service, Log: log, MCP: mcpserver.New(db, service, base), Chat: chat,
-		IPAM: ipam.New(ctx, db),
+		IPAM: plan,
 	}
 	m := &Module{API: srv.API(), Public: srv.Public(), Chat: chat, db: db, log: log, ipam: srv.IPAM}
 	backups := backup.New(db, encryption, redaction, maxUpload)

@@ -4,11 +4,8 @@
 package llm
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -90,50 +87,20 @@ var thinking = regexp.MustCompile(`(?s)<think>.*?</think>`)
 
 // Chat sends one question and returns the text of the answer.
 func Chat(ctx context.Context, s Settings, system, user string) (string, error) {
-	type message struct {
-		Role    string `json:"role"`
-		Content string `json:"content"`
-	}
-	body, err := json.Marshal(map[string]any{
+	resp, err := post(ctx, s, map[string]any{
 		"model": s.Model, "temperature": 0, "max_tokens": 4096, "stream": false,
-		"messages": []message{{"system", system}, {"user", user}},
+		"messages": []Message{{Role: "system", Content: system}, {Role: "user", Content: user}},
 	})
 	if err != nil {
 		return "", err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.endpoint(), bytes.NewReader(body))
-	if err != nil {
-		return "", &Error{"O endereço da LLM é inválido."}
-	}
-	req.Header.Set("Content-Type", "application/json")
-	if s.Key != "" {
-		req.Header.Set("Authorization", "Bearer "+s.Key)
-	}
-	resp, err := client.Do(req)
-	if err != nil {
-		if ctx.Err() != nil {
-			return "", ctx.Err()
-		}
-		if e, ok := errors.AsType[*url.Error](err); ok && e.Timeout() {
-			return "", &Error{"A LLM demorou demais para responder."}
-		}
-		return "", &Error{"Sem resposta da LLM. Confira o endereço e se o servidor do Mimic chega até ela."}
-	}
 	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return "", refused(resp.StatusCode)
+	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
 	if err != nil {
 		return "", &Error{"A resposta da LLM foi interrompida."}
-	}
-	switch resp.StatusCode {
-	case http.StatusOK:
-	case http.StatusUnauthorized, http.StatusForbidden:
-		return "", &Error{"A LLM recusou a chave. Confira a chave e a permissão dela."}
-	case http.StatusNotFound:
-		return "", &Error{"Endereço ou modelo não encontrado na LLM."}
-	case http.StatusTooManyRequests:
-		return "", &Error{"A cota da LLM acabou ou há pedidos demais. Tente mais tarde."}
-	default:
-		return "", &Error{fmt.Sprintf("A LLM respondeu com o erro %d. Confira o modelo.", resp.StatusCode)}
 	}
 	var out struct {
 		Choices []struct {

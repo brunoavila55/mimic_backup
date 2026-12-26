@@ -7,35 +7,7 @@ package store
 
 import (
 	"context"
-	"time"
 )
-
-const assistantSettings = `-- name: AssistantSettings :one
-SELECT s.id, s.api_key_encrypted, s.model, s.updated_by, s.updated_at, u.name AS updated_by_name FROM assistant_settings s JOIN users u ON u.id = s.updated_by
-`
-
-type AssistantSettingsRow struct {
-	ID              bool      `json:"id"`
-	ApiKeyEncrypted string    `json:"api_key_encrypted"`
-	Model           string    `json:"model"`
-	UpdatedBy       int64     `json:"updated_by"`
-	UpdatedAt       time.Time `json:"updated_at"`
-	UpdatedByName   string    `json:"updated_by_name"`
-}
-
-func (q *Queries) AssistantSettings(ctx context.Context) (AssistantSettingsRow, error) {
-	row := q.db.QueryRow(ctx, assistantSettings)
-	var i AssistantSettingsRow
-	err := row.Scan(
-		&i.ID,
-		&i.ApiKeyEncrypted,
-		&i.Model,
-		&i.UpdatedBy,
-		&i.UpdatedAt,
-		&i.UpdatedByName,
-	)
-	return i, err
-}
 
 const assistantUnreadable = `-- name: AssistantUnreadable :one
 SELECT count(*) FROM mcp_devices WHERE backup_id IS NULL
@@ -47,33 +19,4 @@ func (q *Queries) AssistantUnreadable(ctx context.Context) (int64, error) {
 	var count int64
 	err := row.Scan(&count)
 	return count, err
-}
-
-const deleteAssistantSettings = `-- name: DeleteAssistantSettings :execrows
-DELETE FROM assistant_settings
-`
-
-func (q *Queries) DeleteAssistantSettings(ctx context.Context) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteAssistantSettings)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
-const saveAssistantSettings = `-- name: SaveAssistantSettings :exec
-INSERT INTO assistant_settings (api_key_encrypted, model, updated_by) VALUES ($1, $2, $3)
-ON CONFLICT (id) DO UPDATE SET api_key_encrypted = excluded.api_key_encrypted, model = excluded.model,
-  updated_by = excluded.updated_by, updated_at = now()
-`
-
-type SaveAssistantSettingsParams struct {
-	ApiKeyEncrypted string `json:"api_key_encrypted"`
-	Model           string `json:"model"`
-	UpdatedBy       int64  `json:"updated_by"`
-}
-
-func (q *Queries) SaveAssistantSettings(ctx context.Context, arg SaveAssistantSettingsParams) error {
-	_, err := q.db.Exec(ctx, saveAssistantSettings, arg.ApiKeyEncrypted, arg.Model, arg.UpdatedBy)
-	return err
 }

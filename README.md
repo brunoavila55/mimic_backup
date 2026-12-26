@@ -140,9 +140,9 @@ Each person connects their own Claude or ChatGPT account in **Configurações �
 
 ### Built-in chat
 
-**Chat com IA** answers questions inside Mimic, such as "send me the latest backup of this POP" or "suggest two free IPs for this link". It is independent of the connections above: an administrator turns it on in **Configurações → Chat com IA** with a Claude API key, which is stored encrypted and billed to that API account.
+**Chat com IA** answers questions inside Mimic, such as "send me the latest backup of this POP" or "suggest two free IPs for this link". It is independent of the connections above and uses the model set in **Configurações → LLM**, on your own server or at Cloudflare. The model must support tools (function calling).
 
-The server needs outbound HTTPS access to `api.anthropic.com`. Nothing has to be published. The model receives the questions and excerpts of released backups, with secrets masked, and can only read. Mimic does not store the conversation.
+The model receives the questions and the names, ports, comments, addresses, and links of released files. It never receives a configuration, and it can only read. Free addresses are calculated by the server. Mimic does not store the conversation.
 
 ### Publishing for the AI apps
 

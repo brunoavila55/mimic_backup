@@ -22,8 +22,8 @@ type Tool struct {
 	run    func(context.Context, call, json.RawMessage) (any, error)
 }
 
-// Toolbox gives the chat inside Mimic the same masked and released data that this package protects.
-// It is not part of the MCP: no token, no connection, and it can only read.
+// Toolbox gives the chat inside Mimic data of released files: names, ports, comments and addresses, never
+// the text of a configuration. It is not part of the MCP: no token, no connection, and it can only read.
 type Toolbox struct {
 	s      *server
 	Tools  []*Tool
@@ -60,13 +60,9 @@ func NewToolbox(db *pgxpool.Pool) *Toolbox {
 	b := &Toolbox{s: s, byName: map[string]*Tool{}}
 	offer(b, "listar_dispositivos", "Lista os equipamentos por local, marca, função, caminho ou situação. Use sem filtro quando um nome não for encontrado: a pessoa pode ter escrito sem acento, abreviado ou citado o local.", s.devices)
 	offer(b, "resumo_dispositivo", "Modelo, versão, backup_id atual, totais do inventário e achados abertos de um equipamento, pelo ID ou por parte do nome.", s.summary)
-	offer(b, "ler_configuracao", "Lê uma faixa numerada da configuração, com as senhas mascaradas. Para continuar, repita os parâmetros com o cursor. Prefira buscar_configuracao para achar o trecho antes. Não use leitura_id.", s.read)
-	offer(b, "buscar_configuracao", "Busca texto literal ou expressão RE2 nas configurações atuais, de um equipamento ou de todos. Até 50 resultados por página.", s.search)
-	offer(b, "comparar_backups", "Compara duas versões da configuração do mesmo equipamento.", s.compare)
-	offer(b, "consultar_inventario", "Interfaces, VLANs, endereços e outros itens já registrados, por equipamento ou tipo. Pode estar incompleto: vazio não prova ausência.", s.inventory)
+	offer(b, "consultar_portas", "Portas de um equipamento, com o comentário e os IPs de cada uma. Com texto, filtra por nome da porta, comentário ou IP. Sem equipamento, procura o texto em todos.", s.ports)
 	offer(b, "listar_caminhos", "Caminhos principais e de reserva, com os equipamentos na ordem.", s.paths)
 	offer(b, "mapear_vizinhanca", "Ligações confirmadas e sugeridas entre equipamentos, com as interfaces.", s.links)
-	offer(b, "listar_achados", "Problemas já registrados na rede, por equipamento ou situação.", s.findings)
 	offer(b, "enderecos_livres", "Calcula sub-redes IPv4 que não aparecem em nenhuma configuração lida. Sem bloco, mostra os blocos onde já há ligações ponto a ponto, primeiro os do equipamento informado. Com bloco, devolve as sub-redes livres dentro dele. Use sempre esta ferramenta para sugerir IP, nunca deduza de cabeça.", s.freeAddresses)
 	return b
 }

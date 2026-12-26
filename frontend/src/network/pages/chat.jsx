@@ -56,7 +56,7 @@ function Conversation() {
       >
         {items.length === 0 ? (
           <EmptyState icon={MessageSquareText} title="Pergunte sobre a sua rede" action={EXAMPLES.map((e) => <Button key={e} size="sm" onClick={() => pick(e)}>{e.trim()}…</Button>)}>
-            As respostas vêm dos backups guardados. A IA não acessa os equipamentos nem aplica comandos.
+            A IA vê nomes, portas, comentários e IPs dos backups liberados, não a configuração. Ela não acessa os equipamentos.
           </EmptyState>
         ) : (
           <ol className="max-w-3xl space-y-7 pt-1 pb-6">
@@ -99,8 +99,8 @@ export default function ChatPage() {
   return (
     <QueryState query={q}>
       {(d) => d.configured ? <Conversation /> : (
-        <EmptyState icon={MessageSquareText} title="O chat ainda não foi ligado" action={user.permissions?.includes('manage_system') && <Link to="/settings/chat" className={buttonClass('primary')}>Configurar o chat</Link>}>
-          {user.permissions?.includes('manage_system') ? 'Falta cadastrar a chave da API do Claude.' : 'Peça a um administrador para cadastrar a chave da IA.'}
+        <EmptyState icon={MessageSquareText} title="O chat ainda não foi ligado" action={user.permissions?.includes('manage_system') && <Link to="/settings/llm" className={buttonClass('primary')}>Configurar a LLM</Link>}>
+          {user.permissions?.includes('manage_system') ? 'O chat usa a LLM do Mimic, em um servidor próprio ou na Cloudflare. Falta configurar.' : 'Peça a um administrador para configurar a LLM.'}
         </EmptyState>
       )}
     </QueryState>

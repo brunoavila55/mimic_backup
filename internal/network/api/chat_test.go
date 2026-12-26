@@ -8,24 +8,19 @@ import (
 	"mimic/internal/access"
 )
 
-func TestOnlyAdministratorsConfigureTheChat(t *testing.T) {
+func TestChatUsesTheConfiguredLLM(t *testing.T) {
+	t.Setenv("SECRET_KEY", strings.Repeat("s", 32))
 	c := newClient(t, newTestServer(t))
-	for _, role := range []string{access.RoleViewer, access.RoleAuditor, access.RoleOperator} {
-		c.user.Role = role
-		if r := c.do("GET", "/api/chat/settings", ""); r.Code != http.StatusOK || !strings.Contains(r.Body.String(), `"configured":false`) {
-			t.Errorf("%s: %d %s", role, r.Code, r.Body)
-		}
-		for _, method := range []string{"PUT", "DELETE"} {
-			if r := c.do(method, "/api/chat/settings", `{"key":"x","model":"claude-opus-5-6"}`); r.Code != http.StatusForbidden {
-				t.Errorf("%s changed the chat: %d", role, r.Code)
-			}
-		}
+	c.user.Role = access.RoleViewer
+	if r := c.do("GET", "/api/chat/settings", ""); r.Code != http.StatusOK || !strings.Contains(r.Body.String(), `"configured":false`) {
+		t.Errorf("off: %d %s", r.Code, r.Body)
 	}
 	c.user.Role = access.RoleAdministrator
-	if r := c.do("PUT", "/api/chat/settings", `{"key":"","model":"claude-opus-5-6"}`); r.Code != http.StatusUnprocessableEntity {
-		t.Errorf("empty key: %d", r.Code)
+	if r := c.do("PUT", "/api/llm", `{"provider":"selfhost","base_url":"http://192.0.2.10:11434/v1","account_id":"","model":"m","key":"synthetic-key"}`); r.Code >= 300 {
+		t.Fatalf("save: %d %s", r.Code, r.Body)
 	}
-	if r := c.do("DELETE", "/api/chat/settings", ""); r.Code != http.StatusNoContent {
-		t.Errorf("turn off: %d", r.Code)
+	c.user.Role = access.RoleViewer
+	if r := c.do("GET", "/api/chat/settings", ""); strings.TrimSpace(r.Body.String()) != `{"configured":true}` {
+		t.Errorf("on: %d %s", r.Code, r.Body)
 	}
 }

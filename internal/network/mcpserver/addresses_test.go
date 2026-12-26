@@ -65,7 +65,7 @@ func TestFreeSubnets(t *testing.T) {
 
 func TestToolboxReadsOnlyWhatWasReleased(t *testing.T) {
 	f := setup(t)
-	f.backup(1, 1, "address=192.0.2.1/30\naddress=192.0.2.5/30\ncore", true)
+	f.backup(1, 1, "/ip address\nadd address=192.0.2.1/30 interface=ether1 comment=\"PTP Sul\"\nadd address=192.0.2.5/30 interface=ether2\ncore", true)
 	held := f.backup(3, 1, "HELD-TEXT 192.0.2.9/30\nHELD-HOST", false)
 	b := NewToolbox(f.db)
 	call := func(name, args string) string {
@@ -77,7 +77,7 @@ func TestToolboxReadsOnlyWhatWasReleased(t *testing.T) {
 		}
 		return text
 	}
-	for _, name := range []string{"listar_dispositivos", "consultar_inventario", "listar_caminhos", "mapear_vizinhanca", "listar_achados", "enderecos_livres"} {
+	for _, name := range []string{"listar_dispositivos", "listar_caminhos", "mapear_vizinhanca", "enderecos_livres"} {
 		call(name, "")
 	}
 	if text := call("enderecos_livres", `{"dispositivo_id":1}`); !strings.Contains(text, `"bloco":"192.0.2.0/24"`) || !strings.Contains(text, `"no_equipamento_informado":true`) {
@@ -93,10 +93,18 @@ func TestToolboxReadsOnlyWhatWasReleased(t *testing.T) {
 	if text = call("enderecos_livres", `{"bloco":"192.0.2.0/28"}`); strings.Contains(text, "192.0.2.8/30") || !strings.Contains(text, `"rede":"192.0.2.12/30"`) {
 		t.Error("offered a reserved subnet:", text)
 	}
+	for _, args := range []string{`{"dispositivo_id":1,"texto":"ptp"}`, `{"texto":"192.0.2.1"}`} {
+		if text := call("consultar_portas", args); !strings.Contains(text, `"porta":"ether1"`) || strings.Contains(text, "ether2") {
+			t.Error("ports:", args, text)
+		}
+	}
+	if text := call("consultar_portas", `{"texto":"192.0.2.9"}`); !strings.Contains(text, `"total":0`) {
+		t.Error("ports of a file not released:", text)
+	}
 	for name, args := range map[string]string{
 		"ler_configuracao": `{"backup_id":` + strconv.FormatInt(held, 10) + `}`, "registrar_ligacao": `{}`, "proximo_da_fila": `{}`,
 		"resumo_dispositivo": `{"dispositivo_id":"1"}`, "listar_dispositivos": `{"outro":1}`, "enderecos_livres": `{"bloco":"2001:db8::/32"}`,
-		"buscar_configuracao": `{"texto":`,
+		"consultar_portas": `{"texto":`, "mapear_vizinhanca": `{"dispositivo_id":true}`,
 	} {
 		if text, failed := b.Call(t.Context(), 1, name, []byte(args)); !failed {
 			t.Errorf("%s accepted %s: %s", name, args, text)
@@ -105,7 +113,7 @@ func TestToolboxReadsOnlyWhatWasReleased(t *testing.T) {
 		}
 	}
 	var users, tokens int
-	if err := f.db.QueryRow(t.Context(), `SELECT count(user_id), count(token_id) FROM audit_log WHERE action LIKE 'chat.%'`).Scan(&users, &tokens); err != nil || users < 8 || tokens != 0 {
+	if err := f.db.QueryRow(t.Context(), `SELECT count(user_id), count(token_id) FROM audit_log WHERE action LIKE 'chat.%'`).Scan(&users, &tokens); err != nil || users < 7 || tokens != 0 {
 		t.Error("audit", users, tokens, err)
 	}
 }

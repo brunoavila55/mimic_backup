@@ -24,12 +24,12 @@ function Form({ saved }) {
       await api('/llm', { method: 'PUT', body: form })
       if (form.provider) await api('/llm/test', { method: 'POST' })
       return true
-    }, { refresh: ['llm', 'ipam'], success: form.provider ? undefined : 'LLM desligada.' })
+    }, { refresh: ['llm', 'ipam', 'chat-settings'], success: form.provider ? undefined : 'LLM desligada.' })
     if (ok) { setForm((f) => ({ ...f, key: '' })); setTested(Boolean(form.provider)) }
   }
   return (
     <form onSubmit={submit} className="grid max-w-xl gap-4">
-      <p className="text-sm text-ink-2">Um modelo pequeno já serve. Ele dá nome às sub-redes, sugere ligações pelos comentários das portas e entende pedidos de backup. Sem ele, o Mimic continua calculando os IPs livres.</p>
+      <p className="text-sm text-ink-2">Responde no Chat com IA, dá nome às sub-redes, sugere ligações pelos comentários das portas e entende pedidos de backup. Sem ela, o Mimic continua calculando os IPs livres.</p>
       <Segmented label="Onde a LLM roda" value={form.provider} onChange={choose} options={PROVIDERS} className="max-w-full justify-self-start" />
       {form.provider === 'selfhost' && (
         <Field label="Endereço" hint="Ollama, LM Studio, vLLM ou outro compatível com a API da OpenAI. O Mimic roda em um container: use o IP do servidor, não localhost.">
@@ -43,13 +43,13 @@ function Form({ saved }) {
       )}
       {form.provider && (
         <>
-          <Field label="Modelo" hint={cloud ? 'O nome como aparece no catálogo do Workers AI.' : 'O nome como aparece no servidor, por exemplo na lista do Ollama.'}>
+          <Field label="Modelo" hint={cloud ? 'O nome como aparece no catálogo do Workers AI. O chat precisa de um que use ferramentas (function calling).' : 'O nome como aparece no servidor. O chat precisa de um que use ferramentas (tools) e de pelo menos 16 mil tokens de contexto. O Ollama usa menos que isso por padrão.'}>
             {(p) => <Input {...p} required spellCheck={false} autoComplete="off" value={form.model} onChange={set('model')} />}
           </Field>
           <Field label="Chave" optional={!cloud} hint={keeps ? 'Já existe uma chave guardada. Deixe vazio para manter.' : cloud ? 'Um token da Cloudflare com acesso ao Workers AI. Fica criptografado e não aparece de novo.' : 'Só se o servidor pedir. Fica criptografada e não aparece de novo.'}>
             {(p) => <Input {...p} type="password" autoComplete="new-password" required={cloud && !keeps} value={form.key} onChange={set('key')} />}
           </Field>
-          <p className="text-sm text-ink-2">{cloud ? 'Vão para a Cloudflare' : 'Vão para o seu servidor'}: nomes dos equipamentos e das portas, comentários e IPs, só de arquivos já liberados, e o texto dos pedidos de backup. A configuração e as senhas nunca vão.</p>
+          <p className="text-sm text-ink-2">{cloud ? 'Vão para a Cloudflare' : 'Vão para o seu servidor'}: nomes dos equipamentos e das portas, comentários e IPs, só de arquivos já liberados, e o texto das perguntas e dos pedidos de backup. A configuração e as senhas nunca vão.</p>
         </>
       )}
       <div className="flex flex-wrap items-center gap-3">

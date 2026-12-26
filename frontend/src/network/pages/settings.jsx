@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { action, api as settingsApi } from '../../api/client'
 import { label } from '../../lib/labels'
-import { Button, buttonClass, cx, Dialog, Field, Input, Notice, PageHeader, QueryState, Section, Select, SkeletonRows, useAction } from '../components/ui'
+import { Button, buttonClass, cx, Dialog, Input, PageHeader, QueryState, Section, Select, SkeletonRows, useAction } from '../components/ui'
 import { api } from '../lib/api'
 import { TwoFactor } from '../components/two-factor'
 import { LLMSettings } from '../components/llm-settings'
@@ -39,58 +39,6 @@ function Tokens() {
         )}
       </QueryState>
     </Section>
-  )
-}
-
-const CONSOLE = 'https://platform.claude.com/settings/keys'
-
-/** The chat inside Mimic. It uses the company's API key, not the accounts connected in "Conexões de IA". */
-function ChatSettings() {
-  const q = useQuery({ queryKey: ['chat-settings'], queryFn: () => api('/chat/settings') })
-  return (
-    <Section title="Chat com IA">
-      <QueryState query={q} skeleton={<SkeletonRows rows={2} />}>{(d) => <ChatForm key={d.updated_at} settings={d} />}</QueryState>
-    </Section>
-  )
-}
-
-function ChatForm({ settings }) {
-  const { run, busy } = useAction()
-  const [key, setKey] = useState('')
-  const [model, setModel] = useState(settings.model)
-  const [removing, setRemoving] = useState(false)
-  const refresh = ['chat-settings']
-  const save = async (e) => {
-    e.preventDefault()
-    await run(() => api('/chat/settings', { method: 'PUT', body: { key: key.trim(), model } }), { refresh, success: 'Chat pronto para usar.' })
-  }
-  const remove = async () => {
-    if (await run(() => api('/chat/settings', { method: 'DELETE' }), { refresh, success: 'O chat foi desligado.' })) setRemoving(false)
-  }
-  return (
-    <form onSubmit={save} className="max-w-xl space-y-4">
-      <p className="text-sm text-ink-2">
-        {settings.configured ? <>Ligado por {settings.updated_by} em {fmtDate(settings.updated_at)}. <Link to="/network/chat" className="text-action underline underline-offset-4">Abrir o chat</Link></> : 'Cadastre uma chave da API do Claude para a equipe fazer perguntas dentro do Mimic.'}
-      </p>
-      <Field label="Chave da API" hint={settings.configured ? 'Deixe vazio para manter a chave atual.' : 'Começa com sk-ant-. Fica guardada com criptografia e não aparece de novo.'}>
-        {(p) => <Input {...p} type="password" autoComplete="off" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)} required={!settings.configured} />}
-      </Field>
-      <Field label="Modelo">
-        {(p) => <Select {...p} value={model} onChange={(e) => setModel(e.target.value)}>{settings.models.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</Select>}
-      </Field>
-      <Notice>
-        O uso é cobrado por pergunta na conta da API, à parte de uma assinatura do Claude. A IA recebe as perguntas e trechos dos backups com as senhas mascaradas, mas com IPs, nomes e descrições. <a href={CONSOLE} target="_blank" rel="noreferrer" className="underline underline-offset-4">Criar uma chave</a>
-      </Notice>
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" look="primary" busy={busy}>{settings.configured ? 'Salvar' : 'Ligar o chat'}</Button>
-        {settings.configured && <Button look="danger" onClick={() => setRemoving(true)}>Desligar</Button>}
-      </div>
-      {removing && (
-        <Dialog title="Desligar o chat?" onClose={() => setRemoving(false)} footer={<><Button onClick={() => setRemoving(false)}>Cancelar</Button><Button look="danger" busy={busy} onClick={remove}>Desligar</Button></>}>
-          <p>A chave é apagada do Mimic e ninguém mais consegue perguntar. As conexões do Claude e do ChatGPT continuam.</p>
-        </Dialog>
-      )}
-    </form>
   )
 }
 
@@ -160,7 +108,7 @@ function Rules() {
 }
 
 const actionText = {
-  chat_pergunta: 'perguntou no chat', chat_configurado: 'configurou o chat', chat_desligado: 'desligou o chat',
+  chat_pergunta: 'perguntou no chat',
   'chat.listar_dispositivos': 'listou equipamentos pelo chat', 'chat.resumo_dispositivo': 'consultou um equipamento pelo chat', 'chat.ler_configuracao': 'leu uma configuração pelo chat', 'chat.buscar_configuracao': 'buscou nas configurações pelo chat',
   'chat.comparar_backups': 'comparou versões pelo chat', 'chat.consultar_inventario': 'consultou o inventário pelo chat', 'chat.listar_caminhos': 'consultou os caminhos pelo chat', 'chat.mapear_vizinhanca': 'consultou as ligações pelo chat',
   'chat.listar_achados': 'consultou os achados pelo chat', 'chat.enderecos_livres': 'procurou IPs livres pelo chat',
@@ -408,7 +356,6 @@ const GROUPS = [
     { id: 'export', label: 'Envio', Page: Export, can: 'export_backups' },
   ]],
   ['Rede e IA', [
-    { id: 'chat', label: 'Chat com IA', Page: ChatSettings, can: 'manage_system' },
     { id: 'ia', label: 'Conexões de IA', Page: Tokens },
     { id: 'llm', label: 'LLM', Page: LLMSettings, can: 'manage_system' },
     { id: 'mascaras', label: 'Máscaras', Page: Rules },

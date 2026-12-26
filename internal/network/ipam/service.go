@@ -428,6 +428,9 @@ func (s *Service) settings(ctx context.Context) (*llm.Settings, error) {
 	return out, nil
 }
 
+// LLM returns the model chosen by the administrator, with its key, or nil. The chat uses it too.
+func (s *Service) LLM(ctx context.Context) (*llm.Settings, error) { return s.settings(ctx) }
+
 // Settings shows how the LLM is configured.
 func (s *Service) Settings(ctx context.Context) (SettingsView, error) {
 	r, err := s.settings(ctx)

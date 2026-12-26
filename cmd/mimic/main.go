@@ -342,7 +342,7 @@ func main() {
 	app.Get("/settings/profile", spaOrLegacy(settingsHandler.GetProfileTab))
 	if spaEnabled {
 		// These exist only in React.
-		for _, tab := range []string{"ia", "chat", "llm", "mascaras", "locais", "historico"} {
+		for _, tab := range []string{"ia", "llm", "mascaras", "locais", "historico"} {
 			app.Get("/settings/"+tab, serveSPA)
 		}
 	}

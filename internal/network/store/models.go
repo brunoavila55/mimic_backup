@@ -23,14 +23,6 @@ type Analysis struct {
 	NotVerified string     `json:"not_verified"`
 }
 
-type AssistantSetting struct {
-	ID              bool      `json:"id"`
-	ApiKeyEncrypted string    `json:"api_key_encrypted"`
-	Model           string    `json:"model"`
-	UpdatedBy       int64     `json:"updated_by"`
-	UpdatedAt       time.Time `json:"updated_at"`
-}
-
 type AuditLog struct {
 	ID      int64           `json:"id"`
 	At      time.Time       `json:"at"`

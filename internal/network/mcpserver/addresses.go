@@ -146,7 +146,7 @@ func free(block span, size int, used []span, limit int) (list []span, total int)
 	return list, total
 }
 
-const freeWarning = "Livre só quer dizer que não aparece nas configurações lidas. Confirme com ping e com o controle de endereços antes de usar."
+const freeWarning = "Livre só quer dizer que não aparece nas configurações lidas nem está reservado no Mimic. Confirme com ping e com o controle de endereços antes de usar."
 
 func (s *server) freeAddresses(ctx context.Context, _ call, in freeInput) (any, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
@@ -236,6 +236,16 @@ func (s *server) freeAddresses(ctx context.Context, _ call, in freeInput) (any, 
 		return out, nil
 	}
 	first, _ := number(block.Addr().String())
+	// What people set apart in the address plan is not in any backup yet.
+	reservations, err := s.q.IpamReservations(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range reservations {
+		if from, ok := number(r.Prefix.Addr().String()); ok && r.Prefix.Overlaps(block) {
+			used = append(used, network(from, r.Prefix.Bits()))
+		}
+	}
 	found, total := free(network(first, block.Bits()), in.Size, used, 10)
 	subnets := []object{}
 	for _, n := range found {

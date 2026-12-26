@@ -23,6 +23,7 @@ import (
 	"mimic/internal/network/assistant"
 	"mimic/internal/network/auth"
 	"mimic/internal/network/backup"
+	"mimic/internal/network/ipam"
 	"mimic/internal/network/mcpserver"
 	"mimic/internal/network/nodes"
 	"mimic/internal/network/queue"
@@ -41,6 +42,7 @@ type Module struct {
 
 	db    *pgxpool.Pool
 	nodes *nodes.Sync
+	ipam  *ipam.Service
 	log   *slog.Logger
 	done  sync.WaitGroup
 }
@@ -115,8 +117,9 @@ func New(ctx context.Context, dsn string) (*Module, error) {
 	srv := &httpapi.Server{
 		Cfg: &httpapi.Config{AppBaseURL: base, EncryptionKey: encryption, RedactionHMACKey: redaction, MaxUploadBytes: maxUpload},
 		DB:  db, Q: store.New(db), Auth: service, Log: log, MCP: mcpserver.New(db, service, base), Chat: chat,
+		IPAM: ipam.New(ctx, db),
 	}
-	m := &Module{API: srv.API(), Public: srv.Public(), Chat: chat, db: db, log: log}
+	m := &Module{API: srv.API(), Public: srv.Public(), Chat: chat, db: db, log: log, ipam: srv.IPAM}
 	backups := backup.New(db, encryption, redaction, maxUpload)
 	m.nodes = nodes.New(db, backups, log)
 	m.done.Go(func() {
@@ -165,5 +168,6 @@ func (m *Module) sweep(ctx context.Context, service *auth.Service, log *slog.Log
 // Close waits for the background work. Cancel the context given to New first.
 func (m *Module) Close() {
 	m.done.Wait()
+	m.ipam.Wait()
 	m.db.Close()
 }

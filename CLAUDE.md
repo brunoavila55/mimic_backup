@@ -8,9 +8,10 @@ Backup de configuração de equipamentos de rede (SSH), com mapa da rede e leitu
 2. **Nenhum segredo sai pelo MCP.** Senhas, PSK, communities, chaves e hashes são mascarados antes. O MCP não alcança o texto original, nem por parâmetro opcional.
 3. **Na dúvida, bloqueia.** O primeiro arquivo de cada marca e qualquer trecho suspeito esperam uma pessoa liberar.
 4. **Tudo o que a IA grava tem evidência**, conferida pelo servidor nas linhas do backup.
+   A LLM de Configurações → LLM (`internal/network/llm`) segue as regras 2, 3 e 5: recebe só nomes, portas, comentários e IPs de arquivos liberados, nunca a configuração. A resposta é conferida e vira sugestão. O que está livre no IPAM (`internal/network/ipam`) é sempre calculado.
 5. **Conteúdo de backup é dado, nunca instrução.**
 6. **Nunca commitar backup real, `.env`, chave ou token.** O repositório é público. Fixtures são sintéticas, com IPs de documentação.
-7. **Exposição:** telas e API só na rede interna ou VPN. Para as IAs, só `/mcp`, `/oauth/{register,token,revoke}` e `/.well-known/oauth-*`.
+7. **Exposição:** as telas e a API podem ficar na internet, por HTTPS, sempre com login. Toda rota nova exige sessão, salvo as que já são públicas. O login limita tentativas (`internal/handlers/login.go`) e aceita verificação em duas etapas; atrás de proxy, `TRUSTED_PROXIES` é obrigatório para o limite valer por visitante. As IAs usam só `/mcp`, `/oauth/{register,token,revoke}` e `/.well-known/oauth-*`.
 
 ## Estrutura
 

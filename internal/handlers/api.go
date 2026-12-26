@@ -14,7 +14,6 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/session"
-	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
 
@@ -28,6 +27,7 @@ const (
 type APIHandler struct {
 	DB    *gorm.DB
 	Store *session.Store
+	Guard *LoginGuard
 }
 
 type apiUserDTO struct {
@@ -156,22 +156,14 @@ func (h *APIHandler) Login(c *fiber.Ctx) error {
 	var input struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
+		Code     string `json:"code"`
 	}
 	if err := c.BodyParser(&input); err != nil {
 		return writeAPIError(c, fiber.StatusBadRequest, "invalid_request", "O pedido é inválido.", nil)
 	}
-	input.Username = strings.TrimSpace(input.Username)
-
-	var user models.User
-	userFound := h.DB.Where("username = ?", input.Username).First(&user).Error == nil
-	hash := dummyPasswordHash
-	if userFound && user.Password != "" {
-		hash = user.Password
-	}
-	passwordMatches := bcrypt.CompareHashAndPassword([]byte(hash), []byte(input.Password)) == nil
-	if !userFound || !passwordMatches {
-		writeAuditLog(h.DB, c, "warning", "auth", "Falha de login", "username="+input.Username)
-		return writeAPIError(c, fiber.StatusUnauthorized, "invalid_credentials", "Usuário ou senha incorretos.", nil)
+	user, failure := authenticate(h.DB, h.Guard, c, input.Username, input.Password, input.Code)
+	if failure != nil {
+		return refuse(c, failure)
 	}
 
 	sess, err := h.Store.Get(c)
@@ -409,12 +401,13 @@ func (h *APIHandler) CompareBackups(c *fiber.Ctx) error {
 
 func (h *APIHandler) Profile(c *fiber.Ctx) error {
 	var user models.User
-	if err := h.DB.Select("id", "username", "email", "role", "avatar", "created_at").First(&user, c.Locals("user_id")).Error; err != nil {
+	if err := h.DB.Select("id", "username", "email", "role", "avatar", "created_at", "totp_enabled", "recovery_codes").First(&user, c.Locals("user_id")).Error; err != nil {
 		return writeAPIError(c, fiber.StatusNotFound, "not_found", "Perfil não encontrado.", nil)
 	}
 	return c.JSON(fiber.Map{"data": fiber.Map{
 		"id": user.ID, "username": user.Username, "email": user.Email,
 		"role": user.Role, "avatar": user.Avatar, "created_at": user.CreatedAt,
+		"two_factor": user.TOTPEnabled, "recovery_codes_left": strings.Count(user.RecoveryCodes, ",") + min(len(user.RecoveryCodes), 1),
 	}})
 }
 
@@ -461,14 +454,14 @@ func (h *APIHandler) Routines(c *fiber.Ctx) error {
 
 func (h *APIHandler) Users(c *fiber.Ctx) error {
 	var users []models.User
-	if err := h.DB.Select("id", "username", "email", "role", "avatar", "created_at").Order("created_at asc").Find(&users).Error; err != nil {
+	if err := h.DB.Select("id", "username", "email", "role", "avatar", "created_at", "totp_enabled").Order("created_at asc").Find(&users).Error; err != nil {
 		return writeAPIError(c, fiber.StatusInternalServerError, "users_unavailable", "Não foi possível carregar os usuários.", nil)
 	}
 	items := make([]fiber.Map, 0, len(users))
 	for _, user := range users {
 		items = append(items, fiber.Map{
 			"id": user.ID, "username": user.Username, "email": user.Email,
-			"role": user.Role, "avatar": user.Avatar, "created_at": user.CreatedAt,
+			"role": user.Role, "avatar": user.Avatar, "created_at": user.CreatedAt, "two_factor": user.TOTPEnabled,
 		})
 	}
 	return c.JSON(fiber.Map{"data": fiber.Map{"users": items, "current_user_id": c.Locals("user_id")}})

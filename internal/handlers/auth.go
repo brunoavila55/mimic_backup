@@ -1,8 +1,6 @@
 package handlers
 
 import (
-	"mimic/internal/models"
-
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/session"
 	"golang.org/x/crypto/bcrypt"
@@ -12,6 +10,7 @@ import (
 type AuthHandler struct {
 	DB    *gorm.DB
 	Store *session.Store
+	Guard *LoginGuard
 }
 
 // dummyPasswordHash is compared against when a username does not exist, so that
@@ -36,22 +35,13 @@ func (h *AuthHandler) GetLogin(c *fiber.Ctx) error {
 
 func (h *AuthHandler) PostLogin(c *fiber.Ctx) error {
 	username := c.FormValue("username")
-	password := c.FormValue("password")
-
-	var user models.User
-	userFound := h.DB.Where("username = ?", username).First(&user).Error == nil
-
-	hash := dummyPasswordHash
-	if userFound && user.Password != "" {
-		hash = user.Password
-	}
-	// Always run bcrypt, even for unknown usernames, so response time does not
-	// leak whether the username exists.
-	passwordMatches := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
-
-	if !userFound || !passwordMatches {
-		writeAuditLog(h.DB, c, "warning", "auth", "Falha de login", "username="+username)
-		return c.Render("login", fiber.Map{"Title": "Login", "Error": "Usuário ou senha incorretos", "LoginUsername": username})
+	user, failure := authenticate(h.DB, h.Guard, c, username, c.FormValue("password"), c.FormValue("code"))
+	if failure != nil {
+		status := fiber.StatusOK
+		if failure == errTooMany {
+			status = failure.status
+		}
+		return c.Status(status).Render("login", fiber.Map{"Title": "Login", "Error": failure.message, "LoginUsername": username})
 	}
 
 	sess, err := h.Store.Get(c)

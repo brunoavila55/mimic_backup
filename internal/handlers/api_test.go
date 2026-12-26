@@ -107,7 +107,7 @@ func TestResetNodeHostKeyPermissionsAndAudit(t *testing.T) {
 
 	store := session.New()
 	app := fiber.New()
-	api := &APIHandler{DB: db, Store: store}
+	api := &APIHandler{DB: db, Store: store, Guard: &LoginGuard{windows: map[string]*loginWindow{}}}
 	app.Post("/login", api.Login)
 	protected := app.Group("/api/v1", middleware.RequireAPIAuth(store, db))
 	protected.Post("/nodes/:id/reset-host-key", middleware.RequireAPIPermission(access.ManageNodes), api.ResetNodeHostKey)

@@ -52,7 +52,8 @@ type exactLinkKey struct {
 
 // Suggest inspects the inventory of each device's current released backup and creates
 // suggested links from point-to-point subnets, BGP peers on shared subnets, and interface descriptions.
-func (s *Service) Suggest(ctx context.Context, act audit.Actor) (int, error) {
+// ports are read straight from the released configurations, for what no AI has put in the inventory yet.
+func (s *Service) Suggest(ctx context.Context, act audit.Actor, ports []Port) (int, error) {
 	var created int
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
@@ -64,11 +65,6 @@ func (s *Service) Suggest(ctx context.Context, act audit.Actor) (int, error) {
 		if err != nil {
 			return fmt.Errorf("list inventory for suggest: %w", err)
 		}
-		existingLinks, err := q.ListAllLinksRaw(ctx)
-		if err != nil {
-			return fmt.Errorf("list existing links: %w", err)
-		}
-
 		var ips []ipRecord
 		var bgps []bgpRecord
 		var ifaces []ifaceRecord
@@ -120,86 +116,176 @@ func (s *Service) Suggest(ctx context.Context, act audit.Actor) (int, error) {
 			}
 		}
 
+		ips, ifaces = addPorts(ips, ifaces, ports)
+
 		var candidates []linkCandidate
 		candidates = append(candidates, suggestFromP2PSubnets(ips)...)
 		candidates = append(candidates, suggestFromBGPPeers(ips, bgps)...)
 		candidates = append(candidates, suggestFromDescriptions(devices, ifaces)...)
 
-		// Index existing links to prevent duplicates, resurrecting rejected links,
-		// or suggesting when a confirmed interface-less link already exists for the pair.
-		exactSeen := make(map[exactLinkKey]struct{}, len(existingLinks))
-		confirmedWithoutIface := make(map[pairKey]struct{})
-		pairIfA := make(map[pairKey]map[string]struct{})
-		pairIfB := make(map[pairKey]map[string]struct{})
-
-		recordLink := func(a, b int64, ifA, ifB, status string) {
-			exactSeen[exactLinkKey{a, b, ifA, ifB}] = struct{}{}
-			pk := pairKey{a, b}
-			if status == "confirmada" && ifA == "" && ifB == "" {
-				confirmedWithoutIface[pk] = struct{}{}
-			}
-			if ifA != "" {
-				if pairIfA[pk] == nil {
-					pairIfA[pk] = map[string]struct{}{}
-				}
-				pairIfA[pk][ifA] = struct{}{}
-			}
-			if ifB != "" {
-				if pairIfB[pk] == nil {
-					pairIfB[pk] = map[string]struct{}{}
-				}
-				pairIfB[pk][ifB] = struct{}{}
-			}
+		created, err = insertCandidates(ctx, q, candidates)
+		if err != nil {
+			return err
 		}
-
-		for _, l := range existingLinks {
-			recordLink(l.DeviceAID, l.DeviceBID, l.InterfaceA, l.InterfaceB, l.Status)
-		}
-
-		for _, c := range candidates {
-			if c.deviceA == c.deviceB || c.deviceA <= 0 || c.deviceB <= 0 {
-				continue
-			}
-			a, b, ifA, ifB := canonicalPair(c.deviceA, c.deviceB, c.interfaceA, c.interfaceB)
-			pk := pairKey{a, b}
-			if _, ok := confirmedWithoutIface[pk]; ok {
-				continue
-			}
-			if _, ok := exactSeen[exactLinkKey{a, b, ifA, ifB}]; ok {
-				continue
-			}
-			// Avoid adding a half-specified suggestion (e.g. from description) when that exact
-			// interface on that pair already has a link (confirmed, suggested, or rejected).
-			if ifA != "" && ifB == "" {
-				if _, ok := pairIfA[pk][ifA]; ok {
-					continue
-				}
-			}
-			if ifB != "" && ifA == "" {
-				if _, ok := pairIfB[pk][ifB]; ok {
-					continue
-				}
-			}
-
-			n, err := q.InsertSuggestedLink(ctx, store.InsertSuggestedLinkParams{
-				DeviceAID:  a,
-				InterfaceA: ifA,
-				DeviceBID:  b,
-				InterfaceB: ifB,
-				Reason:     c.reason,
-			})
-			if err != nil {
-				return fmt.Errorf("insert suggested link: %w", err)
-			}
-			recordLink(a, b, ifA, ifB, "sugerida")
-			if n > 0 {
-				created++
-			}
-		}
-
 		return audit.Log(ctx, q, act, "sugestoes_geradas", "", map[string]any{"criadas": created})
 	})
 	return created, err
+}
+
+// Port is an interface as written in a released configuration.
+type Port struct {
+	DeviceID      int64
+	Name, Comment string
+	Addresses     []netip.Prefix
+}
+
+func addPorts(ips []ipRecord, ifaces []ifaceRecord, ports []Port) ([]ipRecord, []ifaceRecord) {
+	type ipKey struct {
+		device int64
+		addr   netip.Addr
+	}
+	type ifaceKey struct {
+		device int64
+		name   string
+	}
+	seenIP, seenIface := map[ipKey]bool{}, map[ifaceKey]bool{}
+	for _, r := range ips {
+		seenIP[ipKey{r.deviceID, r.addr}] = true
+	}
+	for _, r := range ifaces {
+		seenIface[ifaceKey{r.deviceID, r.name}] = true
+	}
+	for _, p := range ports {
+		for _, a := range p.Addresses {
+			if addr := a.Addr().Unmap(); !seenIP[ipKey{p.DeviceID, addr}] {
+				ips = append(ips, ipRecord{deviceID: p.DeviceID, addr: addr, prefix: netip.PrefixFrom(addr, a.Bits()).Masked(), iface: p.Name})
+			}
+		}
+		if p.Comment != "" && !seenIface[ifaceKey{p.DeviceID, p.Name}] {
+			ifaces = append(ifaces, ifaceRecord{deviceID: p.DeviceID, name: p.Name, desc: p.Comment})
+		}
+	}
+	return ips, ifaces
+}
+
+// PortLink is a link read from the comment of a port, such as by the LLM.
+type PortLink struct {
+	DeviceID int64
+	Port     string
+	TargetID int64
+	Reason   string
+}
+
+// SuggestPorts records links as suggestions. When each side has a single port pointing to the
+// other, both become one link.
+func (s *Service) SuggestPorts(ctx context.Context, act audit.Actor, links []PortLink) (int, error) {
+	byDir := map[[2]int64][]PortLink{}
+	for _, l := range links {
+		k := [2]int64{l.DeviceID, l.TargetID}
+		byDir[k] = append(byDir[k], l)
+	}
+	var candidates []linkCandidate
+	for _, l := range links {
+		c := linkCandidate{deviceA: l.DeviceID, interfaceA: l.Port, deviceB: l.TargetID, reason: l.Reason}
+		back := byDir[[2]int64{l.TargetID, l.DeviceID}]
+		if len(back) == 1 && len(byDir[[2]int64{l.DeviceID, l.TargetID}]) == 1 {
+			if l.DeviceID > l.TargetID {
+				continue // the other side brings both ports
+			}
+			c.interfaceB = back[0].Port
+		}
+		candidates = append(candidates, c)
+	}
+	var created int
+	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		var err error
+		if created, err = insertCandidates(ctx, q, candidates); err != nil {
+			return err
+		}
+		return audit.Log(ctx, q, act, "sugestoes_geradas", "", map[string]any{"criadas": created, "llm": true})
+	})
+	return created, err
+}
+
+func insertCandidates(ctx context.Context, q *store.Queries, candidates []linkCandidate) (int, error) {
+	created := 0
+	existingLinks, err := q.ListAllLinksRaw(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("list existing links: %w", err)
+	}
+	// Index existing links to prevent duplicates, resurrecting rejected links,
+	// or suggesting when a confirmed interface-less link already exists for the pair.
+	exactSeen := make(map[exactLinkKey]struct{}, len(existingLinks))
+	confirmedWithoutIface := make(map[pairKey]struct{})
+	pairIfA := make(map[pairKey]map[string]struct{})
+	pairIfB := make(map[pairKey]map[string]struct{})
+
+	recordLink := func(a, b int64, ifA, ifB, status string) {
+		exactSeen[exactLinkKey{a, b, ifA, ifB}] = struct{}{}
+		pk := pairKey{a, b}
+		if status == "confirmada" && ifA == "" && ifB == "" {
+			confirmedWithoutIface[pk] = struct{}{}
+		}
+		if ifA != "" {
+			if pairIfA[pk] == nil {
+				pairIfA[pk] = map[string]struct{}{}
+			}
+			pairIfA[pk][ifA] = struct{}{}
+		}
+		if ifB != "" {
+			if pairIfB[pk] == nil {
+				pairIfB[pk] = map[string]struct{}{}
+			}
+			pairIfB[pk][ifB] = struct{}{}
+		}
+	}
+
+	for _, l := range existingLinks {
+		recordLink(l.DeviceAID, l.DeviceBID, l.InterfaceA, l.InterfaceB, l.Status)
+	}
+
+	for _, c := range candidates {
+		if c.deviceA == c.deviceB || c.deviceA <= 0 || c.deviceB <= 0 {
+			continue
+		}
+		a, b, ifA, ifB := canonicalPair(c.deviceA, c.deviceB, c.interfaceA, c.interfaceB)
+		pk := pairKey{a, b}
+		if _, ok := confirmedWithoutIface[pk]; ok {
+			continue
+		}
+		if _, ok := exactSeen[exactLinkKey{a, b, ifA, ifB}]; ok {
+			continue
+		}
+		// Avoid adding a half-specified suggestion (e.g. from description) when that exact
+		// interface on that pair already has a link (confirmed, suggested, or rejected).
+		if ifA != "" && ifB == "" {
+			if _, ok := pairIfA[pk][ifA]; ok {
+				continue
+			}
+		}
+		if ifB != "" && ifA == "" {
+			if _, ok := pairIfB[pk][ifB]; ok {
+				continue
+			}
+		}
+
+		n, err := q.InsertSuggestedLink(ctx, store.InsertSuggestedLinkParams{
+			DeviceAID:  a,
+			InterfaceA: ifA,
+			DeviceBID:  b,
+			InterfaceB: ifB,
+			Reason:     c.reason,
+		})
+		if err != nil {
+			return 0, fmt.Errorf("insert suggested link: %w", err)
+		}
+		recordLink(a, b, ifA, ifB, "sugerida")
+		if n > 0 {
+			created++
+		}
+	}
+	return created, nil
 }
 
 func decodeAttrs(raw json.RawMessage) map[string]any {

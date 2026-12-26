@@ -72,6 +72,10 @@ export async function action(path, { method = 'POST', body } = {}) {
 export const api = {
   me: () => apiFetch('/auth/me'),
   login: (credentials) => apiFetch('/auth/login', { method: 'POST', body: JSON.stringify(credentials) }),
+  setupTwoFactor: (body) => apiFetch('/auth/2fa/setup', { method: 'POST', body: JSON.stringify(body) }),
+  enableTwoFactor: (body) => apiFetch('/auth/2fa/enable', { method: 'POST', body: JSON.stringify(body) }),
+  disableTwoFactor: (body) => apiFetch('/auth/2fa/disable', { method: 'POST', body: JSON.stringify(body) }),
+  resetTwoFactor: (userId) => apiFetch(`/users/${userId}/2fa/reset`, { method: 'POST' }),
   logout: () => apiFetch('/auth/logout', { method: 'POST' }),
   dashboard: () => apiFetch('/dashboard'),
   node: (id) => apiFetch(`/nodes/${id}`),

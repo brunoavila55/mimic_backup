@@ -11,6 +11,7 @@ import { version } from '../../package.json'
 const SECTIONS = [
   ['/network/equipamentos', 'Equipamentos'],
   ['/network/mapa', 'Mapa da rede'],
+  ['/network/ips', 'Endereços IP'],
   ['/network/achados', 'Achados'],
   ['/network/chat', 'Chat com IA'],
   ['/network/enviar', 'Equipamentos', '/network/equipamentos'],
@@ -61,6 +62,7 @@ export function AppShell() {
         {nav('/', 'Visão geral', 'dashboard', true)}
         {nav('/network/equipamentos', 'Equipamentos', 'nodes')}
         {nav('/network/mapa', 'Mapa da rede', 'network')}
+        {nav('/network/ips', 'Endereços IP', 'ips')}
         {nav('/network/achados', 'Achados', 'alert')}
         {nav('/network/chat', 'Chat com IA', 'chat')}
         <div className="sidebar-section">Administração</div>

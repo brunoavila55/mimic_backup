@@ -893,7 +893,8 @@ func (h *FormHandler) SaveUser(c *fiber.Ctx) error {
 	}
 
 	user.SessionVersion++
-	if err := h.DB.Save(&user).Error; err != nil {
+	// The verification has its own actions, and a code may be used while this form is open.
+	if err := h.DB.Omit("TOTPSecret", "TOTPEnabled", "TOTPLastStep", "RecoveryCodes").Save(&user).Error; err != nil {
 		log.Printf("[User] Failed to save user: %v", err)
 		return h.renderUserForm(c, user, "Não foi possível salvar o usuário.", fiber.StatusInternalServerError)
 	}

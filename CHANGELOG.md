@@ -5,8 +5,21 @@
 ### Chat com IA
 
 - Uma tela para perguntar em português sobre a rede, como "quero o backup do POP Norte", "me manda dois IPs para o PTP do POP Sul" ou "como eu configuro o POP Leste". A resposta aparece enquanto é escrita e traz os botões para baixar o backup.
-- Um administrador liga o chat em Configurações → Chat com IA, com uma chave da API do Claude. O uso é cobrado nessa conta. É independente das Conexões de IA.
-- A IA só consulta backups liberados, com as senhas mascaradas, e não acessa nem altera equipamentos. A sugestão de IP é calculada pelo servidor a partir dos endereços que aparecem nas configurações.
+- Um administrador liga o chat em Configurações → Chat com IA, com uma chave da API do Claude. O uso é cobrado nessa conta. É independente das Conexões de IA e da LLM opcional.
+- A IA só consulta backups liberados, com as senhas mascaradas, e não acessa nem altera equipamentos. A sugestão de IP é calculada pelo servidor a partir dos endereços que aparecem nas configurações e das reservas em Endereços IP.
+
+### Entrada
+
+- Verificação em duas etapas, com o código de um aplicativo autenticador. Cada pessoa liga em Configurações → Meu perfil e recebe 8 códigos de recuperação. Um administrador pode desligar a de quem perdeu o celular.
+- Cinco senhas erradas bloqueiam a conta por 15 minutos, só para o endereço de onde vieram: ninguém consegue trancar outra pessoa para fora. Atrás de proxy, informe a rede dele em `TRUSTED_PROXIES`; antes, todos dividiam o mesmo limite.
+- Os registros de falha de login mostram o endereço de origem.
+
+### Endereços IP
+
+- Tela nova, Endereços IP: cadastre as redes da empresa e veja o que está em uso, onde está configurado e o que está livre. Os IPs são lidos dos backups: portas, rotas, pools e qualquer outra citação. Um bloco livre pode ser reservado.
+- LLM opcional, em um servidor próprio ou na Cloudflare, em Configurações → LLM. Ela dá nome às sub-redes e sugere ligações pelos comentários das portas. O que está livre é sempre calculado, nunca respondido pela LLM.
+- A busca de ligações do mapa também lê as portas direto dos backups liberados, sem esperar uma IA ler os arquivos.
+- "Pedir um backup" na visão geral: escreva o nome do jeito que lembrar e baixe o arquivo.
 
 ### FiberHome
 

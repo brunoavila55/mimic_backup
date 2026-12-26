@@ -3,6 +3,7 @@ import { Check, ChevronRight, CircleCheck, Server } from 'lucide-react'
 import { Link } from 'react-router'
 import { PathChain } from '../components/path-chain'
 import { Button, buttonClass, cx, EmptyState, Notice, PageHeader, QueryState, Section, SeverityBadge, SeverityIcon, Skeleton } from '../components/ui'
+import { AskBackup } from '../components/ask-backup'
 import { overviewQuery } from '../lib/overview'
 import { fmtAgo, fmtDate, fmtNumber, plural } from '../lib/format'
 import { useTitle } from '../lib/hooks'
@@ -257,6 +258,7 @@ function Panels({ d, b, user }) {
       <Stats net={d} backups={b} />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 px-4 pb-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:px-6">
         <div className="space-y-4">
+          <AskBackup />
           <ToDo net={d} backups={b} canWrite={user.can_write} />
           {onboarding && <Onboarding state={d.onboarding} />}
           {d.onboarding.has_backups && <Paths paths={d.paths} canWrite={user.can_write} />}

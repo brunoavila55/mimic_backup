@@ -11,6 +11,7 @@ services:
       - SECRET_KEY=${SECRET_KEY:?SECRET_KEY is required and must contain at least 32 characters}
       - COOKIE_SECURE=${COOKIE_SECURE:-false}
       - APP_ORIGIN=${APP_ORIGIN:-}
+      - TRUSTED_PROXIES=${TRUSTED_PROXIES:-}
       - TZ=${TZ:-America/Sao_Paulo}
     depends_on:
       db:

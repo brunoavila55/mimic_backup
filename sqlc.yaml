@@ -1,7 +1,7 @@
 version: "2"
 sql:
   - engine: postgresql
-    schema: [internal/network/sqlc_schema.sql, internal/network/migrations/00001_network.sql, internal/network/migrations/00003_assistant.sql]
+    schema: [internal/network/sqlc_schema.sql, internal/network/migrations/00001_network.sql, internal/network/migrations/00003_ipam.sql, internal/network/migrations/00004_assistant.sql]
     queries: internal/network/queries
     gen:
       go:

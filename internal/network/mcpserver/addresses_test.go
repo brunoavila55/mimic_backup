@@ -87,6 +87,12 @@ func TestToolboxReadsOnlyWhatWasReleased(t *testing.T) {
 	if !strings.Contains(text, `"rede":"192.0.2.8/30"`) || !strings.Contains(text, `"primeiro_ip":"192.0.2.9"`) || !strings.Contains(text, `"equipamentos_sem_leitura":2`) {
 		t.Error("free subnets:", text)
 	}
+	if _, err := f.db.Exec(t.Context(), "INSERT INTO ipam_reservations(prefix,name,created_by) VALUES ('192.0.2.8/30','new link',1)"); err != nil {
+		t.Fatal(err)
+	}
+	if text = call("enderecos_livres", `{"bloco":"192.0.2.0/28"}`); strings.Contains(text, "192.0.2.8/30") || !strings.Contains(text, `"rede":"192.0.2.12/30"`) {
+		t.Error("offered a reserved subnet:", text)
+	}
 	for name, args := range map[string]string{
 		"ler_configuracao": `{"backup_id":` + strconv.FormatInt(held, 10) + `}`, "registrar_ligacao": `{}`, "proximo_da_fila": `{}`,
 		"resumo_dispositivo": `{"dispositivo_id":"1"}`, "listar_dispositivos": `{"outro":1}`, "enderecos_livres": `{"bloco":"2001:db8::/32"}`,

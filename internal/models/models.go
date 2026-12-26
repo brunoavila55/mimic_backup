@@ -14,6 +14,12 @@ type User struct {
 	Role           string // Administrator, Operator, Auditor, Viewer
 	Avatar         string
 	SessionVersion uint64 `gorm:"not null;default:0"`
+
+	// Two-step verification. The secret is encrypted; the recovery codes are hashes.
+	TOTPSecret    string `gorm:"column:totp_secret;not null;default:''"`
+	TOTPEnabled   bool   `gorm:"column:totp_enabled;not null;default:false"`
+	TOTPLastStep  int64  `gorm:"column:totp_last_step;not null;default:0"`
+	RecoveryCodes string `gorm:"column:recovery_codes;not null;default:''"`
 }
 
 type Credential struct {

@@ -137,6 +137,12 @@ Mimic turns the backups it already collects into a network map that your own AI 
 
 Each person connects their own Claude or ChatGPT account in **Configurações → Conexões de IA** (Settings, AI connections), signing in with their Mimic user. There is nothing to install.
 
+### Built-in chat
+
+**Chat com IA** answers questions inside Mimic, such as "send me the latest backup of this POP" or "suggest two free IPs for this link". It is independent of the connections above: an administrator turns it on in **Configurações → Chat com IA** with a Claude API key, which is stored encrypted and billed to that API account.
+
+The server needs outbound HTTPS access to `api.anthropic.com`. Nothing has to be published. The model receives the questions and excerpts of released backups, with secrets masked, and can only read. Mimic does not store the conversation.
+
 ### Publishing for the AI apps
 
 The AI provider's servers call Mimic, so they need HTTPS and `APP_ORIGIN`. Keep the screens on your internal network or VPN, and publish only these paths:

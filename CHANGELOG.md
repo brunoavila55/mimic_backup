@@ -2,6 +2,12 @@
 
 ## Não lançado
 
+### Chat com IA
+
+- Uma tela para perguntar em português sobre a rede, como "quero o backup do POP Norte", "me manda dois IPs para o PTP do POP Sul" ou "como eu configuro o POP Leste". A resposta aparece enquanto é escrita e traz os botões para baixar o backup.
+- Um administrador liga o chat em Configurações → Chat com IA, com uma chave da API do Claude. O uso é cobrado nessa conta. É independente das Conexões de IA.
+- A IA só consulta backups liberados, com as senhas mascaradas, e não acessa nem altera equipamentos. A sugestão de IP é calculada pelo servidor a partir dos endereços que aparecem nas configurações.
+
 ### FiberHome
 
 - As senhas de PPPoE e de Wi-Fi dos clientes nas OLTs FiberHome são mascaradas. Arquivos já guardados são mascarados de novo ao iniciar. A marca é reconhecida nos arquivos enviados.

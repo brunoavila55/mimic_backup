@@ -1,7 +1,11 @@
 package handlers
 
 import (
+	"bufio"
 	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
 	"net/http"
 	"os"
 	"time"
@@ -11,6 +15,7 @@ import (
 
 	"mimic/internal/network"
 	httpapi "mimic/internal/network/api"
+	"mimic/internal/network/assistant"
 )
 
 // NetworkHandler connects the network module, written for net/http, to Fiber.
@@ -44,6 +49,77 @@ func (h *NetworkHandler) API(c *fiber.Ctx) error {
 	name, _ := c.Locals("username").(string)
 	role, _ := c.Locals("role").(string)
 	return serveNetwork(c, h.Module.API, &httpapi.User{UserID: int64(id), Username: name, Role: role}) //nolint:gosec // database id
+}
+
+// chatPulse is how often the answer proves that the person is still there. It also keeps proxies from closing it.
+const chatPulse = 5 * time.Second
+
+// Ask answers a question of the chat, one JSON object per line as the answer is written. It does not go
+// through serveNetwork, which only delivers a complete answer.
+func (h *NetworkHandler) Ask(c *fiber.Ctx) error {
+	var in struct {
+		Messages []assistant.Message `json:"messages"`
+	}
+	if err := json.Unmarshal(c.Body(), &in); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": fiber.Map{"code": "pedido_invalido", "message": assistant.ErrConversation.Error()}})
+	}
+	id, _ := c.Locals("user_id").(uint)
+	c.Set(fiber.HeaderContentType, "application/x-ndjson; charset=utf-8")
+	c.Set(fiber.HeaderCacheControl, "no-store")
+	c.Set("X-Accel-Buffering", "no") // NGINX would hold the answer until the end
+	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
+		// Nothing from c may be used here: Fiber already reused it.
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		events := make(chan assistant.Event)
+		go func() {
+			defer close(events)
+			emit := func(e assistant.Event) {
+				select {
+				case events <- e:
+				case <-ctx.Done():
+				}
+			}
+			defer func() {
+				if v := recover(); v != nil {
+					slog.Error("chat: panic", "value", v)
+					emit(assistant.Event{Type: "error", Text: "Algo deu errado no servidor. Tente de novo em instantes."})
+				}
+			}()
+			err := h.Module.Chat.Ask(ctx, int64(id), in.Messages, emit) //nolint:gosec // database id
+			var problem assistant.Problem
+			switch {
+			case err == nil:
+				emit(assistant.Event{Type: "done"})
+			case errors.As(err, &problem):
+				emit(assistant.Event{Type: "error", Text: problem.Error()})
+			default:
+				if !errors.Is(err, context.Canceled) {
+					slog.Error("chat: failed", "error", err)
+				}
+				emit(assistant.Event{Type: "error", Text: "A resposta foi interrompida. Tente de novo."})
+			}
+		}()
+		pulse := time.NewTicker(chatPulse)
+		defer pulse.Stop()
+		out := json.NewEncoder(w)
+		for {
+			var event assistant.Event
+			var open bool
+			select {
+			case event, open = <-events:
+				if !open {
+					return
+				}
+			case <-pulse.C:
+				event = assistant.Event{Type: "wait"}
+			}
+			if out.Encode(event) != nil || w.Flush() != nil {
+				return // the person left or pressed stop
+			}
+		}
+	})
+	return nil
 }
 
 // Page serves the interface for the network routes, which exist only in React. It is stricter than the

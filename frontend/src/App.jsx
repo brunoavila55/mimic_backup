@@ -8,6 +8,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { EmptyState, SkeletonRows, ToastProvider } from './network/components/ui'
 import { useSession } from './network/lib/session'
 import { UploadProvider } from './network/lib/uploads'
+import { ChatProvider } from './network/lib/chat'
 
 const AuthorizePage = lazy(() => import('./network/pages/authorize'))
 const OverviewPage = lazy(() => import('./network/pages/overview'))
@@ -20,9 +21,10 @@ const SettingsPage = lazy(() => import('./network/pages/settings'))
 const UploadPage = lazy(() => import('./network/pages/upload'))
 const ReviewPage = lazy(() => import('./network/pages/review'))
 const ConnectPage = lazy(() => import('./network/pages/connect'))
+const ChatPage = lazy(() => import('./network/pages/chat'))
 
-// Uploads continue while the person visits other pages.
-const Providers = () => <ToastProvider><UploadProvider><Outlet /></UploadProvider></ToastProvider>
+// Uploads and answers continue while the person visits other pages.
+const Providers = () => <ToastProvider><UploadProvider><ChatProvider><Outlet /></ChatProvider></UploadProvider></ToastProvider>
 const Loading = () => <Suspense fallback={<SkeletonRows />}><Outlet /></Suspense>
 
 // The server refuses these changes too. This only avoids a screen where nothing works.
@@ -45,6 +47,7 @@ export default function App() {
               <Route path="network/equipamentos/:id" element={<DevicePage />} />
               <Route path="network/mapa" element={<MapPage />} />
               <Route path="network/achados" element={<FindingsPage />} />
+              <Route path="network/chat" element={<ChatPage />} />
               <Route element={<WriterOnly />}>
                 <Route path="network/enviar" element={<UploadPage />} />
                 <Route path="network/conferir/:id" element={<ReviewPage />} />

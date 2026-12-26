@@ -48,8 +48,8 @@ const maxBody = 1 << 20
 // New builds a stateless endpoint. Reading state lives in PostgreSQL, never in
 // transport sessions. Each request receives a freshly authenticated identity.
 func New(db *pgxpool.Pool, service *auth.Service, baseURL string) http.Handler {
-	s := &server{db: db, q: store.New(db), topology: topology.New(db), writes: map[string]bool{}}
-	rand.Read(s.key[:])
+	s := newServer(db)
+	s.topology, s.writes = topology.New(db), map[string]bool{}
 	quiet := slog.New(slog.DiscardHandler)
 	s.sdk = mcp.NewServer(&mcp.Implementation{Name: "mimic", Version: "1.0.0"}, &mcp.ServerOptions{
 		Instructions: instructions, Logger: quiet, Capabilities: &mcp.ServerCapabilities{},
@@ -126,15 +126,7 @@ func (s *server) audit(next mcp.MethodHandler) mcp.MethodHandler {
 				action = p.Name
 				write = s.writes[p.Name]
 			}
-			var args map[string]json.RawMessage
-			if json.Unmarshal(p.Arguments, &args) == nil {
-				for _, k := range []string{"backup_id", "dispositivo_id", "analise_id", "ligacao_id", "dispositivo_a_id", "dispositivo_b_id", "caminho_id", "base_backup_id"} {
-					var id int64
-					if json.Unmarshal(args[k], &id) == nil && id > 0 {
-						ids[k] = id
-					}
-				}
-			}
+			ids = numericIDs(p.Arguments)
 		case *mcp.GetPromptParams:
 			if p.Name == "ler_fila" || p.Name == "analisar_rede" {
 				action = p.Name
@@ -162,6 +154,27 @@ func (s *server) audit(next mcp.MethodHandler) mcp.MethodHandler {
 		}
 		return res, err
 	}
+}
+
+// numericIDs keeps from the arguments only what is safe to store.
+func numericIDs(raw json.RawMessage) object {
+	ids := object{}
+	var args map[string]json.RawMessage
+	if json.Unmarshal(raw, &args) == nil {
+		for _, k := range []string{"backup_id", "dispositivo_id", "analise_id", "ligacao_id", "dispositivo_a_id", "dispositivo_b_id", "caminho_id", "base_backup_id"} {
+			var id int64
+			if json.Unmarshal(args[k], &id) == nil && id > 0 {
+				ids[k] = id
+			}
+		}
+	}
+	return ids
+}
+
+func newServer(db *pgxpool.Pool) *server {
+	s := &server{db: db, q: store.New(db)}
+	rand.Read(s.key[:])
+	return s
 }
 
 func failure(msg string) *mcp.CallToolResult {

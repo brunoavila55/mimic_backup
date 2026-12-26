@@ -18,6 +18,7 @@ O Mimic é um app só: um servidor, um login, um menu e um projeto de telas.
 
 - `cmd/mimic`, `internal/{handlers,services,models,middleware}`: backups. Fiber, gorm, tabelas em `public`.
 - `internal/network`: mapa, mascaramento, fila, achados, MCP e OAuth. chi, pgx, sqlc, goose, tabelas no schema `network`.
+- `internal/network/assistant`: o chat interno. Tem chave da API e tela próprias e não depende do MCP. As ferramentas dele (`mcpserver/toolbox.go`) só leem, e as regras 1, 2, 3 e 5 valem igual: a IA nunca recebe o texto original.
 - `frontend/`: todas as telas em React. Ficam em `src/network`, com utilitários do Tailwind. Login, menu e os formulários ainda em Go usam o CSS de `static/css`. Toda a interface é em português do Brasil: os valores guardados no banco (perfis, situações, categorias) continuam em inglês e só o texto da tela é traduzido, em `internal/handlers/labels.go` e `frontend/src/lib/labels.js`.
 - `internal/network/nodes` traz o último backup de cada node para o mapa. Equipamento manual não tem `node_id`.
 - Para quem usa, só existe **equipamento**: uma visão geral (`/`), uma lista e uma ficha (`/network/equipamentos`) e uma tela de configurações (`/settings/:tab`). O node é a coleta por SSH dele (`collection` na API). Não criar tela, menu ou aviso separado para backups.

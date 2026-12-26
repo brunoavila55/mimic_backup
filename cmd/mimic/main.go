@@ -230,6 +230,7 @@ func main() {
 	// API authentication is registered before the legacy redirecting middleware
 	// so every /api/v1 failure remains JSON.
 	protectedAPI := api.Group("", middleware.RequireAPIAuth(store, db))
+	protectedAPI.Post("/network/chat", networkHandler.Ask)
 	protectedAPI.All("/network/*", networkHandler.API)
 	protectedAPI.Get("/auth/me", apiHandler.Me)
 	protectedAPI.Post("/auth/logout", apiHandler.Logout)
@@ -350,7 +351,7 @@ func main() {
 	app.Get("/settings/profile", spaOrLegacy(settingsHandler.GetProfileTab))
 	if spaEnabled {
 		// These exist only in React.
-		for _, tab := range []string{"ia", "mascaras", "locais", "historico"} {
+		for _, tab := range []string{"ia", "chat", "mascaras", "locais", "historico"} {
 			app.Get("/settings/"+tab, serveSPA)
 		}
 	}
@@ -434,6 +435,7 @@ func main() {
 		}
 	}
 
+	networkModule.Chat.Close() // an answer in progress would hold the shutdown
 	if err := app.Shutdown(); err != nil {
 		log.Printf("[System] Graceful HTTP shutdown failed: %v", err)
 	}

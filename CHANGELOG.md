@@ -16,6 +16,7 @@
 
 ### Endereços IP
 
+- A tela de uma rede mostra uma grade com um quadro por IP, com os livres em verde, como no phpIPAM. Clique num IP para copiar, reservar ou ver o equipamento que usa. Redes maiores que /22 aparecem em blocos, com quanto está livre em cada um. A lista abaixo traz os trechos livres entre os ocupados.
 - Tela nova, Endereços IP: cadastre as redes da empresa e veja o que está em uso, onde está configurado e o que está livre. Os IPs são lidos dos backups: portas, rotas, pools e qualquer outra citação. Um bloco livre pode ser reservado.
 - LLM opcional, em um servidor próprio ou na Cloudflare, em Configurações → LLM. Ela dá nome às sub-redes e sugere ligações pelos comentários das portas. O que está livre é sempre calculado, nunca respondido pela LLM.
 - A busca de ligações do mapa também lê as portas direto dos backups liberados, sem esperar uma IA ler os arquivos.

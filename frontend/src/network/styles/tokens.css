@@ -37,6 +37,45 @@
   --bad: #ff8fa6;
   --bad-bg: #47142a;
 
+  /* IPAM grid cells */
+  --ip-free: #b2eb88;
+  --ip-free-bg: #18341c;
+  --ip-free-bg-hover: #214726;
+  --ip-free-line: #4d8f48;
+  --ip-suggest-bg: #24522a;
+
+  --ip-partial: #d0f0a4;
+  --ip-partial-bg: #1d2c20;
+  --ip-partial-line: #4a7846;
+
+  --ip-used: #a7aec0;
+  --ip-used-bg: #1d222c;
+  --ip-used-line: #343c4d;
+
+  --ip-subnet: #9fb0c8;
+  --ip-subnet-bg: #181f2b;
+  --ip-subnet-line: #3c4d69;
+
+  --ip-reserved: #d4c6ff;
+  --ip-reserved-bg: #27203a;
+  --ip-reserved-line: #685899;
+
+  --ip-pool: #87d0c0;
+  --ip-pool-bg: #142b26;
+  --ip-pool-line: #2e6659;
+
+  --ip-route: #e4c36a;
+  --ip-route-bg: #2c2514;
+  --ip-route-line: #6b5827;
+
+  --ip-mentioned: #dda37d;
+  --ip-mentioned-bg: #2c1e16;
+  --ip-mentioned-line: #6d4832;
+
+  --ip-special: #878b96;
+  --ip-special-bg: #14171c;
+  --ip-special-line: #2a2e38;
+
   --code-bg: #13151a;
   --code-gutter: #9ea2ab;
   --code-mark: #4a3d10;

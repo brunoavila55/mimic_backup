@@ -63,6 +63,7 @@ enriched AS (
     d.site_id,
     s.name AS site_name,
     CASE
+      WHEN NOT d.ai_visible THEN 'oculto'
       WHEN cb.id IS NULL THEN 'sem_backup'
       WHEN NOT cb.mcp_liberado THEN 'aguardando_liberacao'
       ELSE COALESCE(qc.status, 'pendente')
@@ -165,6 +166,7 @@ SELECT
   d.site_id,
   s.name AS site_name,
   CASE
+    WHEN NOT d.ai_visible THEN 'oculto'
     WHEN cb.id IS NULL THEN 'sem_backup'
     WHEN NOT cb.mcp_liberado THEN 'aguardando_liberacao'
     ELSE COALESCE(qc.status, 'pendente')
@@ -201,8 +203,8 @@ FROM devices
 WHERE id = $1;
 
 -- name: CreateDevice :one
-INSERT INTO devices (name, role, vendor, model, os_version, serial, hostname, site_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO devices (name, role, vendor, model, os_version, serial, hostname, site_id, ai_visible)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING *;
 
 -- name: UpdateDevice :one
@@ -216,6 +218,7 @@ SET
   serial = $7,
   hostname = $8,
   site_id = $9,
+  ai_visible = $10,
   updated_at = now()
 WHERE id = $1
 RETURNING *;
@@ -255,7 +258,8 @@ SELECT
   b.released_at,
   jsonb_array_length(b.masks)::int AS mask_count,
   jsonb_array_length(b.suspicions)::int AS suspicion_count,
-  b.device_candidates
+  b.device_candidates,
+  d.ai_visible
 FROM backups b
 JOIN devices d ON d.id = b.device_id
 LEFT JOIN users u ON u.id = b.uploaded_by

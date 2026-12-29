@@ -52,19 +52,21 @@ type AccessAgent struct {
 
 type Node struct {
 	gorm.Model
-	Name                 string
-	Vendor               string
-	IP                   string
-	AccessAgentID        *uint
-	AccessAgent          *AccessAgent
-	CredentialID         *uint
-	Credential           *Credential
-	Username             string
-	Password             string
-	Port                 int    `gorm:"default:22"`
-	Enabled              bool   // no gorm default: it would replace an explicit false
-	Group                string `gorm:"default:'General'"`
-	Tags                 string
+	Name          string
+	Vendor        string
+	IP            string
+	AccessAgentID *uint
+	AccessAgent   *AccessAgent
+	CredentialID  *uint
+	Credential    *Credential
+	Username      string
+	Password      string
+	Port          int    `gorm:"default:22"`
+	Enabled       bool   // no gorm default: it would replace an explicit false
+	Group         string `gorm:"default:'General'"`
+	Tags          string
+	// Chosen when it is registered. After that the device of the network module says it.
+	AIVisible            bool   `gorm:"column:ai_visible;not null;default:false"`
 	ScheduleType         string `gorm:"default:'individual'"` // 'individual', 'routine'
 	RoutineID            *uint
 	Routine              *BackupRoutine

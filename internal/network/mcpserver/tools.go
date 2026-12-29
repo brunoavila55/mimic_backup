@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -56,7 +57,7 @@ type selection struct {
 
 func (s *server) resolve(ctx context.Context, d device, optional bool) (int64, error) {
 	if d.ID > 0 && d.Name == "" {
-		return d.ID, nil
+		return d.ID, s.visible(ctx, d.ID)
 	}
 	if d.ID == 0 && d.Name == "" && optional {
 		return 0, nil
@@ -79,6 +80,16 @@ func (s *server) resolve(ctx context.Context, d device, optional bool) (int64, e
 		fmt.Fprintf(&list, " %d (%s)", r.ID, truncate(r.Name, 120))
 	}
 	return 0, advice("Nome ambíguo. Pergunte ao usuário qual ID usar entre os candidatos" + list.String() + ".")
+}
+
+// visible refuses devices hidden from the AI with the same answer as one that does not exist.
+func (s *server) visible(ctx context.Context, ids ...int64) error {
+	slices.Sort(ids)
+	ok, err := s.q.MCPVisible(ctx, slices.Compact(ids))
+	if err == nil && !ok {
+		err = pgx.ErrNoRows
+	}
+	return err
 }
 
 func (s *server) devices(ctx context.Context, c call, in filters) (any, error) {

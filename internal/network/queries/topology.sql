@@ -203,7 +203,7 @@ WHERE nxt.path_id = cur.path_id
   AND GREATEST(cur.device_id, nxt.device_id) = $2;
 
 -- name: ListDevicesForSuggest :many
-SELECT id, name, hostname FROM devices ORDER BY id;
+SELECT id, name, hostname FROM devices WHERE ai_visible ORDER BY id;
 
 -- name: ListCurrentReleasedInventoryForSuggest :many
 WITH current_backups AS (

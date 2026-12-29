@@ -5,22 +5,23 @@
 UPDATE devices d SET node_id = NULL FROM public.nodes n WHERE n.id = d.node_id AND n.deleted_at IS NOT NULL;
 
 -- name: NodesWithoutDevice :many
-SELECT n.id, n.name, n.vendor, COALESCE(n."group", '')::text AS site
+SELECT n.id, n.name, n.vendor, COALESCE(n."group", '')::text AS site, n.ai_visible
 FROM public.nodes n
 WHERE n.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM devices d WHERE d.node_id = n.id)
 ORDER BY n.id;
 
 -- name: AdoptDevice :execrows
--- A device already on the map with the same name is the same equipment.
-UPDATE devices SET node_id = sqlc.arg(node_id)::bigint, node_name = sqlc.arg(name)::text, updated_at = now()
+-- A device already on the map with the same name is the same equipment. The form of the node has the last word about the AI.
+UPDATE devices SET node_id = sqlc.arg(node_id)::bigint, node_name = sqlc.arg(name)::text,
+  ai_visible = sqlc.arg(ai_visible)::boolean, updated_at = now()
 WHERE node_id IS NULL AND lower(devices.name) = lower(sqlc.arg(name)::text);
 
 -- name: EnsureSite :one
 INSERT INTO sites (name) VALUES ($1) ON CONFLICT (lower(name)) DO UPDATE SET name = sites.name RETURNING id;
 
 -- name: CreateNodeDevice :execrows
-INSERT INTO devices (name, vendor, role, site_id, node_id, node_name)
-VALUES ($1, $2, $3, $4, sqlc.arg(node_id)::bigint, sqlc.arg(node_name)) ON CONFLICT (lower(name)) DO NOTHING;
+INSERT INTO devices (name, vendor, role, site_id, node_id, node_name, ai_visible)
+VALUES ($1, $2, $3, $4, sqlc.arg(node_id)::bigint, sqlc.arg(node_name), sqlc.arg(ai_visible)) ON CONFLICT (lower(name)) DO NOTHING;
 
 -- name: FollowNodeNames :exec
 -- Renaming the node renames the device, unless the name is taken. A name edited on the map is kept.

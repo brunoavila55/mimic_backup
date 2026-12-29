@@ -186,7 +186,7 @@ export function Coverage({ value, reading }) {
           <span className="block h-full rounded-full bg-ink-3" style={{ width: `${value}%` }} />
         </span>
       )}
-      <span className={cx(reading === 'aguardando_liberacao' && 'font-medium text-warn', reading === 'sem_backup' && 'text-ink-3')}>
+      <span className={cx(reading === 'aguardando_liberacao' && 'font-medium text-warn', ['sem_backup', 'oculto'].includes(reading) && 'text-ink-3')}>
         {label}
         {partial && ` ${value}%`}
       </span>

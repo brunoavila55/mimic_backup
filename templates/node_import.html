@@ -134,7 +134,7 @@
             <div class="node-import-guide-card">
                 <span>Valores padrão</span>
                 <strong>group: General</strong>
-                <p>enabled começa como true e schedule_type como individual.</p>
+                <p>enabled começa como true e schedule_type como individual. A IA só vê o equipamento se ai_visible for true.</p>
             </div>
             <div class="node-import-guide-card">
                 <span>Segurança</span>
@@ -156,7 +156,7 @@
         </div>
         <div class="card-body">
             <div class="node-csv-sample">
-                <div class="node-csv-line is-header">name,vendor,ip,port,username,password,group,tags,schedule_type,frequency,backup_hour,backup_day,credential_name,routine_name,agent_name,enabled</div>
+                <div class="node-csv-line is-header">name,vendor,ip,port,username,password,group,tags,schedule_type,frequency,backup_hour,backup_day,credential_name,routine_name,agent_name,enabled,ai_visible</div>
                 <div class="node-csv-line">Switch-Core-01,cisco,192.168.1.1,22,admin,password123,Datacenter,core critical,individual,24,02:00,,,,,true</div>
                 <div class="node-csv-line">Router-Edge-01,mikrotik,10.0.0.1,22,,,,edge,routine,24,,,,Daily Edge Backup,,true</div>
             </div>

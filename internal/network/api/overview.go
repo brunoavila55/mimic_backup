@@ -245,8 +245,11 @@ func (s *Server) getOverview(w http.ResponseWriter, r *http.Request) {
 	for _, d := range devices {
 		devByID[d.ID] = d
 
-		reading.Total++
+		if d.Reading != "oculto" { // not work for the AI
+			reading.Total++
+		}
 		switch d.Reading {
+		case "oculto":
 		case "lido":
 			reading.Lido++
 		case "parcial":

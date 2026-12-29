@@ -10,10 +10,11 @@ import (
 )
 
 const assistantUnreadable = `-- name: AssistantUnreadable :one
-SELECT count(*) FROM mcp_devices WHERE backup_id IS NULL
+SELECT count(*) FROM devices d LEFT JOIN mcp_devices m ON m.id = d.id WHERE m.backup_id IS NULL
 `
 
-// Devices whose configuration the chat cannot read: no backup, or waiting for release.
+// Devices whose configuration the chat cannot read: no backup, waiting for release
+// or hidden from the AI. An address may be in use there.
 func (q *Queries) AssistantUnreadable(ctx context.Context) (int64, error) {
 	row := q.db.QueryRow(ctx, assistantUnreadable)
 	var count int64

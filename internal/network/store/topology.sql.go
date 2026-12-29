@@ -577,7 +577,7 @@ func (q *Queries) ListDevicePositions(ctx context.Context) ([]ListDevicePosition
 }
 
 const listDevicesForSuggest = `-- name: ListDevicesForSuggest :many
-SELECT id, name, hostname FROM devices ORDER BY id
+SELECT id, name, hostname FROM devices WHERE ai_visible ORDER BY id
 `
 
 type ListDevicesForSuggestRow struct {

@@ -55,7 +55,7 @@ func summaries(ctx context.Context, q *store.Queries, id int64) ([]Summary, erro
 		if r.DeviceID != nil {
 			item.Device = &DeviceRef{*r.DeviceID, *r.DeviceName, *r.DeviceRole, *r.DeviceVendor}
 		}
-		if !item.Released {
+		if !item.Released && r.AiVisible {
 			switch {
 			case item.Device == nil:
 				item.Hold = new("escolher_equipamento")

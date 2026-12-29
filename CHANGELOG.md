@@ -2,6 +2,11 @@
 
 ## Não lançado
 
+### Mostrar para a IA
+
+- Equipamento novo não aparece para nenhuma IA até alguém marcar "Mostrar para a IA": ao cadastrar, em Editar na ficha dele ou na coluna `ai_visible` do CSV. Sem marcar, como em roteador de cliente, o backup funciona igual, mas as Conexões de IA, o chat e a LLM não veem o nome, os arquivos, as ligações nem os achados dele. Vale também para os criados ao enviar um arquivo.
+- Os equipamentos que já existiam continuam visíveis. Desmarcar tira da fila o que já estava liberado. Ao marcar de novo, os arquivos esperam uma pessoa conferir as senhas.
+
 ### Chat com IA
 
 - Uma tela para perguntar em português sobre a rede, como "quero o backup do POP Norte", "me manda dois IPs para o PTP do POP Sul" ou "como eu configuro o POP Leste". A resposta aparece enquanto é escrita e traz os botões para baixar o backup.

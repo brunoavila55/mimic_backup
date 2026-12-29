@@ -336,8 +336,8 @@ export default function DevicePage() {
               </div>
             </div>
             <nav aria-label="Partes do equipamento" className="mt-2 flex gap-5 overflow-x-auto text-sm">
-              {TABS.map(([k, l]) => (
-                <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => filters.set({ aba: k, linha: null, backup: null }, { replace: false })} className={cx('shrink-0 border-b-2 py-2.5 font-medium -outline-offset-2', tab === k ? 'border-action' : 'border-transparent text-ink-2 hover:text-ink')}>{l}</button>
+              {TABS.filter(([k]) => k !== 'inventario' || d.reading !== 'oculto').map(([k, l]) => (
+                <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => filters.set({ aba: k, linha: null, backup: null }, { replace: false })} className={cx('shrink-0 border-b-2 py-2.5 font-medium -outline-offset-2', tab === k ? 'border-action' : 'border-transparent text-ink-2 hover:text-ink')}>{k === 'configuracao' && d.reading === 'oculto' ? 'Texto sem senhas' : l}</button>
               ))}
             </nav>
           </header>
@@ -350,6 +350,7 @@ export default function DevicePage() {
               {tab === '' && (
                 <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 p-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:p-6">
                   <div className="space-y-4">
+                    {d.reading === 'oculto' && <Notice title="Oculto da IA">O Mimic faz o backup, mas nenhuma IA vê este equipamento nem os arquivos dele.{user.can_write && ' Para mudar, marque Mostrar para a IA em Editar.'}</Notice>}
                     {d.reading === 'aguardando_liberacao' && <Notice tone="warn" title="A IA ainda não pode ler este arquivo" action={user.can_write && <Link to={`/network/conferir/${d.current_backup_id}`} className={buttonClass('secondary', 'sm')}>Conferir senhas</Link>}>Confira se todas as senhas foram mascaradas e libere.</Notice>}
                     <Findings id={id} />
                     <Links device={d} />

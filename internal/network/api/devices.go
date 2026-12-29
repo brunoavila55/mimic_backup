@@ -38,7 +38,7 @@ type deviceJSON struct {
 	Role            string     `json:"role"`
 	SiteID          *int64     `json:"site_id"`
 	SiteName        *string    `json:"site_name"`
-	Reading         string     `json:"reading"`
+	Reading         string     `json:"reading"` // oculto when no AI may see it
 	Coverage        int32      `json:"coverage"`
 	OpenFindings    int32      `json:"open_findings"`
 	WorstSeverity   *string    `json:"worst_severity"`
@@ -203,7 +203,7 @@ func validDeviceRole(role string) bool {
 
 func validReadingState(state string) bool {
 	switch state {
-	case "sem_backup", "aguardando_liberacao", "pendente", "lendo", "parcial", "lido":
+	case "sem_backup", "aguardando_liberacao", "pendente", "lendo", "parcial", "lido", "oculto":
 		return true
 	}
 	return false
@@ -356,7 +356,7 @@ func (s *Server) listDevices(w http.ResponseWriter, r *http.Request) {
 	}
 	if v := strings.TrimSpace(q.Get("reading")); v != "" {
 		if !validReadingState(v) {
-			writeError(w, http.StatusUnprocessableEntity, "leitura_invalida", "Situação de leitura inválida. Escolha sem_backup, aguardando_liberacao, pendente, lendo, parcial ou lido.")
+			writeError(w, http.StatusUnprocessableEntity, "leitura_invalida", "Situação de leitura inválida. Escolha sem_backup, aguardando_liberacao, pendente, lendo, parcial, lido ou oculto.")
 			return
 		}
 		p.Reading = &v
@@ -392,6 +392,7 @@ func (s *Server) createDevice(w http.ResponseWriter, r *http.Request) {
 		Serial    string `json:"serial"`
 		Hostname  string `json:"hostname"`
 		SiteID    *int64 `json:"site_id"`
+		AIVisible bool   `json:"ai_visible"`
 	}
 	if !decode(w, r, &in) {
 		return
@@ -437,12 +438,13 @@ func (s *Server) createDevice(w http.ResponseWriter, r *http.Request) {
 			Serial:    strings.TrimSpace(in.Serial),
 			Hostname:  strings.TrimSpace(in.Hostname),
 			SiteID:    in.SiteID,
+			AiVisible: in.AIVisible,
 		})
 		if err != nil {
 			return err
 		}
 		return audit.Log(r.Context(), q, actor(r), "equipamento_criado", created.Name, map[string]any{
-			"id": created.ID, "role": created.Role,
+			"id": created.ID, "role": created.Role, "ai_visible": created.AiVisible,
 		})
 	})
 	if errors.Is(err, errSiteNotFound) {
@@ -521,6 +523,7 @@ func (s *Server) updateDevice(w http.ResponseWriter, r *http.Request) {
 		Serial    *string       `json:"serial"`
 		Hostname  *string       `json:"hostname"`
 		SiteID    nullableInt64 `json:"site_id"`
+		AIVisible *bool         `json:"ai_visible"`
 	}
 	if !decode(w, r, &in) {
 		return
@@ -541,6 +544,12 @@ func (s *Server) updateDevice(w http.ResponseWriter, r *http.Request) {
 	errSiteNotFound := errors.New("site not found")
 	err := pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
 		q := s.Q.WithTx(tx)
+		if in.AIVisible != nil {
+			// No file may be released between the check and the change.
+			if err := q.LockBackupChanges(r.Context()); err != nil {
+				return err
+			}
+		}
 		cur, err := q.GetDevice(r.Context(), id)
 		if err != nil {
 			return err
@@ -565,6 +574,7 @@ func (s *Server) updateDevice(w http.ResponseWriter, r *http.Request) {
 			Serial:    cur.Serial,
 			Hostname:  cur.Hostname,
 			SiteID:    cur.SiteID,
+			AiVisible: cur.AiVisible,
 		}
 		if in.Name != nil {
 			p.Name = strings.TrimSpace(*in.Name)
@@ -590,10 +600,18 @@ func (s *Server) updateDevice(w http.ResponseWriter, r *http.Request) {
 		if in.SiteID.Set {
 			p.SiteID = in.SiteID.Value
 		}
+		if in.AIVisible != nil {
+			p.AiVisible = *in.AIVisible
+		}
 
 		updated, err := q.UpdateDevice(r.Context(), p)
 		if err != nil {
 			return err
+		}
+		if !updated.AiVisible && cur.AiVisible {
+			if err := q.HoldHiddenBackups(r.Context()); err != nil {
+				return err
+			}
 		}
 		if updated.Role != cur.Role {
 			if err := queue.Reprioritize(r.Context(), q); err != nil {
@@ -601,7 +619,7 @@ func (s *Server) updateDevice(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		return audit.Log(r.Context(), q, actor(r), "equipamento_atualizado", updated.Name, map[string]any{
-			"id": updated.ID, "role": updated.Role,
+			"id": updated.ID, "role": updated.Role, "ai_visible": updated.AiVisible,
 		})
 	})
 	if errors.Is(err, errSiteNotFound) {
@@ -732,7 +750,7 @@ func (s *Server) listDeviceBackups(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		var hold *string
-		if !b.McpLiberado {
+		if !b.McpLiberado && b.AiVisible {
 			var h string
 			switch {
 			case b.DeviceID == nil:

@@ -6,6 +6,7 @@ SELECT pg_advisory_xact_lock(831409, 1);
 -- name: BackupDeviceOptions :many
 SELECT id, name, role, vendor, serial, hostname FROM devices ORDER BY name;
 
+-- The default of ai_visible hides it until a person shows it to the AI.
 -- name: CreateBackupDevice :one
 INSERT INTO devices(name,role,site_id,vendor) VALUES ($1,$2,$3,$4) RETURNING id;
 
@@ -40,9 +41,9 @@ DELETE FROM backups WHERE id=$1 AND device_id IS NULL;
 SELECT b.id,b.version,b.filename,b.vendor,b.hostname,b.uploaded_at,b.line_count,b.mcp_liberado,b.released_at,
   b.device_candidates,COALESCE(u.name,'')::text AS uploaded_by_name,
   jsonb_array_length(b.masks)::int AS mask_count,jsonb_array_length(b.suspicions)::int AS suspicion_count,
-  d.id AS device_id,d.name AS device_name,d.vendor AS device_vendor,d.role AS device_role
+  d.id AS device_id,d.name AS device_name,d.vendor AS device_vendor,d.role AS device_role,COALESCE(d.ai_visible,true)::boolean AS ai_visible
 FROM backups b LEFT JOIN users u ON u.id=b.uploaded_by LEFT JOIN devices d ON d.id=b.device_id
-WHERE CASE WHEN sqlc.arg(backup_id)::bigint=0 THEN NOT b.mcp_liberado ELSE b.id=sqlc.arg(backup_id) END
+WHERE CASE WHEN sqlc.arg(backup_id)::bigint=0 THEN NOT b.mcp_liberado AND d.ai_visible IS NOT FALSE ELSE b.id=sqlc.arg(backup_id) END
 ORDER BY b.uploaded_at DESC,b.id DESC;
 
 -- name: BackupReviewText :one
@@ -66,6 +67,15 @@ UPDATE backups SET vendor=$2 WHERE id=$1;
 -- name: HoldBackup :exec
 UPDATE backups SET mcp_liberado=false,released_at=NULL,released_by=NULL WHERE id=$1;
 
+-- name: HoldHiddenBackups :exec
+-- What is hidden from the AI leaves the reading queue, including a reading in progress.
+WITH held AS (
+  UPDATE backups b SET mcp_liberado=false,released_at=NULL,released_by=NULL
+  FROM devices d WHERE d.id=b.device_id AND NOT d.ai_visible AND b.mcp_liberado
+)
+DELETE FROM reading_queue q USING backups b, devices d
+WHERE b.id=q.backup_id AND d.id=b.device_id AND NOT d.ai_visible;
+
 -- name: ApproveBackupVendor :exec
 INSERT INTO vendor_approvals(vendor,approved_by) VALUES ($1,$2) ON CONFLICT DO NOTHING;
 
@@ -76,7 +86,8 @@ ORDER BY device_id,version;
 
 -- name: ReleaseBackup :execrows
 UPDATE backups SET mcp_liberado=true,released_at=now(),released_by=NULLIF(sqlc.arg(actor)::bigint,0)
-WHERE id=sqlc.arg(id) AND NOT mcp_liberado AND device_id IS NOT NULL
+WHERE backups.id=sqlc.arg(id) AND NOT mcp_liberado
+ AND EXISTS (SELECT 1 FROM devices d WHERE d.id=backups.device_id AND d.ai_visible)
  AND (sqlc.arg(manual)::boolean OR (suspicions='[]' AND vendor<>'' AND vendor IN (SELECT vendor FROM vendor_approvals)));
 
 -- name: BackupRules :many

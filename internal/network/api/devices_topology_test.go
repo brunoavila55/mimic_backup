@@ -51,7 +51,7 @@ func TestDevicesSitesBackupsInventoryAndReadingStates(t *testing.T) {
 	}
 
 	// Create device without backup -> reading=sem_backup, coverage=0.
-	res = c.do("POST", "/api/devices", fmt.Sprintf(`{"name":"core-centro","role":"core","vendor":"mikrotik","model":"CCR2116","site_id":%d}`, site.ID))
+	res = c.do("POST", "/api/devices", fmt.Sprintf(`{"name":"core-centro","role":"core","vendor":"mikrotik","model":"CCR2116","site_id":%d,"ai_visible":true}`, site.ID))
 	if res.Code != http.StatusCreated {
 		t.Fatalf("create device: %d %s", res.Code, res.Body)
 	}
@@ -65,12 +65,12 @@ func TestDevicesSitesBackupsInventoryAndReadingStates(t *testing.T) {
 	if res = c.do("POST", "/api/devices", `{"name":"","role":"core"}`); res.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("empty name expected 422, got %d", res.Code)
 	}
-	if res = c.do("POST", "/api/devices", `{"name":"x","role":"invalida"}`); res.Code != http.StatusUnprocessableEntity {
+	if res = c.do("POST", "/api/devices", `{"name":"x","role":"invalida","ai_visible":true}`); res.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("invalid role expected 422, got %d", res.Code)
 	}
 
 	// Create second device with unreleased backup -> aguardando_liberacao.
-	res = c.do("POST", "/api/devices", `{"name":"borda-sul","role":"borda","vendor":"huawei"}`)
+	res = c.do("POST", "/api/devices", `{"name":"borda-sul","role":"borda","vendor":"huawei","ai_visible":true}`)
 	if res.Code != http.StatusCreated {
 		t.Fatalf("create dev2: %d %s", res.Code, res.Body)
 	}

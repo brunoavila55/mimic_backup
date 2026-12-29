@@ -11,18 +11,20 @@ import (
 )
 
 const adoptDevice = `-- name: AdoptDevice :execrows
-UPDATE devices SET node_id = $1::bigint, node_name = $2::text, updated_at = now()
+UPDATE devices SET node_id = $1::bigint, node_name = $2::text,
+  ai_visible = $3::boolean, updated_at = now()
 WHERE node_id IS NULL AND lower(devices.name) = lower($2::text)
 `
 
 type AdoptDeviceParams struct {
-	NodeID int64  `json:"node_id"`
-	Name   string `json:"name"`
+	NodeID    int64  `json:"node_id"`
+	Name      string `json:"name"`
+	AiVisible bool   `json:"ai_visible"`
 }
 
-// A device already on the map with the same name is the same equipment.
+// A device already on the map with the same name is the same equipment. The form of the node has the last word about the AI.
 func (q *Queries) AdoptDevice(ctx context.Context, arg AdoptDeviceParams) (int64, error) {
-	result, err := q.db.Exec(ctx, adoptDevice, arg.NodeID, arg.Name)
+	result, err := q.db.Exec(ctx, adoptDevice, arg.NodeID, arg.Name, arg.AiVisible)
 	if err != nil {
 		return 0, err
 	}
@@ -30,17 +32,18 @@ func (q *Queries) AdoptDevice(ctx context.Context, arg AdoptDeviceParams) (int64
 }
 
 const createNodeDevice = `-- name: CreateNodeDevice :execrows
-INSERT INTO devices (name, vendor, role, site_id, node_id, node_name)
-VALUES ($1, $2, $3, $4, $5::bigint, $6) ON CONFLICT (lower(name)) DO NOTHING
+INSERT INTO devices (name, vendor, role, site_id, node_id, node_name, ai_visible)
+VALUES ($1, $2, $3, $4, $5::bigint, $6, $7) ON CONFLICT (lower(name)) DO NOTHING
 `
 
 type CreateNodeDeviceParams struct {
-	Name     string `json:"name"`
-	Vendor   string `json:"vendor"`
-	Role     string `json:"role"`
-	SiteID   *int64 `json:"site_id"`
-	NodeID   int64  `json:"node_id"`
-	NodeName string `json:"node_name"`
+	Name      string `json:"name"`
+	Vendor    string `json:"vendor"`
+	Role      string `json:"role"`
+	SiteID    *int64 `json:"site_id"`
+	NodeID    int64  `json:"node_id"`
+	NodeName  string `json:"node_name"`
+	AiVisible bool   `json:"ai_visible"`
 }
 
 func (q *Queries) CreateNodeDevice(ctx context.Context, arg CreateNodeDeviceParams) (int64, error) {
@@ -51,6 +54,7 @@ func (q *Queries) CreateNodeDevice(ctx context.Context, arg CreateNodeDevicePara
 		arg.SiteID,
 		arg.NodeID,
 		arg.NodeName,
+		arg.AiVisible,
 	)
 	if err != nil {
 		return 0, err
@@ -191,17 +195,18 @@ func (q *Queries) NodeBackupConfig(ctx context.Context, id int64) (string, error
 }
 
 const nodesWithoutDevice = `-- name: NodesWithoutDevice :many
-SELECT n.id, n.name, n.vendor, COALESCE(n."group", '')::text AS site
+SELECT n.id, n.name, n.vendor, COALESCE(n."group", '')::text AS site, n.ai_visible
 FROM public.nodes n
 WHERE n.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM devices d WHERE d.node_id = n.id)
 ORDER BY n.id
 `
 
 type NodesWithoutDeviceRow struct {
-	ID     int64  `json:"id"`
-	Name   string `json:"name"`
-	Vendor string `json:"vendor"`
-	Site   string `json:"site"`
+	ID        int64  `json:"id"`
+	Name      string `json:"name"`
+	Vendor    string `json:"vendor"`
+	Site      string `json:"site"`
+	AiVisible bool   `json:"ai_visible"`
 }
 
 func (q *Queries) NodesWithoutDevice(ctx context.Context) ([]NodesWithoutDeviceRow, error) {
@@ -218,6 +223,7 @@ func (q *Queries) NodesWithoutDevice(ctx context.Context) ([]NodesWithoutDeviceR
 			&i.Name,
 			&i.Vendor,
 			&i.Site,
+			&i.AiVisible,
 		); err != nil {
 			return nil, err
 		}

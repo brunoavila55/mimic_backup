@@ -4,11 +4,14 @@ import (
 	"encoding/csv"
 	"fmt"
 	"html"
+	"log"
 	"mimic/internal/access"
 	"mimic/internal/models"
 	"mimic/internal/services/sftp"
 	"mimic/pkg/diff"
 	"path"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -290,6 +293,13 @@ func (h *NodeHandler) ExportNodesCSV(c *fiber.Ctx) error {
 	var nodes []models.Node
 	h.DB.Preload("Credential").Preload("Routine").Preload("AccessAgent").Order("name asc").Find(&nodes)
 
+	// The column of the node is only the first choice. The device says how it is now.
+	var visibleIDs []uint
+	if err := h.DB.Raw(`SELECT node_id FROM network.devices WHERE ai_visible AND node_id IS NOT NULL`).Scan(&visibleIDs).Error; err != nil {
+		log.Printf("[Node] Failed to export nodes: %v", err)
+		return c.Status(fiber.StatusInternalServerError).SendString("Não foi possível exportar os equipamentos.")
+	}
+
 	filename := fmt.Sprintf("mimic_nodes_%s.csv", time.Now().Format("2006-01-02"))
 	c.Set("Content-Type", "text/csv; charset=utf-8")
 	c.Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filename))
@@ -303,7 +313,7 @@ func (h *NodeHandler) ExportNodesCSV(c *fiber.Ctx) error {
 	writer.Write([]string{
 		"name", "vendor", "ip", "port", "username", "password",
 		"group", "tags", "schedule_type", "frequency", "backup_hour", "backup_day",
-		"credential_name", "routine_name", "agent_name", "enabled",
+		"credential_name", "routine_name", "agent_name", "enabled", "ai_visible",
 	})
 
 	for _, node := range nodes {
@@ -344,6 +354,7 @@ func (h *NodeHandler) ExportNodesCSV(c *fiber.Ctx) error {
 			csvSafe(routineName),
 			csvSafe(agentName),
 			enabled,
+			strconv.FormatBool(slices.Contains(visibleIDs, node.ID)),
 		})
 	}
 

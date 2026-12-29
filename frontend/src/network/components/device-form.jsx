@@ -49,12 +49,13 @@ export function DeviceDialog({ device, name: initialName = '', onClose, onSaved 
     site_id: device?.site_id ?? null,
     vendor: device?.vendor ?? '',
     model: device?.model ?? '',
+    ai_visible: Boolean(device) && device.reading !== 'oculto',
   })
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
   const submit = async (e) => {
     e.preventDefault()
     const r = await run(() => api(device ? `/devices/${device.id}` : '/devices', { method: device ? 'PATCH' : 'POST', body: { ...form, name: form.name.trim() } }), {
-      refresh: ['devices', 'device', 'map', 'overview', 'sites'],
+      refresh: ['devices', 'device', 'map', 'overview', 'sites', 'backups', 'pending', 'queue'],
       success: device ? 'Equipamento atualizado.' : 'Equipamento criado.',
     })
     if (r) {
@@ -96,6 +97,13 @@ export function DeviceDialog({ device, name: initialName = '', onClose, onSaved 
             )}
           </Field>
           <Field label="Modelo" optional>{(p) => <Input {...p} value={form.model} onChange={set('model')} maxLength={120} />}</Field>
+        </div>
+        <div className="text-sm">
+          <label className="flex items-center gap-2 font-medium">
+            <input type="checkbox" className="accent-(--action)" checked={form.ai_visible} aria-describedby="mostrar-ia" onChange={(e) => setForm({ ...form, ai_visible: e.target.checked })} />
+            Mostrar para a IA
+          </label>
+          <p id="mostrar-ia" className="mt-1 text-ink-2">Marque só o que faz parte da infra. Sem marcar, o backup funciona igual, mas nenhuma IA vê o equipamento.{device?.reading === 'oculto' && form.ai_visible && ' Ao salvar, os arquivos ainda esperam você conferir as senhas.'}</p>
         </div>
       </form>
     </Dialog>

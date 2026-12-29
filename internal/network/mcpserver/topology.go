@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 
 	"mimic/internal/network/audit"
@@ -58,6 +59,9 @@ type pathInput struct {
 func (s *server) path(ctx context.Context, c call, in pathInput) (any, error) {
 	if strings.TrimSpace(in.Name) == "" || in.Kind != "principal" && in.Kind != "reserva" {
 		return nil, advice("Informe o nome e o tipo principal ou reserva.")
+	}
+	if err := s.visible(ctx, slices.Clone(in.IDs)...); err != nil {
+		return nil, err
 	}
 	p, err := s.topology.CreatePath(ctx, audit.Actor{TokenID: c.ID}, topology.PathInput{Name: in.Name, Kind: in.Kind, Note: in.Note, DeviceIDs: in.IDs, Origin: "claude_code"})
 	return object{"caminho_id": p.ID}, err

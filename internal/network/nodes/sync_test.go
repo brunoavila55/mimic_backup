@@ -118,3 +118,33 @@ func TestRemaskReplacesOldMasks(t *testing.T) {
 		t.Fatalf("second run: changed=%d err=%v", n, err)
 	}
 }
+
+func TestSyncKeepsChoiceAboutAI(t *testing.T) {
+	db := testdb.New(t)
+	s := New(db, backup.New(db, make([]byte, 32), []byte(strings.Repeat("k", 32)), 1<<20), slog.New(slog.DiscardHandler))
+	// The second one was already on the map, shown to the AI and with a released file.
+	if _, err := db.Exec(t.Context(), `WITH u AS (INSERT INTO public.users(username) VALUES ('ana') RETURNING id)
+	 INSERT INTO vendor_approvals(vendor, approved_by) SELECT 'mikrotik', id FROM u`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(t.Context(), `INSERT INTO devices(name) VALUES ('cliente-2');
+	 INSERT INTO backups(device_id,filename,sha256,original_encrypted,masked_text,line_count,mcp_liberado) VALUES (1,'x','-','-','x',1,true);
+	 INSERT INTO reading_queue(backup_id) VALUES (1);
+	 INSERT INTO public.nodes(name, vendor, ai_visible) VALUES ('cliente-1','mikrotik',false), ('cliente-2','mikrotik',false), ('core','mikrotik',true)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(t.Context(), `INSERT INTO public.node_backups(node_id, config, status) SELECT id, $1, 'success' FROM public.nodes`, config("")); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Once(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	var got string
+	if err := db.QueryRow(t.Context(), `SELECT string_agg(d.name||' '||d.ai_visible||' '||(SELECT count(*)||' '||bool_or(b.mcp_liberado) FROM backups b WHERE b.device_id=d.id), ', ' ORDER BY d.name)
+	 ||'; queue '||(SELECT count(*) FROM reading_queue) FROM devices d`).Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+	if want := "cliente-1 false 1 false, cliente-2 false 2 false, core true 1 true; queue 1"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

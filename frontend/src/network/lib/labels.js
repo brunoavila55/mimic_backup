@@ -32,6 +32,7 @@ export const readingLabel = {
   lendo: 'Lendo agora',
   parcial: 'Lido em parte',
   lido: 'Lido',
+  oculto: 'Oculto da IA',
 }
 
 // How the SSH backup of a device is going. "manual" is a device that Mimic does not reach.

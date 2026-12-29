@@ -55,7 +55,7 @@ function Item({ item }) {
   } else if (item.state === 'pronto') {
     const hold = b.hold
     icon = hold ? <KeyRound size={18} className="text-warn" aria-hidden /> : item.outcome === 'sem_mudanca' ? <Equal size={18} className="text-ink-3" aria-hidden /> : <CircleCheck size={18} className="text-ok" aria-hidden />
-    text = choosing ? holdLabel.escolher_equipamento : hold ? `${outcomeText[item.outcome]}. ${holdLabel[hold]}` : item.outcome === 'sem_mudanca' ? outcomeText.sem_mudanca : `${outcomeText[item.outcome]}, na fila de leitura`
+    text = choosing ? holdLabel.escolher_equipamento : hold ? `${outcomeText[item.outcome]}. ${holdLabel[hold]}` : item.outcome === 'sem_mudanca' ? outcomeText.sem_mudanca : `${outcomeText[item.outcome]}, ${b.mcp_liberado ? 'na fila de leitura' : 'oculto da IA'}`
   }
   return (
     <li className="flex gap-3 border-b border-line px-4 py-3 last:border-0">

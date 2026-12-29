@@ -49,7 +49,7 @@ const COLUMNS = [
     value: (d) => ({ critica: 5e6, alta: 4e6, media: 3e6, baixa: 2e6, info: 1e6 })[d.worst_severity] + d.open_findings || 0,
     cell: (d) => (d.open_findings ? <Link to={`/network/achados?equipamento=${d.id}`} className="inline-flex items-center gap-1.5 font-medium hover:underline"><SeverityIcon severity={d.worst_severity} size={16} /><span className="tnum">{d.open_findings}</span></Link> : <span className="text-ink-3">0</span>),
   },
-  { key: 'coverage', label: 'Leitura', value: (d) => ['sem_backup', 'aguardando_liberacao', 'pendente', 'lendo', 'parcial', 'lido'].indexOf(d.reading) * 1000 + d.coverage, cell: (d) => <Coverage value={d.coverage} reading={d.reading} />, hide: 'max-lg:hidden' },
+  { key: 'coverage', label: 'Leitura', value: (d) => ['oculto', 'sem_backup', 'aguardando_liberacao', 'pendente', 'lendo', 'parcial', 'lido'].indexOf(d.reading) * 1000 + d.coverage, cell: (d) => <Coverage value={d.coverage} reading={d.reading} />, hide: 'max-lg:hidden' },
 ]
 
 function Choice({ icon: Icon, title, children, ...rest }) {

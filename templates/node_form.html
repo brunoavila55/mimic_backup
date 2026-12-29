@@ -119,6 +119,15 @@
                             <div class="form-hint">As etiquetas são salvas em minúsculas e sem repetição.</div>
                         </div>
                     </div>
+                    {{ if not .Node.ID }}
+                    <label class="node-toggle-card">
+                        <input type="checkbox" name="ai_visible" {{ if .Node.AIVisible }}checked{{ end }} />
+                        <span>
+                            <strong>Mostrar para a IA</strong>
+                            <small>Marque só o que faz parte da infra. Sem marcar, o backup funciona igual, mas nenhuma IA vê o equipamento. Depois, mude em Editar, na ficha dele.</small>
+                        </span>
+                    </label>
+                    {{ end }}
                 </div>
             </section>
 

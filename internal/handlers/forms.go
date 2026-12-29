@@ -405,6 +405,7 @@ func (h *FormHandler) SaveNode(c *fiber.Ctx) error {
 	node.Enabled = c.FormValue("enabled") == "on"
 
 	if !isEdit {
+		node.AIVisible = c.FormValue("ai_visible") == "on"
 		if err := h.DB.Create(&node).Error; err != nil {
 			log.Printf("[Node] Failed to save node: %v", err)
 			return h.renderNodeForm(c, node, "Não foi possível salvar o equipamento.", fiber.StatusInternalServerError)
@@ -669,7 +670,15 @@ func (h *FormHandler) ImportNodesCSV(c *fiber.Ctx) error {
 			continue
 		}
 
+		aiVisible, ok := parseCSVBool(getCol("ai_visible"), false)
+		if !ok {
+			errorCount++
+			errors = append(errors, fmt.Sprintf("Linha %d (%s): ai_visible '%s' inválido. Use true/false, yes/no ou 1/0.", lineNum, nodeName, getCol("ai_visible")))
+			continue
+		}
+
 		node := models.Node{
+			AIVisible:    aiVisible,
 			Name:         nodeName,
 			Vendor:       nodeVendor,
 			IP:           nodeIP,

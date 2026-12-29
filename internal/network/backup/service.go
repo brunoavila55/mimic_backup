@@ -326,6 +326,11 @@ func (s *Service) Release(ctx context.Context, user, id int64) ([]int64, error) 
 		if b.Device == nil {
 			return Invalid("Escolha o equipamento antes de liberar o arquivo.")
 		}
+		if device, err := c.GetDevice(ctx, b.Device.ID); err != nil {
+			return err
+		} else if !device.AiVisible {
+			return Invalid("Este equipamento está oculto da IA. Marque Mostrar para a IA em Editar, na ficha dele, antes de liberar o arquivo.")
+		}
 		if b.Vendor != "" {
 			if err := c.ApproveBackupVendor(ctx, store.ApproveBackupVendorParams{Vendor: b.Vendor, ApprovedBy: user}); err != nil {
 				return err

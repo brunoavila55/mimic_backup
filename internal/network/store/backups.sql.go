@@ -196,9 +196,9 @@ const backupSummaries = `-- name: BackupSummaries :many
 SELECT b.id,b.version,b.filename,b.vendor,b.hostname,b.uploaded_at,b.line_count,b.mcp_liberado,b.released_at,
   b.device_candidates,COALESCE(u.name,'')::text AS uploaded_by_name,
   jsonb_array_length(b.masks)::int AS mask_count,jsonb_array_length(b.suspicions)::int AS suspicion_count,
-  d.id AS device_id,d.name AS device_name,d.vendor AS device_vendor,d.role AS device_role
+  d.id AS device_id,d.name AS device_name,d.vendor AS device_vendor,d.role AS device_role,COALESCE(d.ai_visible,true)::boolean AS ai_visible
 FROM backups b LEFT JOIN users u ON u.id=b.uploaded_by LEFT JOIN devices d ON d.id=b.device_id
-WHERE CASE WHEN $1::bigint=0 THEN NOT b.mcp_liberado ELSE b.id=$1 END
+WHERE CASE WHEN $1::bigint=0 THEN NOT b.mcp_liberado AND d.ai_visible IS NOT FALSE ELSE b.id=$1 END
 ORDER BY b.uploaded_at DESC,b.id DESC
 `
 
@@ -220,6 +220,7 @@ type BackupSummariesRow struct {
 	DeviceName       *string         `json:"device_name"`
 	DeviceVendor     *string         `json:"device_vendor"`
 	DeviceRole       *string         `json:"device_role"`
+	AiVisible        bool            `json:"ai_visible"`
 }
 
 func (q *Queries) BackupSummaries(ctx context.Context, backupID int64) ([]BackupSummariesRow, error) {
@@ -249,6 +250,7 @@ func (q *Queries) BackupSummaries(ctx context.Context, backupID int64) ([]Backup
 			&i.DeviceName,
 			&i.DeviceVendor,
 			&i.DeviceRole,
+			&i.AiVisible,
 		); err != nil {
 			return nil, err
 		}
@@ -285,6 +287,7 @@ type CreateBackupDeviceParams struct {
 	Vendor string `json:"vendor"`
 }
 
+// The default of ai_visible hides it until a person shows it to the AI.
 func (q *Queries) CreateBackupDevice(ctx context.Context, arg CreateBackupDeviceParams) (int64, error) {
 	row := q.db.QueryRow(ctx, createBackupDevice,
 		arg.Name,
@@ -398,6 +401,21 @@ UPDATE backups SET mcp_liberado=false,released_at=NULL,released_by=NULL WHERE id
 
 func (q *Queries) HoldBackup(ctx context.Context, id int64) error {
 	_, err := q.db.Exec(ctx, holdBackup, id)
+	return err
+}
+
+const holdHiddenBackups = `-- name: HoldHiddenBackups :exec
+WITH held AS (
+  UPDATE backups b SET mcp_liberado=false,released_at=NULL,released_by=NULL
+  FROM devices d WHERE d.id=b.device_id AND NOT d.ai_visible AND b.mcp_liberado
+)
+DELETE FROM reading_queue q USING backups b, devices d
+WHERE b.id=q.backup_id AND d.id=b.device_id AND NOT d.ai_visible
+`
+
+// What is hidden from the AI leaves the reading queue, including a reading in progress.
+func (q *Queries) HoldHiddenBackups(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, holdHiddenBackups)
 	return err
 }
 
@@ -546,7 +564,8 @@ func (q *Queries) PendingVendorBackups(ctx context.Context, arg PendingVendorBac
 
 const releaseBackup = `-- name: ReleaseBackup :execrows
 UPDATE backups SET mcp_liberado=true,released_at=now(),released_by=NULLIF($1::bigint,0)
-WHERE id=$2 AND NOT mcp_liberado AND device_id IS NOT NULL
+WHERE backups.id=$2 AND NOT mcp_liberado
+ AND EXISTS (SELECT 1 FROM devices d WHERE d.id=backups.device_id AND d.ai_visible)
  AND ($3::boolean OR (suspicions='[]' AND vendor<>'' AND vendor IN (SELECT vendor FROM vendor_approvals)))
 `
 

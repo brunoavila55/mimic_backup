@@ -13,9 +13,9 @@ import (
 )
 
 const createDevice = `-- name: CreateDevice :one
-INSERT INTO devices (name, role, vendor, model, os_version, serial, hostname, site_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, name, vendor, model, os_version, serial, hostname, role, site_id, node_id, node_name, node_backup_id, created_at, updated_at
+INSERT INTO devices (name, role, vendor, model, os_version, serial, hostname, site_id, ai_visible)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING id, name, vendor, model, os_version, serial, hostname, role, site_id, node_id, node_name, node_backup_id, created_at, updated_at, ai_visible
 `
 
 type CreateDeviceParams struct {
@@ -27,6 +27,7 @@ type CreateDeviceParams struct {
 	Serial    string `json:"serial"`
 	Hostname  string `json:"hostname"`
 	SiteID    *int64 `json:"site_id"`
+	AiVisible bool   `json:"ai_visible"`
 }
 
 func (q *Queries) CreateDevice(ctx context.Context, arg CreateDeviceParams) (Device, error) {
@@ -39,6 +40,7 @@ func (q *Queries) CreateDevice(ctx context.Context, arg CreateDeviceParams) (Dev
 		arg.Serial,
 		arg.Hostname,
 		arg.SiteID,
+		arg.AiVisible,
 	)
 	var i Device
 	err := row.Scan(
@@ -56,6 +58,7 @@ func (q *Queries) CreateDevice(ctx context.Context, arg CreateDeviceParams) (Dev
 		&i.NodeBackupID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AiVisible,
 	)
 	return i, err
 }
@@ -116,7 +119,7 @@ func (q *Queries) GetCurrentBackupID(ctx context.Context, deviceID *int64) (int6
 }
 
 const getDevice = `-- name: GetDevice :one
-SELECT id, name, vendor, model, os_version, serial, hostname, role, site_id, node_id, node_name, node_backup_id, created_at, updated_at
+SELECT id, name, vendor, model, os_version, serial, hostname, role, site_id, node_id, node_name, node_backup_id, created_at, updated_at, ai_visible
 FROM devices
 WHERE id = $1
 `
@@ -139,6 +142,7 @@ func (q *Queries) GetDevice(ctx context.Context, id int64) (Device, error) {
 		&i.NodeBackupID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AiVisible,
 	)
 	return i, err
 }
@@ -200,6 +204,7 @@ SELECT
   d.site_id,
   s.name AS site_name,
   CASE
+    WHEN NOT d.ai_visible THEN 'oculto'
     WHEN cb.id IS NULL THEN 'sem_backup'
     WHEN NOT cb.mcp_liberado THEN 'aguardando_liberacao'
     ELSE COALESCE(qc.status, 'pendente')
@@ -431,7 +436,8 @@ SELECT
   b.released_at,
   jsonb_array_length(b.masks)::int AS mask_count,
   jsonb_array_length(b.suspicions)::int AS suspicion_count,
-  b.device_candidates
+  b.device_candidates,
+  d.ai_visible
 FROM backups b
 JOIN devices d ON d.id = b.device_id
 LEFT JOIN users u ON u.id = b.uploaded_by
@@ -457,6 +463,7 @@ type ListDeviceBackupsRow struct {
 	MaskCount        int32           `json:"mask_count"`
 	SuspicionCount   int32           `json:"suspicion_count"`
 	DeviceCandidates json.RawMessage `json:"device_candidates"`
+	AiVisible        bool            `json:"ai_visible"`
 }
 
 func (q *Queries) ListDeviceBackups(ctx context.Context, deviceID *int64) ([]ListDeviceBackupsRow, error) {
@@ -486,6 +493,7 @@ func (q *Queries) ListDeviceBackups(ctx context.Context, deviceID *int64) ([]Lis
 			&i.MaskCount,
 			&i.SuspicionCount,
 			&i.DeviceCandidates,
+			&i.AiVisible,
 		); err != nil {
 			return nil, err
 		}
@@ -603,6 +611,7 @@ enriched AS (
     d.site_id,
     s.name AS site_name,
     CASE
+      WHEN NOT d.ai_visible THEN 'oculto'
       WHEN cb.id IS NULL THEN 'sem_backup'
       WHEN NOT cb.mcp_liberado THEN 'aguardando_liberacao'
       ELSE COALESCE(qc.status, 'pendente')
@@ -797,9 +806,10 @@ SET
   serial = $7,
   hostname = $8,
   site_id = $9,
+  ai_visible = $10,
   updated_at = now()
 WHERE id = $1
-RETURNING id, name, vendor, model, os_version, serial, hostname, role, site_id, node_id, node_name, node_backup_id, created_at, updated_at
+RETURNING id, name, vendor, model, os_version, serial, hostname, role, site_id, node_id, node_name, node_backup_id, created_at, updated_at, ai_visible
 `
 
 type UpdateDeviceParams struct {
@@ -812,6 +822,7 @@ type UpdateDeviceParams struct {
 	Serial    string `json:"serial"`
 	Hostname  string `json:"hostname"`
 	SiteID    *int64 `json:"site_id"`
+	AiVisible bool   `json:"ai_visible"`
 }
 
 func (q *Queries) UpdateDevice(ctx context.Context, arg UpdateDeviceParams) (Device, error) {
@@ -825,6 +836,7 @@ func (q *Queries) UpdateDevice(ctx context.Context, arg UpdateDeviceParams) (Dev
 		arg.Serial,
 		arg.Hostname,
 		arg.SiteID,
+		arg.AiVisible,
 	)
 	var i Device
 	err := row.Scan(
@@ -842,6 +854,7 @@ func (q *Queries) UpdateDevice(ctx context.Context, arg UpdateDeviceParams) (Dev
 		&i.NodeBackupID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AiVisible,
 	)
 	return i, err
 }

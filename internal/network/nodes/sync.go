@@ -99,10 +99,15 @@ func (s *Sync) link(ctx context.Context, n store.NodesWithoutDeviceRow) error {
 	if name == "" {
 		name = fmt.Sprintf("Node %d", n.ID)
 	}
-	if adopted, err := s.q.AdoptDevice(ctx, store.AdoptDeviceParams{NodeID: n.ID, Name: name}); err != nil || adopted > 0 {
+	if adopted, err := s.q.AdoptDevice(ctx, store.AdoptDeviceParams{NodeID: n.ID, Name: name, AiVisible: n.AiVisible}); err != nil {
 		return err
+	} else if adopted > 0 {
+		if !n.AiVisible {
+			return s.q.HoldHiddenBackups(ctx) // files sent before it had SSH
+		}
+		return nil
 	}
-	p := store.CreateNodeDeviceParams{Name: name, Vendor: n.Vendor, Role: backup.SuggestRole(name), NodeID: n.ID, NodeName: n.Name}
+	p := store.CreateNodeDeviceParams{Name: name, Vendor: n.Vendor, Role: backup.SuggestRole(name), NodeID: n.ID, NodeName: n.Name, AiVisible: n.AiVisible}
 	// "General" is Mimic's default group, so it says nothing about the place.
 	if g := strings.TrimSpace(n.Site); g != "" && !strings.EqualFold(g, "General") {
 		id, err := s.q.EnsureSite(ctx, g)

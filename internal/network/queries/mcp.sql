@@ -16,6 +16,9 @@ SELECT id,name::text AS name FROM mcp_devices
 WHERE name<>'' AND strpos(lower(name),lower(sqlc.arg(search_name)::text))>0
 ORDER BY lower(name)=lower(sqlc.arg(search_name)) DESC,id LIMIT 11;
 
+-- name: MCPVisible :one
+SELECT count(*) = cardinality(sqlc.arg(ids)::bigint[]) FROM mcp_devices WHERE id = ANY(sqlc.arg(ids)::bigint[]);
+
 -- name: MCPDevice :one
 SELECT jsonb_build_object('dispositivo_id',d.id,'nome',d.name,'funcao',d.role,'local',d.site,
  'marca',d.vendor,'modelo',d.model,'versao',d.os_version,'situacao',d.reading,
@@ -84,6 +87,8 @@ FROM findings f WHERE (sqlc.arg(device)::bigint=0 OR EXISTS(
  AND (sqlc.arg(state)::text='' OR f.status=sqlc.arg(state))
  AND NOT EXISTS(SELECT 1 FROM finding_evidences e JOIN backups b ON e.backup_id=b.id
  WHERE e.finding_id=f.id AND NOT b.mcp_liberado)
+ AND NOT EXISTS(SELECT 1 FROM finding_devices fd JOIN devices d ON d.id=fd.device_id
+ WHERE fd.finding_id=f.id AND NOT d.ai_visible)
 ORDER BY f.id DESC LIMIT 51 OFFSET sqlc.arg(skip_rows)::int;
 
 -- name: MCPStart :one

@@ -9,7 +9,7 @@ export function PathChain({ hops, kind }) {
   return (
     <ol className="flex items-center overflow-x-auto py-1">
       {hops.map((h, i) => {
-        const unread = !['lido', 'sem_backup'].includes(h.reading)
+        const unread = !['lido', 'sem_backup', 'oculto'].includes(h.reading)
         return (
           <Fragment key={i}>
             {i > 0 && <li aria-hidden className={cx('w-5 shrink-0 border-t-2 lg:w-8', kind === 'reserva' ? 'border-dashed border-line-strong' : 'border-line-strong')} />}

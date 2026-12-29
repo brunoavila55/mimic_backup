@@ -125,6 +125,8 @@ FROM findings f WHERE ($1::bigint=0 OR EXISTS(
  AND ($2::text='' OR f.status=$2)
  AND NOT EXISTS(SELECT 1 FROM finding_evidences e JOIN backups b ON e.backup_id=b.id
  WHERE e.finding_id=f.id AND NOT b.mcp_liberado)
+ AND NOT EXISTS(SELECT 1 FROM finding_devices fd JOIN devices d ON d.id=fd.device_id
+ WHERE fd.finding_id=f.id AND NOT d.ai_visible)
 ORDER BY f.id DESC LIMIT 51 OFFSET $3::int
 `
 
@@ -412,4 +414,15 @@ func (q *Queries) MCPText(ctx context.Context, id int64) (MCPTextRow, error) {
 		&i.LineCount,
 	)
 	return i, err
+}
+
+const mCPVisible = `-- name: MCPVisible :one
+SELECT count(*) = cardinality($1::bigint[]) FROM mcp_devices WHERE id = ANY($1::bigint[])
+`
+
+func (q *Queries) MCPVisible(ctx context.Context, ids []int64) (bool, error) {
+	row := q.db.QueryRow(ctx, mCPVisible, ids)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }

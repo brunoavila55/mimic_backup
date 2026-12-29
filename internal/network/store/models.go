@@ -70,6 +70,7 @@ type Device struct {
 	NodeBackupID int64     `json:"node_backup_id"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
+	AiVisible    bool      `json:"ai_visible"`
 }
 
 type DeviceAddress struct {
@@ -234,6 +235,7 @@ type Node struct {
 	NextBackupAt     *time.Time `json:"next_backup_at"`
 	AlertSnoozeUntil *time.Time `json:"alert_snooze_until"`
 	Tags             string     `json:"tags"`
+	AiVisible        bool       `json:"ai_visible"`
 	DeletedAt        *time.Time `json:"deleted_at"`
 }
 

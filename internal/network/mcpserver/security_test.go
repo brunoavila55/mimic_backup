@@ -27,7 +27,7 @@ func TestEveryToolAndPromptWithHeldBackup(t *testing.T) {
 		"ler_configuracao": {"backup_id": id}, "buscar_configuracao": {"texto": ".*", "regex": true},
 		"gravar_inventario": {"leitura_id": "invalid", "itens": []object{{"tipo": "vlan", "nome": "10", "linha_inicio": 1}}},
 		"concluir_leitura":  {"leitura_id": "invalid"}, "consultar_inventario": {}, "comparar_backups": {"base_backup_id": id, "backup_id": id + 1},
-		"listar_caminhos": {}, "mapear_vizinhanca": {}, "listar_achados": {}, "registrar_achado": finding(id),
+		"listar_caminhos": {}, "mapear_vizinhanca": {}, "listar_achados": {}, "diagnosticar_equipamento": {"dispositivo_id": 3, "consultas": []string{"log"}}, "registrar_achado": finding(id),
 		"registrar_caminho": {"nome": "test", "tipo": "principal", "dispositivo_ids": []int64{1, 3}},
 		"registrar_ligacao": {"dispositivo_a_id": 1, "dispositivo_b_id": 3},
 		"iniciar_analise":   {"escopo": "rede"}, "finalizar_analise": {"analise_id": 42, "resumo": "teste", "nao_verificado": "logs"},
@@ -42,7 +42,7 @@ func TestEveryToolAndPromptWithHeldBackup(t *testing.T) {
 		}
 		result := c.invoke(tool.Name, input)
 		switch tool.Name {
-		case "ler_configuracao", "comparar_backups", "registrar_achado":
+		case "ler_configuracao", "comparar_backups", "registrar_achado", "diagnosticar_equipamento":
 			if !result.IsError {
 				t.Fatalf("%s accepted held backup", tool.Name)
 			}
@@ -73,7 +73,7 @@ func TestEveryToolAndPromptWithHeldBackup(t *testing.T) {
 	}
 	var count int
 	if err := f.db.QueryRow(t.Context(), `SELECT count(distinct action) FROM audit_log
- WHERE token_id=$1 AND action LIKE 'mcp.%' AND action NOT IN ('mcp.protocolo','mcp.initialize','mcp.notifications/initialized','mcp.prompts/list','mcp.tools/list')`, c.id).Scan(&count); err != nil || count != 20 {
+ WHERE token_id=$1 AND action LIKE 'mcp.%' AND action NOT IN ('mcp.protocolo','mcp.initialize','mcp.notifications/initialized','mcp.prompts/list','mcp.tools/list')`, c.id).Scan(&count); err != nil || count != 21 {
 		t.Fatal("audit entries", count, err)
 	}
 }

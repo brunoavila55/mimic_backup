@@ -11,7 +11,7 @@ import { useSession } from '../lib/session'
 const CHECKED = ['client_id', 'redirect_uri', 'response_type', 'code_challenge', 'code_challenge_method', 'scope', 'resource']
 const options = [
   { value: 'read', title: 'Só consultar', text: 'Lê configurações, ligações e achados. Não grava nada.' },
-  { value: 'read_write', title: 'Consultar e registrar', text: 'Também lê a fila, grava o inventário e registra achados. Nunca apaga nada.' },
+  { value: 'read_write', title: 'Consultar e registrar', text: 'Também lê a fila, grava o inventário e registra achados. Quando você pedir, consulta o log e o estado de um MikroTik na hora, só leitura. Nunca apaga nada nem altera equipamentos.' },
 ]
 
 // Claude or ChatGPT sends the person here to approve the connection.

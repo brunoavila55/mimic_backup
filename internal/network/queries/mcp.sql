@@ -101,3 +101,9 @@ WHERE id=$1 AND token_id=$2 AND finished_at IS NULL RETURNING id;
 -- name: MCPPartialRanges :one
 SELECT q.delivered,b.line_count FROM reading_queue q JOIN backups b ON b.id=q.backup_id
 WHERE q.backup_id=$1 AND b.mcp_liberado AND q.status='parcial';
+
+-- name: MCPNode :one
+-- The node behind a device the AI can see, to read its state on request.
+SELECT n.id FROM mcp_devices m JOIN devices d ON d.id=m.id
+JOIN public.nodes n ON n.id=d.node_id AND n.deleted_at IS NULL
+WHERE m.id=$1 AND m.backup_id IS NOT NULL;

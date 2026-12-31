@@ -60,6 +60,17 @@ func (c change) rules(ctx context.Context) (ruleSet, error) {
 	return set, nil
 }
 
+// Masker returns how to hide the secrets of text that is not a backup, with the current rules.
+func (s *Service) Masker(ctx context.Context) (func(lines []string) redact.Result, error) {
+	var rules []redact.Rule
+	err := s.mutate(ctx, 0, func(c change) error {
+		set, err := c.rules(ctx)
+		rules = set.forBackup(0)
+		return err
+	})
+	return func(lines []string) redact.Result { return s.engine.Apply(lines, rules) }, err
+}
+
 // Selection uses Unicode code point positions in the masked text.
 type Selection struct {
 	Line  int `json:"line"`

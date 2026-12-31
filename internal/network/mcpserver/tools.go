@@ -33,6 +33,7 @@ func (s *server) register() {
 	add(s, "mapear_vizinhanca", "Liste ligações confirmadas e sugeridas da rede ou de um equipamento. Ausência de cadastro não prova ausência de ligação.", false, s.links)
 	add(s, "registrar_ligacao", "Registre uma sugestão ou uma ligação informada pelo usuário na conversa. Use ligacao_id para preencher somente campos vazios.", true, s.link)
 	add(s, "listar_achados", "Liste achados inclusive falsos positivos e riscos aceitos. Filtre por situação ou equipamento.", false, s.findings)
+	add(s, "diagnosticar_equipamento", "Consulte agora o log e o estado de um MikroTik, quando a pessoa relatar um problema. O Mimic entra por SSH, faz de 1 a 5 consultas de uma lista fixa, só de leitura, e devolve o texto com as senhas mascaradas. Não aceita comandos. Peça de uma vez as consultas de que precisa.", true, s.diagnostic)
 	add(s, "iniciar_analise", "Inicie uma análise e guarde analise_id para registrar os achados e finalizar.", true, s.start)
 	add(s, "finalizar_analise", "Encerre sua análise aberta registrando resumo e limitações.", true, s.end)
 	add(s, "registrar_achado", "Registre ou atualize pela categoria, equipamentos e chave estável. Cite backups liberados e linhas. Inclua impacto, correção e como desfazer.", true, s.registerFinding)

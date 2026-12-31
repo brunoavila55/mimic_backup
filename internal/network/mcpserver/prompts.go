@@ -16,7 +16,7 @@ Huawei — roteadores e switches VRP separam blocos por #. A OLT tem sintaxe pr�
 Hillstone — cada interface aparece duas vezes: primeiro vazia, depois com a configuração. Cite a segunda. O número da subinterface é a VLAN (aggregate1.89 é a VLAN 89). O endereço vem com máscara (255.255.255.252 é /30). Rotas e NAT (snatrule) ficam dentro de ip vrouter.
 FiberHome — a OLT tem sintaxe própria, que muda entre AN5516 e AN6000. Para a topologia importam as portas de uplink, as VLANs e o IP de gerência. As linhas de cada ONU são de clientes: resuma, sem registrar uma por uma.
 Marca desconhecida — registre só o que for claro e reduza a confiança.
-O backup mostra configuração. O log mostra o que aconteceu no horário registrado. Não afirme que há queda, perda ou CPU alta sem log correspondente. Ausência de log não prova ausência de problema, pois o envio pode estar desligado ou ter ocorrido descarte. Escreva “pode causar” quando depender do tráfego real.
+O backup mostra configuração. O log mostra o que aconteceu no horário registrado. Não afirme que há queda, perda ou CPU alta sem log correspondente. Ausência de log não prova ausência de problema, pois o equipamento guarda poucas linhas e pode tê-las descartado ou reiniciado. Escreva “pode causar” quando depender do tráfego real.
 ` + instructions
 
 const readScript = `1. Consulte situacao_da_fila e listar_caminhos para saber o que é principal.
@@ -30,7 +30,7 @@ const analysisScript = `1. Use iniciar_analise, listar_caminhos, mapear_vizinhan
 2. Percorra os caminhos principais passo a passo, depois os de reserva e só então o restante.
 3. Compare VLANs, MTU, endereçamento, OSPF e BGP nas duas pontas de cada ligação confirmada. Se a ligação for apenas sugerida, diga isso e reduza a confiança. Ligação ausente pode não ter sido informada.
 4. Trabalhe pelo inventário e confirme pelo texto. Avise se algum equipamento do caminho não foi lido ou ficou parcial.
-5. Quando disponíveis, use resumir_logs das últimas 24 horas e dos últimos 7 dias e depois buscar_logs no que chamar atenção. Se indisponíveis, registre essa limitação.
+5. Se a pessoa relatou um problema, use diagnosticar_equipamento nos equipamentos do caminho para confirmar ou descartar uma hipótese. A evidência do achado continua sendo a linha do backup. Se não for possível consultar, registre essa limitação.
 6. Antes de registrar, procure o que contradiz a hipótese, como outra regra de firewall, filtro aplicado em outro ponto ou valor padrão da versão.
 7. Use registrar_achado com evidência, impacto prático, confiança (alta, media, baixa), comandos de correção e comandos para desfazer na sintaxe da marca e versão. Marque o risco de derrubar clientes ou o próprio acesso. Se a sintaxe for incerta, explique em texto sem inventar comandos.
 8. Use finalizar_analise com o resumo e o que não foi possível verificar.

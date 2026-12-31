@@ -134,9 +134,24 @@ Mimic turns the backups it already collects into a network map that your own AI 
 - **Automatic:** the newest successful backup of each node enters the map within seconds. Nothing else to configure.
 - **Manual:** you can also add devices without SSH, upload `.txt` files, or paste a configuration.
 - **Masked:** passwords, keys, and communities are masked before any AI reads the text. The first file of each vendor, and any suspicious one, waits until someone reviews it and releases it. IP addresses, names, and descriptions are not masked.
-- **Read only for devices:** this module never connects to a device. Fixes are suggestions for a person to review.
+- **Read only for devices:** nothing is ever changed on a device. Fixes are suggestions for a person to review.
 
 Each person connects their own Claude or ChatGPT account in **Configurações → Conexões de IA** (Settings, AI connections), signing in with their Mimic user. There is nothing to install.
+
+### Diagnosing a problem
+
+When something is wrong, the connected AI can ask Mimic for the log and the current state of a MikroTik: resources, health, ports and their errors, optical signal, traffic, neighbors, ARP, OSPF, BGP, the route to an address, ping, and others. Mimic connects by SSH at that moment, only when asked, and does not store the answer.
+
+The AI picks queries from a fixed, read-only list and cannot write commands. Secrets are masked, and each access is recorded. It works for devices shown to the AI with a released backup, over connections of an Administrator or Operator that can write.
+
+Use a separate user on the router. The built-in `read` group usually allows more than reading, such as rebooting. `test` is only needed for ping:
+
+```
+/user group add name=mimic-ro policy=ssh,read,test
+/user add name=mimic group=mimic-ro address=192.0.2.10/32 password=CHANGE_ME
+```
+
+On RouterOS 6, without the `sensitive` policy, `/export` leaves the passwords out of the backup.
 
 ### Built-in chat
 

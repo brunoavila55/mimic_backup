@@ -23,6 +23,7 @@ import (
 	"mimic/internal/network/assistant"
 	"mimic/internal/network/auth"
 	"mimic/internal/network/backup"
+	"mimic/internal/network/diagnostics"
 	"mimic/internal/network/ipam"
 	"mimic/internal/network/mcpserver"
 	"mimic/internal/network/nodes"
@@ -80,7 +81,8 @@ func cmpOr(v, def string) string {
 }
 
 // New applies the migrations and starts the synchronization with Mimic's nodes, until ctx ends.
-func New(ctx context.Context, dsn string) (*Module, error) {
+// collect is how Mimic enters a device for a diagnosis: this module never does it by itself.
+func New(ctx context.Context, dsn string, collect diagnostics.Collect) (*Module, error) {
 	log := slog.Default().With("module", "network")
 	base, err := baseURL(log)
 	if err != nil {
@@ -115,13 +117,13 @@ func New(ctx context.Context, dsn string) (*Module, error) {
 	service := auth.NewService(db, tokens)
 	plan := ipam.New(ctx, db)
 	chat := assistant.New(db, redaction, log, plan.LLM)
+	backups := backup.New(db, encryption, redaction, maxUpload)
 	srv := &httpapi.Server{
 		Cfg: &httpapi.Config{AppBaseURL: base, EncryptionKey: encryption, RedactionHMACKey: redaction, MaxUploadBytes: maxUpload},
-		DB:  db, Q: store.New(db), Auth: service, Log: log, MCP: mcpserver.New(db, service, base), Chat: chat,
+		DB:  db, Q: store.New(db), Auth: service, Log: log, MCP: mcpserver.New(db, service, base, diagnostics.New(backups, collect).Run), Chat: chat,
 		IPAM: plan,
 	}
 	m := &Module{API: srv.API(), Public: srv.Public(), Chat: chat, db: db, log: log, ipam: srv.IPAM}
-	backups := backup.New(db, encryption, redaction, maxUpload)
 	m.nodes = nodes.New(db, backups, log)
 	m.done.Go(func() {
 		n, err := backups.Remask(ctx)

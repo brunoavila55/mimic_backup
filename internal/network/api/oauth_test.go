@@ -22,7 +22,7 @@ const (
 
 func newOAuthServer(t *testing.T) (*Server, *client) {
 	s := newTestServer(t)
-	s.MCP = mcpserver.New(s.DB, s.Auth, s.Cfg.AppBaseURL)
+	s.MCP = mcpserver.New(s.DB, s.Auth, s.Cfg.AppBaseURL, nil)
 	return s, newClient(t, s)
 }
 

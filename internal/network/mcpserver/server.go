@@ -35,6 +35,8 @@ type server struct {
 	sdk      *mcp.Server
 	writes   map[string]bool
 	key      [32]byte
+	diagnose Diagnose
+	busy     busy
 }
 type tokenKey struct{}
 type token = store.UseMCPTokenRow
@@ -47,8 +49,9 @@ const maxBody = 1 << 20
 
 // New builds a stateless endpoint. Reading state lives in PostgreSQL, never in
 // transport sessions. Each request receives a freshly authenticated identity.
-func New(db *pgxpool.Pool, service *auth.Service, baseURL string) http.Handler {
+func New(db *pgxpool.Pool, service *auth.Service, baseURL string, diagnose Diagnose) http.Handler {
 	s := newServer(db)
+	s.diagnose = diagnose
 	s.topology, s.writes = topology.New(db), map[string]bool{}
 	quiet := slog.New(slog.DiscardHandler)
 	s.sdk = mcp.NewServer(&mcp.Implementation{Name: "mimic", Version: "1.0.0"}, &mcp.ServerOptions{

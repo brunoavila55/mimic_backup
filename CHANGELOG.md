@@ -2,6 +2,12 @@
 
 ## Não lançado
 
+### Diagnóstico pela IA
+
+- Quando houver um problema, a IA conectada pode pedir com `diagnosticar_equipamento` o log e o estado de um MikroTik: recursos, saúde, portas e erros, sinal óptico, tráfego, vizinhos, ARP, OSPF, BGP, rota para um IP, ping e outros. O Mimic entra na hora, só quando pedido, e nada é guardado.
+- As consultas são uma lista fixa, só de leitura. A IA escolhe da lista, mas não escreve comandos. Vale para equipamento com "Mostrar para a IA" e backup liberado, e para conexões de Administrador ou Operador com permissão de gravar.
+- Senhas são mascaradas, linhas suspeitas são retidas e o nome usado em falha de login é ocultado, porque às vezes é a senha digitada no campo errado. Cada acesso fica no histórico.
+
 ### Mostrar para a IA
 
 - Equipamento novo não aparece para nenhuma IA até alguém marcar "Mostrar para a IA": ao cadastrar, em Editar na ficha dele ou na coluna `ai_visible` do CSV. Sem marcar, como em roteador de cliente, o backup funciona igual, mas as Conexões de IA, o chat e a LLM não veem o nome, os arquivos, as ligações nem os achados dele. Vale também para os criados ao enviar um arquivo.

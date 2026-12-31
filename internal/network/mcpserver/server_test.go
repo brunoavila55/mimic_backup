@@ -2,6 +2,7 @@
 package mcpserver
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -14,6 +15,7 @@ import (
 
 	"mimic/internal/network/audit"
 	"mimic/internal/network/auth"
+	"mimic/internal/network/diagnostics"
 	"mimic/internal/network/queue"
 	"mimic/internal/network/store"
 	"mimic/internal/network/testdb"
@@ -25,6 +27,7 @@ type fixture struct {
 	db      *pgxpool.Pool
 	service *auth.Service
 	host    *httptest.Server
+	answer  Diagnose
 }
 
 func setup(t *testing.T) *fixture {
@@ -33,7 +36,9 @@ func setup(t *testing.T) *fixture {
 	f := &fixture{t: t, db: db, service: auth.NewService(db, []byte("synthetic-test"))}
 	f.exec(`INSERT INTO public.users(username) VALUES ('ana');
  INSERT INTO devices(name,role) VALUES ('core-a','core'),('core-b','borda'),('HELD-HOST','outro')`)
-	f.host = httptest.NewServer(New(db, f.service, "https://rede.example.com"))
+	f.host = httptest.NewServer(New(db, f.service, "https://rede.example.com", func(ctx context.Context, id int64, in diagnostics.Request) ([]diagnostics.Answer, error) {
+		return f.answer(ctx, id, in)
+	}))
 	t.Cleanup(f.host.Close)
 	return f
 }

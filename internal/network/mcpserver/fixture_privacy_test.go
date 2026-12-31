@@ -2,6 +2,7 @@
 package mcpserver
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 	"testing"
 
 	"mimic/internal/network/backup"
+	"mimic/internal/network/diagnostics"
 )
 
 // Exercise the actual upload and release boundary, not pre-masked database rows.
@@ -105,6 +107,15 @@ func TestFixturePrivacyAcrossMCPTools(t *testing.T) {
 			call("registrar_caminho", object{"nome": "principal", "tipo": "principal", "dispositivo_ids": []int64{1, 2}})
 			call("listar_caminhos", object{})
 			call("mapear_vizinhanca", object{})
+			// The worst answer of a device would be its own configuration.
+			f.exec(`INSERT INTO public.nodes(id,name) VALUES (71,'a')`)
+			f.exec(`UPDATE devices SET node_id=71 WHERE id=1`)
+			f.answer = diagnostics.New(svc, func(context.Context, int64, []string, string, string) ([]diagnostics.Result, error) {
+				return []diagnostics.Result{{Kind: "interfaces", Text: string(raw)}}, nil
+			}).Run
+			if r := call("diagnosticar_equipamento", object{"dispositivo_id": 1, "consultas": []string{"interfaces"}}); len(r["respostas"].([]any)[0].(object)["linhas"].([]any)) == 0 {
+				t.Fatal("empty diagnosis")
+			}
 			analysis := call("iniciar_analise", object{"escopo": "rede"})["analise_id"]
 			input := finding(id)
 			input["analise_id"] = analysis

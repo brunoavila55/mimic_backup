@@ -91,7 +91,7 @@ function CodeSteps({ tokens, url, created, setCreated }) {
               <Field label="Nome" hint="Para você reconhecer depois. Crie um por pessoa.">{(p) => <Input {...p} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} required />}</Field>
               <div>
                 <Segmented label="O que ele pode fazer" value={scope} onChange={setScope} options={[...(user.can_write ? [{ value: 'read_write', label: 'Ler e registrar' }] : []), { value: 'read', label: 'Só consultar' }]} />
-                <p className="mt-1 text-xs text-ink-3">{scope === 'read' ? 'Consulta inventário, ligações e achados. Não grava nada.' : 'Necessário para ler a fila e registrar achados. Nunca apaga nada.'}</p>
+                <p className="mt-1 text-xs text-ink-3">{scope === 'read' ? 'Consulta inventário, ligações e achados. Não grava nada.' : 'Necessário para ler a fila, registrar achados e consultar o log e o estado de um MikroTik na hora. Nunca apaga nada nem altera equipamentos.'}</p>
               </div>
               <Button type="submit" look="primary" busy={busy}>Criar token</Button>
             </form>

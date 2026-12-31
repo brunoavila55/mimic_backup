@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"log"
 	"mimic/internal/access"
@@ -10,9 +11,11 @@ import (
 	"mimic/internal/middleware"
 	"mimic/internal/models"
 	"mimic/internal/network"
+	"mimic/internal/network/diagnostics"
 	"mimic/internal/notify"
 	"mimic/internal/services/scheduler"
 	"mimic/internal/services/sftp"
+	"mimic/internal/services/ssh"
 	appcrypto "mimic/pkg/crypto"
 	"os"
 	"os/signal"
@@ -116,7 +119,19 @@ func main() {
 	// Network map, configuration analysis and AI connections
 	networkCtx, stopNetwork := context.WithCancel(context.Background())
 	defer stopNetwork()
-	networkModule, err := network.New(networkCtx, dsn)
+	sshService := &ssh.SSHService{DB: db}
+	networkModule, err := network.New(networkCtx, dsn, func(ctx context.Context, nodeID int64, kinds []string, address, iface string) ([]diagnostics.Result, error) {
+		collected, err := sshService.Diagnose(ctx, nodeID, kinds, address, iface)
+		var refused ssh.ErrDiagnostics
+		if errors.As(err, &refused) {
+			return nil, diagnostics.Refusal(refused)
+		}
+		results := make([]diagnostics.Result, len(collected))
+		for i, r := range collected {
+			results[i] = diagnostics.Result(r)
+		}
+		return results, err
+	})
 	if err != nil {
 		log.Fatalf("failed to start the network module: %v", err)
 	}

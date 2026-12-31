@@ -4,7 +4,7 @@ Backup de configuração de equipamentos de rede (SSH), com mapa da rede e leitu
 
 ## Regras inegociáveis
 
-1. **O Mimic só coleta.** Entra por SSH para ler a configuração e nunca altera o equipamento. O módulo `internal/network` não acessa equipamento algum. Correções são texto para uma pessoa revisar.
+1. **O Mimic só coleta.** Entra por SSH para ler a configuração e, quando uma IA pede pelo MCP, o log e o estado. Nunca altera o equipamento. As consultas de diagnóstico são uma lista fixa no driver (`Diagnostic()`), só de leitura: nenhum comando escrito por pessoa ou IA é aceito, e IP e interface passam por `ParseTarget`. O módulo `internal/network` não acessa equipamento algum. Correções são texto para uma pessoa revisar.
 2. **Nenhum segredo sai pelo MCP.** Senhas, PSK, communities, chaves e hashes são mascarados antes. O MCP não alcança o texto original, nem por parâmetro opcional.
 3. **Na dúvida, bloqueia.** O primeiro arquivo de cada marca e qualquer trecho suspeito esperam uma pessoa liberar.
 4. **Tudo o que a IA grava tem evidência**, conferida pelo servidor nas linhas do backup.
@@ -22,6 +22,7 @@ O Mimic é um app só: um servidor, um login, um menu e um projeto de telas.
 - `internal/network`: mapa, mascaramento, fila, achados, MCP e OAuth. chi, pgx, sqlc, goose, tabelas no schema `network`.
 - `internal/network/assistant`: o chat interno. Usa a LLM de Configurações → LLM e não depende do MCP. As ferramentas dele (`mcpserver/toolbox.go`) só leem e só devolvem o que a regra 4 permite a essa LLM.
 - `frontend/`: todas as telas em React. Ficam em `src/network`, com utilitários do Tailwind. Login, menu e os formulários ainda em Go usam o CSS de `static/css`. Toda a interface é em português do Brasil: os valores guardados no banco (perfis, situações, categorias) continuam em inglês e só o texto da tela é traduzido, em `internal/handlers/labels.go` e `frontend/src/lib/labels.js`.
+- `internal/network/diagnostics` mascara o diagnóstico sob demanda (`diagnosticar_equipamento`) e não grava nada. Quem entra no equipamento é `internal/services/ssh`. Exige `ai_visible`, backup liberado e token `read_write`.
 - `internal/network/nodes` traz o último backup de cada node para o mapa. Equipamento manual não tem `node_id`.
 - Para quem usa, só existe **equipamento**: uma visão geral (`/`), uma lista e uma ficha (`/network/equipamentos`) e uma tela de configurações (`/settings/:tab`). O node é a coleta por SSH dele (`collection` na API). Não criar tela, menu ou aviso separado para backups.
 - Login, sessão e perfis são sempre os do Mimic (`internal/access`).

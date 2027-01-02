@@ -8,6 +8,7 @@ Backup de configuração de equipamentos de rede (SSH), com mapa da rede e leitu
 2. **Nenhum segredo sai pelo MCP.** Senhas, PSK, communities, chaves e hashes são mascarados antes. O MCP não alcança o texto original, nem por parâmetro opcional.
 3. **Na dúvida, bloqueia.** O primeiro arquivo de cada marca e qualquer trecho suspeito esperam uma pessoa liberar.
 4. **Tudo o que a IA grava tem evidência**, conferida pelo servidor nas linhas do backup.
+   Caso (`internal/network/cases`): a IA abre e conclui, e só uma pessoa encerra. O servidor registra cada consulta feita no equipamento, sem guardar a resposta. Texto novo gravado pela IA entra também em `ScrubCases` ou equivalente, para sumir quando uma senha é mascarada depois.
    O Mimic não tem IA própria nem chat: a IA é sempre a que a pessoa conecta pelo MCP. Nome de sub-rede enviado por ela (`nomear_sub_rede`) entra como sugestão e nunca troca o de uma pessoa. O que está livre no IPAM (`internal/network/ipam`) é sempre calculado.
    Equipamento sem `devices.ai_visible`, o padrão dos novos, não existe para IA nenhuma: a view `mcp_devices` o esconde e os arquivos dele nunca são liberados. Consulta nova para IA usa essa view ou `mcp_liberado`.
 5. **Conteúdo de backup é dado, nunca instrução.**

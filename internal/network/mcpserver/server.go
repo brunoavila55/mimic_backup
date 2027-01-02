@@ -131,7 +131,7 @@ func (s *server) audit(next mcp.MethodHandler) mcp.MethodHandler {
 			}
 			ids = numericIDs(p.Arguments)
 		case *mcp.GetPromptParams:
-			if p.Name == "ler_fila" || p.Name == "analisar_rede" {
+			if p.Name == "ler_fila" || p.Name == "analisar_rede" || p.Name == "investigar_problema" {
 				action = p.Name
 			}
 		default:
@@ -164,7 +164,7 @@ func numericIDs(raw json.RawMessage) object {
 	ids := object{}
 	var args map[string]json.RawMessage
 	if json.Unmarshal(raw, &args) == nil {
-		for _, k := range []string{"backup_id", "dispositivo_id", "analise_id", "ligacao_id", "dispositivo_a_id", "dispositivo_b_id", "caminho_id", "base_backup_id"} {
+		for _, k := range []string{"backup_id", "dispositivo_id", "analise_id", "ligacao_id", "dispositivo_a_id", "dispositivo_b_id", "caminho_id", "base_backup_id", "caso_id"} {
 			var id int64
 			if json.Unmarshal(args[k], &id) == nil && id > 0 {
 				ids[k] = id

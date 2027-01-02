@@ -72,6 +72,7 @@ type overviewJSON struct {
 	StaleBackups []staleBackupJSON   `json:"stale_backups"`
 	StaleTotal   int                 `json:"stale_total"`
 	Onboarding   onboardingJSON      `json:"onboarding"`
+	OpenCases    int32               `json:"open_cases"`
 }
 
 type searchDeviceJSON struct {
@@ -210,6 +211,11 @@ func (s *Server) getOverview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	siteRows, err := s.Q.ListSitesBrief(ctx)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	openCases, err := s.Q.CountOpenCases(ctx)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -376,6 +382,7 @@ func (s *Server) getOverview(w http.ResponseWriter, r *http.Request) {
 		Sites:        sites,
 		StaleBackups: staleBackups,
 		StaleTotal:   staleTotal,
+		OpenCases:    openCases,
 		Onboarding: onboardingJSON{
 			HasBackups:     onboard.HasBackups,
 			HasPrimaryPath: onboard.HasPrimaryPath,

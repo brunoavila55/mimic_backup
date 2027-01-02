@@ -2,6 +2,14 @@
 
 ## Não lançado
 
+### Casos
+
+- Quando você pede para a IA investigar um problema, ela abre um caso em IA → Casos. Enquanto investiga, a tela mostra cada consulta feita nos equipamentos. No fim, ficam a causa provável, a prova, a correção sugerida, como desfazer e o que não deu para conferir.
+- Só uma pessoa aplica a correção e encerra o caso. Em "Não era isso", escreva o que era: a IA lê e não repete a conclusão.
+- O Claude e o ChatGPT consultam os casos anteriores quando um problema parecido aparece.
+- As consultas são registradas pelo Mimic, não pela IA, então ela não consegue citar uma consulta que não fez. A resposta do equipamento não fica guardada, só o resumo.
+- Caso com equipamento oculto da IA não aparece para ela.
+
 ### Telas novas
 
 - Cores novas, com versão escura e clara. Troque no menu do seu usuário.

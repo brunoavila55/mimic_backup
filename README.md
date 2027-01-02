@@ -138,6 +138,10 @@ Mimic turns the backups it already collects into a network map that your own AI 
 
 Each person connects their own Claude or ChatGPT account in **IA → Conexões** (AI, Connections), signing in with their Mimic user. There is nothing to install.
 
+### Cases
+
+When you ask the connected AI to investigate a problem, it opens a case in Mimic. The case shows what was consulted, the probable cause, the lines or the change that prove it, and a suggested fix with the way back. It stays in **IA → Casos** (AI, Cases), and the AI checks earlier cases when a similar problem appears. Only a person applies the fix and closes the case. If the cause was wrong, say what it was and the AI will not repeat it.
+
 ### Diagnosing a problem
 
 When something is wrong, the connected AI can ask Mimic for the log and the current state of a MikroTik: resources, health, ports and their errors, optical signal, traffic, neighbors, ARP, OSPF, BGP, the route to an address, ping, and others. Mimic connects by SSH at that moment, only when asked, and does not store the answer.

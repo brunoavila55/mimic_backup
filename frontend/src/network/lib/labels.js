@@ -12,6 +12,13 @@ export const statusLabel = {
 }
 export const confidenceLabel = { alta: 'Confiança alta', media: 'Confiança média', baixa: 'Confiança baixa' }
 
+// What can be asked to a device, in the words of the cases.
+export const checkLabel = {
+  log: 'Log', relogio: 'Relógio', recursos: 'Recursos', processador: 'Processador', saude: 'Temperatura e energia', interfaces: 'Estado das portas', erros_portas: 'Erros das portas',
+  enderecos: 'Endereços IP', vizinhos: 'Vizinhos', arp: 'Tabela ARP', ospf: 'OSPF', bgp: 'BGP', rota_padrao: 'Rota padrão', rota: 'Rota para', ping: 'Ping para',
+  trafego: 'Tráfego da porta', porta: 'Link e sinal da porta', sessoes_ppp: 'Clientes conectados', conexoes: 'Conexões',
+}
+
 export const ROLES = ['core', 'borda', 'bng', 'cgnat', 'acesso', 'olt', 'switch', 'cpe', 'outro']
 export const roleLabel = {
   core: 'Core',

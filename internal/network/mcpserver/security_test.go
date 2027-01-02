@@ -32,6 +32,8 @@ func TestEveryToolAndPromptWithHeldBackup(t *testing.T) {
 		"registrar_ligacao": {"dispositivo_a_id": 1, "dispositivo_b_id": 3},
 		"iniciar_analise":   {"escopo": "rede"}, "finalizar_analise": {"analise_id": 42, "resumo": "teste", "nao_verificado": "logs"},
 		"consultar_portas": {"texto": "x"}, "enderecos_livres": {}, "nomear_sub_rede": {"rede": "192.0.2.0/30", "nome": "x"},
+		"listar_casos": {}, "ler_caso": {"caso_id": 1}, "abrir_caso": {"problema": "x", "dispositivo_ids": []int64{3}},
+		"concluir_caso": {"caso_id": 1, "causa": "x", "explicacao": "x", "confianca": "alta", "evidencias": []object{{"backup_id": id, "linha_inicio": 1}}},
 	}
 	if len(tools.Tools) != len(args) {
 		t.Fatalf("tools: %d", len(tools.Tools))
@@ -58,7 +60,7 @@ func TestEveryToolAndPromptWithHeldBackup(t *testing.T) {
 		}
 	}
 	prompts, err := c.ListPrompts(t.Context(), nil)
-	if err != nil || len(prompts.Prompts) != 2 {
+	if err != nil || len(prompts.Prompts) != 3 {
 		t.Fatal("prompt list", err)
 	}
 	checkSafe(t, prompts)
@@ -74,7 +76,7 @@ func TestEveryToolAndPromptWithHeldBackup(t *testing.T) {
 	}
 	var count int
 	if err := f.db.QueryRow(t.Context(), `SELECT count(distinct action) FROM audit_log
- WHERE token_id=$1 AND action LIKE 'mcp.%' AND action NOT IN ('mcp.protocolo','mcp.initialize','mcp.notifications/initialized','mcp.prompts/list','mcp.tools/list')`, c.id).Scan(&count); err != nil || count != 24 {
+ WHERE token_id=$1 AND action LIKE 'mcp.%' AND action NOT IN ('mcp.protocolo','mcp.initialize','mcp.notifications/initialized','mcp.prompts/list','mcp.tools/list')`, c.id).Scan(&count); err != nil || count != 29 {
 		t.Fatal("audit entries", count, err)
 	}
 }
@@ -84,7 +86,7 @@ func TestAuthorization(t *testing.T) {
 	id := f.backup(1, 1, "ether1\nsecond", true)
 	ro, rw := f.connect("read"), f.connect("read_write")
 	ro.call("ler_configuracao", object{"backup_id": id})
-	for _, name := range []string{"gravar_inventario", "concluir_leitura", "proximo_da_fila", "registrar_achado", "iniciar_analise", "finalizar_analise", "registrar_ligacao", "registrar_caminho"} {
+	for _, name := range []string{"gravar_inventario", "concluir_leitura", "proximo_da_fila", "registrar_achado", "iniciar_analise", "finalizar_analise", "registrar_ligacao", "registrar_caminho", "abrir_caso", "concluir_caso"} {
 		result := ro.invoke(name, object{})
 		if !result.IsError || !strings.Contains(result.Content[0].(*mcp.TextContent).Text, "read_write") {
 			t.Fatalf("write guard %s", name)

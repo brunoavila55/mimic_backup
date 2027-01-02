@@ -189,6 +189,9 @@ func (c change) scrub(ctx context.Context, literal, mask string) error {
 	if err := c.ScrubAnalyses(ctx, store.ScrubAnalysesParams{Literal: literal, Mask: mask}); err != nil {
 		return err
 	}
+	if err := c.ScrubCases(ctx, store.ScrubCasesParams{Literal: literal, Mask: mask}); err != nil {
+		return err
+	}
 	return c.ScrubTopologyNotes(ctx, store.ScrubTopologyNotesParams{Literal: literal, Mask: mask})
 }
 

@@ -126,9 +126,13 @@ func TestFixturePrivacyAcrossMCPTools(t *testing.T) {
 			f.answer = diagnostics.New(svc, func(context.Context, int64, []string, string, string) ([]diagnostics.Result, error) {
 				return []diagnostics.Result{{Kind: "interfaces", Text: string(raw)}}, nil
 			}).Run
-			if r := call("diagnosticar_equipamento", object{"dispositivo_id": 1, "consultas": []string{"interfaces"}}); len(r["respostas"].([]any)[0].(object)["linhas"].([]any)) == 0 {
+			opened := call("abrir_caso", object{"problema": "Sem internet", "dispositivo_ids": []int{1}})["caso_id"]
+			if r := call("diagnosticar_equipamento", object{"caso_id": opened, "dispositivo_id": 1, "consultas": []string{"interfaces"}}); len(r["respostas"].([]any)[0].(object)["linhas"].([]any)) == 0 {
 				t.Fatal("empty diagnosis")
 			}
+			call("concluir_caso", object{"caso_id": opened, "causa": "x", "explicacao": "x", "confianca": "alta", "evidencias": []object{{"backup_id": id, "linha_inicio": 1}}})
+			call("ler_caso", object{"caso_id": opened})
+			call("listar_casos", object{})
 			analysis := call("iniciar_analise", object{"escopo": "rede"})["analise_id"]
 			input := finding(id)
 			input["analise_id"] = analysis
@@ -185,17 +189,19 @@ func TestMaskScrubsRecordedText(t *testing.T) {
 	in := finding(id)
 	in["descricao"] = "contém " + hidden
 	c.call("registrar_achado", in)
+	kase := c.call("abrir_caso", object{"problema": "contém " + hidden, "dispositivo_ids": []int{1}})["caso_id"]
+	c.call("concluir_caso", object{"caso_id": kase, "causa": hidden, "explicacao": "x", "confianca": "alta", "evidencias": []object{{"backup_id": id, "linha_inicio": 1, "observacao": hidden}}})
 
-	before, _ := json.Marshal([]object{c.call("consultar_inventario", object{}), c.call("listar_achados", object{})})
-	if strings.Count(string(before), "frase-nova") != 2 {
+	before, _ := json.Marshal([]object{c.call("consultar_inventario", object{}), c.call("listar_achados", object{}), c.call("ler_caso", object{"caso_id": kase})})
+	if strings.Count(string(before), "frase-nova") != 5 {
 		t.Fatalf("value not recorded: %s", before)
 	}
 	start := len("description ")
 	if _, err := svc.Mask(t.Context(), 1, id, backup.Selection{Line: 2, Start: start, End: start + len(hidden)}); err != nil {
 		t.Fatal(err)
 	}
-	after, _ := json.Marshal([]object{c.call("consultar_inventario", object{}), c.call("listar_achados", object{})})
-	if strings.Contains(string(after), "frase-nova") || strings.Count(string(after), "[SEGREDO:regra:") != 2 {
+	after, _ := json.Marshal([]object{c.call("consultar_inventario", object{}), c.call("listar_achados", object{}), c.call("ler_caso", object{"caso_id": kase})})
+	if strings.Contains(string(after), "frase-nova") || strings.Count(string(after), "[SEGREDO:regra:") != 5 {
 		t.Fatalf("recorded value survived masking: %s", after)
 	}
 }

@@ -37,7 +37,7 @@ export function AiLaunch() {
     <section className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-panel border border-line bg-surface p-5">
       <div className="min-w-0 flex-[1_1_24rem]">
         <h2 className="flex items-center gap-2.5 text-lg font-semibold"><Sparkles size={22} className="shrink-0 text-action" aria-hidden />Algum problema na rede? Peça para a IA investigar</h2>
-        <p className="mt-2 max-w-prose text-sm text-ink-2">Descreva o problema na conversa. A IA consulta os backups e os equipamentos pelo Mimic, só para ler.</p>
+        <p className="mt-2 max-w-prose text-sm text-ink-2">Descreva o problema na conversa. A IA consulta os backups e os equipamentos pelo Mimic, só para ler, e o caso fica guardado aqui.</p>
         {q.data && <p className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm"><Connection name="Claude" token={claude} /><Connection name="ChatGPT" token={chatgpt} /></p>}
       </div>
       {q.data && (

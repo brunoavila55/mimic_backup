@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"mimic/internal/network/audit"
+	"mimic/internal/network/cases"
 	"mimic/internal/network/diagnostics"
 )
 
@@ -25,6 +26,7 @@ const maxKinds = 5
 
 type diagnosticInput struct {
 	device
+	Case      int64    `json:"caso_id,omitempty" jsonschema:"Caso aberto com abrir_caso. Registra nele o que foi consultado"`
 	Kinds     []string `json:"consultas" jsonschema:"De 1 a 5: log, recursos, processador, saude, interfaces, erros_portas, enderecos, vizinhos, arp, ospf, bgp, rota_padrao, rota (exige ip), ping (exige ip), trafego (exige interface), porta (link e sinal óptico, exige interface), sessoes_ppp, conexoes ou relogio"`
 	Address   string   `json:"ip,omitempty" jsonschema:"Para rota e ping"`
 	Interface string   `json:"interface,omitempty" jsonschema:"Nome exato, para trafego e porta"`
@@ -98,6 +100,14 @@ func (s *server) diagnostic(ctx context.Context, c call, in diagnosticInput) (an
 	if err != nil {
 		return nil, err
 	}
+	if in.Case != 0 { // before the visit, so a wrong case does not cost one
+		if err := s.caseVisible(ctx, in.Case); err != nil {
+			return nil, err
+		}
+		if err := cases.Ready(ctx, s.db, in.Case); err != nil {
+			return nil, err
+		}
+	}
 	if !s.busy.enter(node) {
 		return nil, advice("Já há uma consulta em andamento neste equipamento. Aguarde a resposta dela.")
 	}
@@ -113,9 +123,18 @@ func (s *server) diagnostic(ctx context.Context, c call, in diagnosticInput) (an
 	if err != nil {
 		return nil, err
 	}
+	var checks []int64
+	if in.Case != 0 {
+		if checks, err = s.recordChecks(ctx, c, in, id, answers); err != nil {
+			return nil, err
+		}
+	}
 	list := make([]object, len(answers))
 	for i, a := range answers {
 		item := object{"consulta": a.Kind}
+		if checks != nil {
+			item["consulta_id"] = checks[i]
+		}
 		if a.Error != "" {
 			item["erro"] = a.Error
 		} else {

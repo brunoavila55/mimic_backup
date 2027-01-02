@@ -17,6 +17,8 @@ const DevicesPage = lazy(() => import('./network/pages/devices'))
 const DevicePage = lazy(() => import('./network/pages/device'))
 const NewDevicePage = lazy(() => import('./network/pages/device-edit').then((m) => ({ default: m.NewDevicePage })))
 const EditDevicePage = lazy(() => import('./network/pages/device-edit').then((m) => ({ default: m.EditDevicePage })))
+const CasesPage = lazy(() => import('./network/pages/cases'))
+const CasePage = lazy(() => import('./network/pages/case'))
 const QueuePage = lazy(() => import('./network/pages/queue'))
 const ConnectionsPage = lazy(() => import('./network/pages/connections'))
 const SearchPage = lazy(() => import('./network/pages/search'))
@@ -58,7 +60,9 @@ export default function App() {
               <Route path="network/mapa" element={<MapPage />} />
               <Route path="network/ips" element={<IpamPage />} />
               <Route path="network/busca" element={<SearchPage />} />
-              <Route path="network/ia" element={<Navigate to="/network/ia/achados" replace />} />
+              <Route path="network/ia" element={<Navigate to="/network/ia/casos" replace />} />
+              <Route path="network/ia/casos" element={<CasesPage />} />
+              <Route path="network/ia/casos/:id" element={<CasePage />} />
               <Route path="network/ia/achados" element={<FindingsPage />} />
               <Route path="network/ia/fila" element={<QueuePage />} />
               <Route path="network/ia/conexoes" element={<ConnectionsPage />} />

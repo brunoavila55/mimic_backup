@@ -9,6 +9,7 @@ export function AiHeader({ on, className }) {
   const tokens = useQuery(tokensQuery).data
   const r = overview?.reading
   const items = [
+    ['casos', 'Casos', overview?.open_cases],
     ['achados', 'Achados', overview && Object.values(overview.counts).reduce((a, b) => a + b, 0)],
     ['fila', 'Fila de leitura', r && r.pendente + r.lendo + r.parcial],
     ['conexoes', 'Conexões', tokens?.items.filter((t) => !t.revoked_at).length],

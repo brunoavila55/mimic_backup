@@ -158,6 +158,12 @@ Use a community or an SNMPv3 user that can only read, and allow only the address
 
 The history keeps 7 days by minute, 90 days by 5 minutes and 2 years by hour. On a drawn map, a link with the name of a port shows arrows in both directions, and the connected AI can read the numbers with `consultar_medicoes`.
 
+### Monitoring from Zabbix
+
+Devices that a Zabbix already watches can be read from there. Connect one or more servers, version 6, 7 or 8, in **Configurações → Monitoramento**, with the address and an API token. Then **Encontrar equipamentos** matches the devices by IP or name, or choose the host in the **Monitoramento** tab of a device. Each device has one source, SNMP or Zabbix.
+
+Use a Zabbix user that can only read the host groups you want, with a role that has API access. Zabbix 8 turns it off in the roles of a new installation, except Super admin. Mimic only reads, and the history stays in Zabbix. It recognizes ports, CPU, memory, temperature and optical power by the units and keys of the official templates, and **Outros itens do Zabbix** shows a chart of any other item.
+
 ### Cases
 
 When you ask the connected AI to investigate a problem, it opens a case in Mimic. The case shows what was consulted, the probable cause, the lines or the change that prove it, and a suggested fix with the way back. It stays in **IA → Casos** (AI, Cases), and the AI checks earlier cases when a similar problem appears. Only a person applies the fix and closes the case. If the cause was wrong, say what it was and the AI will not repeat it.

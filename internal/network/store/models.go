@@ -133,17 +133,20 @@ type DeviceAddress struct {
 }
 
 type DeviceMetric struct {
-	DeviceID  int64      `json:"device_id"`
-	AccessID  int64      `json:"access_id"`
-	Address   string     `json:"address"`
-	Port      int32      `json:"port"`
-	OnlyV1    bool       `json:"only_v1"`
-	Brand     string     `json:"brand"`
-	About     string     `json:"about"`
-	UptimeS   *int64     `json:"uptime_s"`
-	Problem   string     `json:"problem"`
-	ReadAt    *time.Time `json:"read_at"`
-	UpdatedAt time.Time  `json:"updated_at"`
+	DeviceID   int64      `json:"device_id"`
+	AccessID   *int64     `json:"access_id"`
+	Address    string     `json:"address"`
+	Port       int32      `json:"port"`
+	OnlyV1     bool       `json:"only_v1"`
+	Brand      string     `json:"brand"`
+	About      string     `json:"about"`
+	UptimeS    *int64     `json:"uptime_s"`
+	Problem    string     `json:"problem"`
+	ReadAt     *time.Time `json:"read_at"`
+	UpdatedAt  time.Time  `json:"updated_at"`
+	ZabbixID   *int64     `json:"zabbix_id"`
+	ZabbixHost string     `json:"zabbix_host"`
+	ZabbixName string     `json:"zabbix_name"`
 }
 
 type DevicePing struct {
@@ -341,6 +344,9 @@ type MetricSeries struct {
 	Instance string    `json:"instance"`
 	Value    float32   `json:"value"`
 	ReadAt   time.Time `json:"read_at"`
+	Item     string    `json:"item"`
+	ItemType int16     `json:"item_type"`
+	Factor   float64   `json:"factor"`
 }
 
 type Node struct {
@@ -510,4 +516,14 @@ type VendorApproval struct {
 	Vendor     string    `json:"vendor"`
 	ApprovedBy int64     `json:"approved_by"`
 	ApprovedAt time.Time `json:"approved_at"`
+}
+
+type ZabbixServer struct {
+	ID             int64     `json:"id"`
+	Name           string    `json:"name"`
+	Url            string    `json:"url"`
+	TokenEncrypted string    `json:"token_encrypted"`
+	AnyCertificate bool      `json:"any_certificate"`
+	Version        string    `json:"version"`
+	UpdatedAt      time.Time `json:"updated_at"`
 }

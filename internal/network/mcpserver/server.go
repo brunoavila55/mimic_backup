@@ -23,6 +23,7 @@ import (
 	"mimic/internal/network/auth"
 	"mimic/internal/network/findings"
 	"mimic/internal/network/inventory"
+	"mimic/internal/network/metrics"
 	"mimic/internal/network/queue"
 	"mimic/internal/network/store"
 	"mimic/internal/network/topology"
@@ -36,6 +37,7 @@ type server struct {
 	writes   map[string]bool
 	key      [32]byte
 	reader   Reader
+	charts   metrics.Charts
 	busy     busy
 }
 type tokenKey struct{}
@@ -49,9 +51,9 @@ const maxBody = 1 << 20
 
 // New builds a stateless endpoint. Reading state lives in PostgreSQL, never in
 // transport sessions. Each request receives a freshly authenticated identity.
-func New(db *pgxpool.Pool, service *auth.Service, baseURL string, reader Reader) http.Handler {
+func New(db *pgxpool.Pool, service *auth.Service, baseURL string, reader Reader, zabbix metrics.Zabbix) http.Handler {
 	s := newServer(db)
-	s.reader = reader
+	s.reader, s.charts = reader, metrics.Charts{Q: s.q, Zabbix: zabbix}
 	s.topology, s.writes = topology.New(db), map[string]bool{}
 	quiet := slog.New(slog.DiscardHandler)
 	s.sdk = mcp.NewServer(&mcp.Implementation{Name: "mimic", Version: "1.0.0"}, &mcp.ServerOptions{

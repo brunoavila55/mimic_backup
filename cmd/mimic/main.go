@@ -20,6 +20,7 @@ import (
 	"mimic/internal/services/sftp"
 	"mimic/internal/services/snmp"
 	"mimic/internal/services/ssh"
+	"mimic/internal/services/zabbix"
 	appcrypto "mimic/pkg/crypto"
 	"os"
 	"os/signal"
@@ -129,7 +130,7 @@ func main() {
 	// Network map, configuration analysis and AI connections
 	networkCtx, stopNetwork := context.WithCancel(context.Background())
 	defer stopNetwork()
-	networkModule, err := network.New(networkCtx, dsn, deviceReader(&ssh.SSHService{DB: db}), monitor.Host{Ping: ping.Sweep, Alert: outageAlert(db)}, snmp.Reader{})
+	networkModule, err := network.New(networkCtx, dsn, deviceReader(&ssh.SSHService{DB: db}), monitor.Host{Ping: ping.Sweep, Alert: outageAlert(db)}, snmp.Reader{}, zabbix.New())
 	if err != nil {
 		log.Fatalf("failed to start the network module: %v", err)
 	}

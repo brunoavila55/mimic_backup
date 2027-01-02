@@ -10,6 +10,7 @@ import { useSession } from '../lib/session'
 import { Chart } from './chart'
 import { SnmpForm, snmpRefresh } from './snmp'
 import { Button, cx, Dialog, EmptyState, Input, Notice, QueryState, Section, Segmented, Select, SkeletonRows, useAction } from './ui'
+import { HostForm, OtherItems } from './zabbix'
 
 const PERIODS = [[1, '1 hora'], [6, '6 horas'], [24, '24 horas'], [168, '7 dias'], [720, '30 dias'], [8760, '1 ano']]
 const card = 'rounded-panel border border-line bg-surface p-4 sm:p-6'
@@ -57,7 +58,7 @@ function Numbers({ series, data, span }) {
   )
 }
 
-function Traffic({ id, port, hours }) {
+function Traffic({ id, port, hours, zabbix }) {
   const ids = [port.in_id, port.out_id].filter(Boolean)
   const q = useQuery(historyQuery(id, hours, ids))
   const d = q.data
@@ -79,19 +80,21 @@ function Traffic({ id, port, hours }) {
           <div className="mt-3"><Numbers series={series} data={d} span={d.to - d.from} /></div>
         </div>
       ) : (
-        <p className="grid h-40 place-items-center text-center text-sm text-ink-2">{q.isFetching && ids.length ? 'Lendo o histórico' : !port.up ? 'Esta porta está sem link.' : 'O gráfico começa depois de duas leituras, em cerca de um minuto.'}</p>
+        <p className="grid h-40 place-items-center text-center text-sm text-ink-2">{q.isError ? q.error.message : q.isFetching && ids.length ? 'Lendo o histórico' : !port.up ? 'Esta porta está sem link.' : zabbix ? 'O Zabbix não guarda histórico desta porta no período.' : 'O gráfico começa depois de duas leituras, em cerca de um minuto.'}</p>
       )}
     </section>
   )
 }
 
 /** One kind of measure. With several parts, it starts with the one that asks for more attention. */
-function Sensor({ kind, parts, history }) {
+function Sensor({ id, kind, parts, hours }) {
   const low = ['sinal', 'optica_rx', 'ccq', 'airmax', 'optica_tx'].includes(kind) // here less is worse
   const first = parts.reduce((a, b) => ((low ? b.value < a.value : b.value > a.value) ? b : a))
-  const [chosen, setChosen] = useState(null)
+  const [chosen, setChosen] = useState(first.id) // the choice does not jump at each reading
   const part = parts.find((p) => p.id === chosen) ?? first
   const [name, , scale] = SENSORS[kind]
+  const q = useQuery(historyQuery(id, hours, [part.id]))
+  const history = q.data
   const points = history?.series[part.id] ?? []
   return (
     <section aria-label={name} className={cx(card, 'flex min-w-0 flex-col')}>
@@ -103,7 +106,7 @@ function Sensor({ kind, parts, history }) {
       <div className="mt-auto pt-3">
         {points.length > 0
           ? <Chart label={`${name}. Use as setas para ler os valores.`} series={[{ name, color: 'var(--chart-1)', points }]} from={history.from} to={history.to} step={history.step} scale={scale} fmt={(v) => fmtSensor(kind, v)} axis={(v) => (kind.startsWith('taxa') ? fmtBits(v) : fmtNumber(v))} height={132} changes={history.changes.map((c) => Date.parse(c.uploaded_at) / 1000)} />
-          : <p className="grid h-[132px] place-items-center text-sm text-ink-3">Sem leitura no período</p>}
+          : <p className="grid h-[132px] place-items-center text-center text-sm text-ink-3">{q.isError ? q.error.message : q.isPending ? 'Lendo o histórico' : 'Sem leitura no período'}</p>}
       </div>
     </section>
   )
@@ -112,6 +115,7 @@ function Sensor({ kind, parts, history }) {
 function Ports({ ports, selected, onSelect }) {
   const [words, setWords] = useState('')
   const [all, setAll] = useState(false)
+  const counts = ports.some((p) => p.errors >= 0) // not through Zabbix
   const found = ports.filter((p) => fold(`${p.name} ${p.alias}`).includes(fold(words.trim())))
   const on = found.filter((p) => p.up)
   const shown = words || all ? found : on
@@ -120,7 +124,7 @@ function Ports({ ports, selected, onSelect }) {
       <div className="max-h-[32rem] overflow-y-auto">
         <table className="tnum w-full text-sm">
           <thead className="sticky top-0 z-10 bg-surface text-left text-xs text-ink-2">
-            <tr className="[&>th]:px-3 [&>th]:py-2.5 [&>th]:font-normal"><th className="pl-4!">Porta</th><th className="max-sm:hidden">Link</th><th>Agora</th><th className="max-sm:hidden">Uso</th><th className="max-sm:hidden">Erros em 24 h</th></tr>
+            <tr className="[&>th]:px-3 [&>th]:py-2.5 [&>th]:font-normal"><th className="pl-4!">Porta</th><th className="max-sm:hidden">Link</th><th>Agora</th><th className="max-sm:hidden">Uso</th>{counts && <th className="max-sm:hidden">Erros em 24 h</th>}</tr>
           </thead>
           <tbody>
             {shown.map((p) => {
@@ -132,7 +136,7 @@ function Ports({ ports, selected, onSelect }) {
                   <td className="whitespace-nowrap max-sm:hidden">{p.up ? <span className="inline-flex items-center gap-1.5 text-ok"><CircleCheck size={15} aria-hidden />{fmtCapacity(p.speed_mbps) || 'Com link'}</span> : <span className="inline-flex items-center gap-1.5 text-ink-2"><TriangleAlert size={15} aria-hidden />Sem link</span>}</td>
                   <td className="whitespace-nowrap">{p.up ? <><span className="block"><span className="text-ink-3">↓</span> {fmtBits(p.in_bps)}</span><span className="block"><span className="text-ink-3">↑</span> {fmtBits(p.out_bps)}</span></> : <span className="text-ink-3">Sem link</span>}</td>
                   <td className="max-sm:hidden">{use !== null && p.up && <span className="flex items-center gap-2"><span aria-hidden className="h-2 w-16 overflow-hidden rounded-full bg-surface-3"><span className={cx('block h-full rounded-full', use >= 80 ? 'bg-warn' : 'bg-(--chart-1)')} style={{ width: `${Math.min(100, Math.max(use, use > 0 ? 3 : 0))}%` }} /></span>{use > 0 && use < 1 ? '< 1' : Math.round(use)}%</span>}</td>
-                  <td className={cx('max-sm:hidden', p.errors > 0 ? 'text-warn' : 'text-ink-2')}>{fmtNumber(p.errors)}</td>
+                  {counts && <td className={cx('max-sm:hidden', p.errors > 0 ? 'text-warn' : 'text-ink-2')}>{fmtNumber(p.errors)}</td>}
                 </tr>
               )
             })}
@@ -177,8 +181,6 @@ function Panels({ id, m }) {
   const [kept] = useState(busiest?.name) // the choice does not jump to another port at each reading
   const port = m.ports.find((p) => p.name === filters.get('porta')) ?? m.ports.find((p) => p.name === kept) ?? busiest ?? m.ports[0]
   const kinds = Object.keys(SENSORS).map((k) => [k, m.sensors.filter((s) => s.kind === k)]).filter(([, l]) => l.length)
-  const shown = kinds.flatMap(([, l]) => l.map((s) => s.id)).slice(0, 24)
-  const history = useQuery(historyQuery(id, hours, shown))
   const choose = (porta) => filters.set({ porta })
   return (
     <>
@@ -186,46 +188,62 @@ function Panels({ id, m }) {
         <Segmented label="Período" value={hours} onChange={(h) => filters.set({ periodo: h === 6 ? null : h })} options={PERIODS.map(([value, label]) => ({ value, label }))} className="max-w-full overflow-x-auto *:shrink-0" />
         {m.ports.length > 0 && <Select aria-label="Porta" className="max-w-80" value={port.name} onChange={(e) => choose(e.target.value)}>{m.ports.map((p) => <option key={p.name} value={p.name}>{portName(p)}</option>)}</Select>}
       </div>
-      {port && <Traffic id={id} port={port} hours={hours} />}
-      {kinds.length > 0 && <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 xl:grid-cols-3">{kinds.map(([k, l]) => <Sensor key={k} kind={k} parts={l} history={history.data} />)}</div>}
+      {port && <Traffic id={id} port={port} hours={hours} zabbix={m.source === 'zabbix'} />}
+      {kinds.length > 0 && <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 xl:grid-cols-3">{kinds.map(([k, l]) => <Sensor key={k} id={id} kind={k} parts={l} hours={hours} />)}</div>}
       {port && <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]"><Ports ports={m.ports} selected={port.name} onSelect={choose} /><Heat id={id} port={port} /></div>}
+      {m.source === 'zabbix' && <OtherItems id={id} hours={hours} />}
     </>
   )
 }
 
 const upFor = (s) => (s < 7200 ? plural(Math.floor(s / 60), 'minuto', 'minutos') : s < 172_800 ? plural(Math.floor(s / 3600), 'hora', 'horas') : plural(Math.floor(s / 86_400), 'dia', 'dias'))
 
-/** What Mimic measures in a device by SNMP. */
+/** By SNMP or through a Zabbix: each device has one source. */
+function Source({ id, name, metrics, onDone }) {
+  const [source, setSource] = useState(metrics.source || 'snmp')
+  return (
+    <div className="space-y-4">
+      <Segmented label="De onde vêm as medidas" value={source} onChange={setSource} options={[{ value: 'snmp', label: 'SNMP direto' }, { value: 'zabbix', label: 'Zabbix' }]} />
+      <p className="max-w-prose text-sm text-pretty text-ink-2">{source === 'snmp' ? 'A cada minuto, o Mimic lê no equipamento o tráfego das portas, o processador, a temperatura, o sinal e a luz das fibras, e guarda o histórico.' : 'O seu Zabbix continua coletando. O Mimic só lê de lá, e o histórico fica no Zabbix.'}</p>
+      {source === 'snmp' ? <SnmpForm id={id} metrics={metrics} onDone={onDone} /> : <HostForm id={id} name={name} metrics={metrics} onDone={onDone} />}
+    </div>
+  )
+}
+
+/** What Mimic measures in a device. */
 export function Monitoring({ id, name }) {
   const { user } = useSession()
   const { run, busy } = useAction()
   const [editing, setEditing] = useState(false)
   const [removing, setRemoving] = useState(false)
-  const q = useQuery({ queryKey: ['metrics', id], queryFn: ({ signal }) => api(`/devices/${id}/metrics`, { signal }), refetchInterval: (r) => (r.state.data?.access_id && !r.state.data.sensors.length && !r.state.data.problem ? 4000 : 30_000) })
+  const q = useQuery({ queryKey: ['metrics', id], queryFn: ({ signal }) => api(`/devices/${id}/metrics`, { signal }), refetchInterval: (r) => (r.state.data?.source && !r.state.data.read_at && !r.state.data.sensors.length && !r.state.data.problem ? 4000 : 30_000) })
   const stop = async () => {
-    if (await run(() => api(`/devices/${id}/metrics`, { method: 'DELETE' }), { refresh: snmpRefresh, success: 'SNMP desligado.' })) setRemoving(false)
+    if (await run(() => api(`/devices/${id}/metrics`, { method: 'DELETE' }), { refresh: snmpRefresh, success: 'Monitoramento desligado.' })) setRemoving(false)
   }
   return (
     <QueryState query={q} skeleton={<SkeletonRows rows={5} className="h-20" />}>
       {(m) => {
-        if (!m.access_id) {
+        if (!m.source) {
           if (!user.can_write) return <EmptyState icon={Activity} title="Monitoramento desligado">O Mimic não lê as medidas deste equipamento.</EmptyState>
-          return <Section title="Ligar o monitoramento"><p className="mb-4 max-w-prose text-sm text-pretty text-ink-2">A cada minuto, o Mimic lê por SNMP o tráfego das portas, o processador, a temperatura, o sinal e a luz das fibras, e guarda o histórico para os gráficos.</p><SnmpForm id={id} metrics={m} /></Section>
+          return <Section title="Ligar o monitoramento"><Source id={id} name={name} metrics={m} /></Section>
         }
-        const stale = m.read_at && q.dataUpdatedAt - Date.parse(m.read_at) > 5 * 60_000
+        const zabbix = m.source === 'zabbix'
+        const from = zabbix ? m.zabbix.name : 'SNMP'
+        const stale = m.read_at && q.dataUpdatedAt - Date.parse(m.read_at) > (zabbix ? 15 : 5) * 60_000
         return (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-              <span className={cx('inline-flex items-center gap-2', (m.problem || stale) && 'text-warn')}>{m.problem || stale ? <TriangleAlert size={16} aria-hidden /> : <CircleCheck size={16} aria-hidden className="text-ok" />}{m.read_at ? `SNMP, última leitura ${fmtAgo(m.read_at)}` : m.problem ? 'SNMP sem resposta' : 'Fazendo a primeira leitura'}</span>
-              {m.about && <span className="min-w-0 flex-1 basis-60 truncate text-ink-2" title={m.about}>{m.about}{m.uptime_s > 0 && `, ligado há ${upFor(m.uptime_s)}`}</span>}
+              <span className={cx('inline-flex items-center gap-2', (m.problem || stale) && 'text-warn')}>{m.problem || stale ? <TriangleAlert size={16} aria-hidden /> : <CircleCheck size={16} aria-hidden className="text-ok" />}{m.read_at ? `${from}, última leitura ${fmtAgo(m.read_at)}` : m.problem ? `${from} sem resposta` : 'Fazendo a primeira leitura'}</span>
+              {(m.about || m.uptime_s > 0) && <span className="min-w-0 flex-1 basis-60 truncate text-ink-2" title={m.about}>{[m.about, m.uptime_s > 0 && `ligado há ${upFor(m.uptime_s)}`].filter(Boolean).join(', ')}</span>}
               {user.can_write && <span className="flex gap-1 sm:ml-auto"><Button size="sm" look="quiet" icon={Settings2} onClick={() => setEditing(!editing)}>Ajustar</Button><Button size="sm" look="quiet" onClick={() => setRemoving(true)}>Desligar</Button></span>}
             </div>
             {m.problem && <Notice tone="warn" title="A última leitura falhou">{m.problem}</Notice>}
-            {editing && <Section title="Ajustar o SNMP"><SnmpForm id={id} metrics={m} onDone={() => setEditing(false)} /></Section>}
-            {(m.ports.length > 0 || m.sensors.length > 0) && <Panels id={id} m={m} />}
+            {editing && <Section title="Ajustar o monitoramento"><Source id={id} name={name} metrics={m} onDone={() => setEditing(false)} /></Section>}
+            {zabbix && m.read_at && !m.ports.length && !m.sensors.length && <Notice title="Nenhuma porta ou medida conhecida">O Zabbix respondeu, mas os itens deste host têm nomes que o Mimic não reconhece. Procure por eles abaixo.</Notice>}
+            {(m.ports.length > 0 || m.sensors.length > 0 || zabbix && m.read_at) && <Panels id={id} m={m} />}
             {removing && (
-              <Dialog title="Desligar o monitoramento?" onClose={() => setRemoving(false)} footer={<><Button onClick={() => setRemoving(false)}>Cancelar</Button><Button look="danger" busy={busy} onClick={stop}>Desligar e apagar</Button></>}>
-                <p>O Mimic para de ler {name} por SNMP e apaga os gráficos dele. Não tem volta.</p>
+              <Dialog title="Desligar o monitoramento?" onClose={() => setRemoving(false)} footer={<><Button onClick={() => setRemoving(false)}>Cancelar</Button><Button look="danger" busy={busy} onClick={stop}>{m.source === 'zabbix' ? 'Desligar' : 'Desligar e apagar'}</Button></>}>
+                <p>{zabbix ? `O Mimic para de ler ${name} no Zabbix. O histórico continua lá.` : `O Mimic para de ler ${name} por SNMP e apaga os gráficos dele. Não tem volta.`}</p>
               </Dialog>
             )}
           </div>

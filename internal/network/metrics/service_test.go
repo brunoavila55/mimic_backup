@@ -66,7 +66,7 @@ func TestReadingsAndHistory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := q.SetMetrics(ctx, store.SetMetricsParams{DeviceID: 1, AccessID: access, Port: 161}); err != nil {
+	if err := q.SetMetrics(ctx, store.SetMetricsParams{DeviceID: 1, AccessID: &access, Port: 161}); err != nil {
 		t.Fatal(err)
 	}
 	// Ends at the present, so the charts see it.
@@ -82,7 +82,7 @@ func TestReadingsAndHistory(t *testing.T) {
 			Ports:  []Port{{Index: 1, Name: "ether1", Alias: "Saída", Up: true, Wide: true, In: n * 7500, Out: n * 750}, {Index: 2, Name: "ether2", Wide: true}},
 			Values: []Value{{CPU, "", float64(n % 10)}, {CPU, "", 99}}}, nil
 	}
-	s := New(db, device, slog.New(slog.DiscardHandler))
+	s := New(db, device, nil, slog.New(slog.DiscardHandler))
 	s.now = func() time.Time { return clock }
 	visit := func() {
 		t.Helper()
@@ -119,7 +119,7 @@ func TestReadingsAndHistory(t *testing.T) {
 	}
 	id := *ports[0].InID
 	for age, step := range map[time.Duration]int{2 * time.Hour: 60, 48 * time.Hour: 900, 100 * 24 * time.Hour: 3600} {
-		h, err := History(ctx, q, []int64{id}, time.Now().Add(-age), step)
+		h, _, err := (Charts{Q: q}).History(ctx, []int64{id}, time.Now().Add(-age), step)
 		if err != nil || len(h[id]) == 0 || h[id][0].Mean != 1000 {
 			t.Errorf("%v: %v %v", age, h, err)
 		}

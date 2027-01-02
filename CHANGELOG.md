@@ -2,6 +2,18 @@
 
 ## Não lançado
 
+### Telas novas
+
+- Cores novas, com versão escura e clara. Troque no menu do seu usuário.
+- A IA ganhou uma área própria, com achados, fila de leitura e conexões. A visão geral e a ficha têm um atalho que abre o seu Claude já com o problema escrito.
+- A visão geral mostra quantos equipamentos estão em dia, com uma barra para cada um, e o que precisa de ação.
+- A lista de equipamentos mostra a última mudança e tem filtros por situação, local e marca. Dá para marcar vários e fazer backup ou baixar de uma vez.
+- Na ficha, marque duas versões para ver o que mudou entre elas.
+- Novo equipamento e Editar são uma página só: SSH, arquivo, planilha CSV ou sem backup.
+- A busca procura também dentro das configurações atuais, com as senhas ocultas.
+- Comparar versões não exige mais ser Administrador. As senhas continuam ocultas, e mostrar é só para Administrador.
+- Os endereços antigos levam às telas novas.
+
 ### Senhas dos backups
 
 - O texto e as diferenças dos backups aparecem com as senhas ocultas para todos. Só Administrador tem "Mostrar senhas", e cada vez fica nos registros. Antes, até Visualizador via as senhas. Quem não é Administrador baixa o arquivo sem as senhas. O envio por SFTP continua completo.
@@ -41,7 +53,7 @@
 - A tela de uma rede mostra uma grade com um quadro por IP, com os livres em verde, como no phpIPAM. Clique num IP para copiar, reservar ou ver o equipamento que usa. Redes maiores que /22 aparecem em blocos, com quanto está livre em cada um. A lista abaixo traz os trechos livres entre os ocupados.
 - Tela nova, Endereços IP: cadastre as redes da empresa e veja o que está em uso, onde está configurado e o que está livre. Os IPs são lidos dos backups: portas, rotas, pools e qualquer outra citação. Um bloco livre pode ser reservado.
 - A busca de ligações do mapa também lê as portas direto dos backups liberados, sem esperar uma IA ler os arquivos.
-- "Pedir um backup" na visão geral: escreva o nome do jeito que lembrar e baixe o arquivo.
+- A busca aceita o nome do jeito que você lembrar e mostra os parecidos.
 
 ### FiberHome
 

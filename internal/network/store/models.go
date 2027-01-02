@@ -240,12 +240,14 @@ type Node struct {
 }
 
 type NodeBackup struct {
-	ID        int64      `json:"id"`
-	NodeID    int64      `json:"node_id"`
-	Config    string     `json:"config"`
-	Status    string     `json:"status"`
-	CreatedAt time.Time  `json:"created_at"`
-	DeletedAt *time.Time `json:"deleted_at"`
+	ID            int64      `json:"id"`
+	NodeID        int64      `json:"node_id"`
+	Config        string     `json:"config"`
+	Status        string     `json:"status"`
+	DiffAdditions int64      `json:"diff_additions"`
+	DiffDeletions int64      `json:"diff_deletions"`
+	CreatedAt     *time.Time `json:"created_at"`
+	DeletedAt     *time.Time `json:"deleted_at"`
 }
 
 type OauthClient struct {

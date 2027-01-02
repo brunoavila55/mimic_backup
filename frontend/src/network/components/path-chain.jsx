@@ -15,7 +15,7 @@ export function PathChain({ hops, kind }) {
             {i > 0 && <li aria-hidden className={cx('w-5 shrink-0 border-t-2 lg:w-8', kind === 'reserva' ? 'border-dashed border-line-strong' : 'border-line-strong')} />}
             <li className="shrink-0">
               <Link
-                to={h.worst_severity ? `/network/achados?equipamento=${h.device.id}` : `/network/equipamentos/${h.device.id}`}
+                to={h.worst_severity ? `/network/ia/achados?equipamento=${h.device.id}` : `/network/equipamentos/${h.device.id}`}
                 title={h.worst_severity ? 'Ver achados deste equipamento' : readingLabel[h.reading]}
                 className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 font-mono text-sm hover:border-line-strong hover:bg-surface-2 max-md:h-10"
               >

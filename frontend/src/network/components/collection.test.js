@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { changedRows } from './collection'
+import { changedRows } from './versions'
 
 const equal = (n) => Array.from({ length: n }, (_, i) => ({ num: String(i), sign: ' ', line: 'x' }))
 

@@ -19,7 +19,7 @@ import (
 const mimicTables = `
 CREATE TABLE users (id bigserial PRIMARY KEY, username text, role text NOT NULL DEFAULT 'Administrator', deleted_at timestamptz);
 CREATE TABLE nodes (id bigserial PRIMARY KEY, name text, vendor text, "group" text, device_model text, os_version text, serial text, enabled boolean DEFAULT true, ip text, port bigint DEFAULT 22, last_status text DEFAULT 'never', last_error text, last_backup_at timestamptz, next_backup_at timestamptz, alert_snooze_until timestamptz, tags text, ai_visible boolean NOT NULL DEFAULT true, deleted_at timestamptz);
-CREATE TABLE node_backups (id bigserial PRIMARY KEY, node_id bigint, config text, status text, created_at timestamptz DEFAULT now(), deleted_at timestamptz);`
+CREATE TABLE node_backups (id bigserial PRIMARY KEY, node_id bigint, config text, status text, diff_additions bigint DEFAULT 0, diff_deletions bigint DEFAULT 0, created_at timestamptz DEFAULT now(), deleted_at timestamptz);`
 
 // New returns a pool on a fresh database, dropped when the test ends.
 // It skips the test when TEST_DATABASE_URL is not set (see make test-int).

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Plug, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { action, api as settingsApi } from '../../api/client'
@@ -7,39 +7,11 @@ import { label } from '../../lib/labels'
 import { Button, buttonClass, cx, Dialog, Input, PageHeader, QueryState, Section, Select, SkeletonRows, useAction } from '../components/ui'
 import { api } from '../lib/api'
 import { TwoFactor } from '../components/two-factor'
-import { fmtAgo, fmtDate, plural } from '../lib/format'
+import { fmtDate, plural } from '../lib/format'
 import { useTitle } from '../lib/hooks'
-import { providerLabel } from '../lib/providers'
 import { useSession } from '../lib/session'
 
 const row = 'flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-4 py-2.5 text-sm last:border-0'
-
-function Tokens() {
-  const { user } = useSession()
-  const q = useQuery({ queryKey: ['mcp-tokens'], queryFn: () => api('/mcp-tokens') })
-  const { run, busy } = useAction()
-  return (
-    <Section title="Conexões de IA" flush action={<Link to="/network/conectar" className={buttonClass('secondary', 'sm')}><Plug size={15} aria-hidden />Conectar</Link>}>
-      <QueryState query={q} skeleton={<SkeletonRows rows={2} />}>
-        {(d) => (
-          <ul>
-            {d.items.length === 0 && <li className={row}>Nenhuma IA conectada.</li>}
-            {d.items.map((t) => (
-              <li key={t.id} className={cx(row, t.revoked_at && 'text-ink-3')}>
-                <span className="min-w-0 flex-1 basis-52">
-                  <span className="font-medium">{t.name}</span>
-                  <span className="block text-xs text-ink-2">{providerLabel(t.provider)}, {t.scope === 'read' ? 'só consulta' : 'consulta e registra'}, criado por {t.created_by_name}</span>
-                </span>
-                <span className="text-ink-2">{t.revoked_at ? 'Desconectado' : t.last_used_at ? `Usado ${fmtAgo(t.last_used_at)}` : 'Nunca usado'}</span>
-                {!t.revoked_at && (t.created_by === user.id || user.can_manage_users) && <Button size="sm" disabled={busy} onClick={() => run(() => api(`/mcp-tokens/${t.id}/revoke`, { method: 'POST' }), { refresh: ['mcp-tokens'], success: `“${t.name}” não acessa mais.` })}>Desconectar</Button>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </QueryState>
-    </Section>
-  )
-}
 
 function Sites() {
   const { user } = useSession()
@@ -344,7 +316,9 @@ function Logs() {
 
 /* ---------- page ---------- */
 
-// Every setting of Mimic. `can` is the permission the server asks for.
+const ExternalCopy = () => <div className="space-y-4"><Sftp /><Export /></div>
+
+// Every setting of Mimic. `can` is the permission the server asks for; `unless` hides what another item already shows.
 const GROUPS = [
   ['Conta', [{ id: 'profile', label: 'Meu perfil', Page: Profile }]],
   ['Coleta', [
@@ -353,12 +327,11 @@ const GROUPS = [
     { id: 'alerts', label: 'Alertas', Page: Alerts, can: 'manage_system' },
   ]],
   ['Cópia externa', [
-    { id: 'sftp', label: 'Servidor SFTP', Page: Sftp, can: 'manage_system' },
-    { id: 'export', label: 'Envio', Page: Export, can: 'export_backups' },
+    { id: 'sftp', label: 'Cópia externa', Page: ExternalCopy, can: 'manage_system' },
+    { id: 'export', label: 'Envio dos backups', Page: Export, can: 'export_backups', unless: 'manage_system' },
   ]],
-  ['Rede e IA', [
-    { id: 'ia', label: 'Conexões de IA', Page: Tokens },
-    { id: 'mascaras', label: 'Máscaras', Page: Rules },
+  ['Rede', [
+    { id: 'mascaras', label: 'Máscaras de senha', Page: Rules },
     { id: 'locais', label: 'Locais', Page: Sites },
   ]],
   ['Sistema', [
@@ -372,26 +345,21 @@ export default function SettingsPage() {
   const { tab } = useParams()
   const navigate = useNavigate()
   const { user } = useSession()
-  const groups = GROUPS.map(([name, items]) => [name, items.filter((i) => !i.can || user.permissions?.includes(i.can))]).filter(([, items]) => items.length)
+  const groups = GROUPS.map(([name, items]) => [name, items.filter((i) => (!i.can || user.permissions?.includes(i.can)) && !user.permissions?.includes(i.unless))]).filter(([, items]) => items.length)
   const current = groups.flatMap(([, items]) => items).find((i) => i.id === tab)
   useTitle(current?.label ?? 'Configurações')
-  if (!current) return <Navigate to="/settings/profile" replace />
+  if (!current) return <Navigate to={tab === 'export' ? '/settings/sftp' : '/settings/profile'} replace />
   return (
     <>
       <PageHeader title="Configurações" />
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 px-4 pb-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6 lg:px-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 px-4 pb-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6 lg:px-8">
         <Select aria-label="Seção das configurações" className="lg:hidden" value={tab} onChange={(e) => navigate(`/settings/${e.target.value}`)}>
           {groups.map(([name, items]) => <optgroup key={name} label={name}>{items.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}</optgroup>)}
         </Select>
-        <nav aria-label="Seções das configurações" className="space-y-4 max-lg:hidden">
-          {groups.map(([name, items]) => (
-            <div key={name}>
-              <h2 className="px-3 pb-1 text-xs font-medium text-ink-3">{name}</h2>
-              <ul>
-                {items.map((i) => <li key={i.id}><Link to={`/settings/${i.id}`} aria-current={i.id === tab ? 'page' : undefined} className={cx('block rounded-control px-3 py-1.5 text-sm', i.id === tab ? 'bg-selected font-medium' : 'text-ink-2 hover:bg-surface-3 hover:text-ink')}>{i.label}</Link></li>)}
-              </ul>
-            </div>
-          ))}
+        <nav aria-label="Seções das configurações" className="max-lg:hidden">
+          <ul className="space-y-0.5">
+            {groups.flatMap(([, items]) => items).map((i) => <li key={i.id}><Link to={`/settings/${i.id}`} aria-current={i.id === tab ? 'page' : undefined} className={cx('flex min-h-11 items-center rounded-control px-3 text-sm', i.id === tab ? 'bg-selected font-semibold' : 'text-ink-2 hover:bg-surface-3 hover:text-ink')}>{i.label}</Link></li>)}
+          </ul>
         </nav>
         <div className="max-w-4xl"><current.Page /></div>
       </div>

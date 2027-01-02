@@ -1,20 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, ChevronRight, CircleCheck, Server } from 'lucide-react'
+import { Check, CircleCheck, CircleDashed, ExternalLink, KeyRound, Play, Server, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router'
-import { PathChain } from '../components/path-chain'
-import { Button, buttonClass, cx, EmptyState, Notice, PageHeader, QueryState, Section, SeverityBadge, SeverityIcon, Skeleton } from '../components/ui'
-import { AskBackup } from '../components/ask-backup'
+import { action, api as dashboardApi } from '../../api/client'
+import { AiLaunch } from '../components/ai-launch'
+import { devicesQuery } from '../components/device-picker'
+import { Block, Button, buttonClass, cx, Delta, EmptyState, Notice, Page, QueryState, Section, SeverityIcon, Skeleton, textLink, useAction } from '../components/ui'
 import { overviewQuery } from '../lib/overview'
-import { fmtAgo, fmtDate, fmtNumber, plural } from '../lib/format'
+import { fmtAgo, fmtDay, fmtNumber, plural } from '../lib/format'
 import { useTitle } from '../lib/hooks'
+import { askAbout, claudeUrl } from '../lib/providers'
 import { useSession } from '../lib/session'
-import { api as dashboardApi } from '../../api/client'
 
 const STEPS = [
-  { key: 'has_backups', title: 'Trazer os equipamentos', text: 'Cadastre o acesso SSH e o Mimic busca a configuração sozinho, ou envie os arquivos.', to: '/network/equipamentos?novo=1', action: 'Adicionar equipamento' },
+  { key: 'has_backups', title: 'Trazer os equipamentos', text: 'Cadastre o acesso SSH e o Mimic busca a configuração sozinho, ou envie os arquivos.', to: '/network/equipamentos/novo', action: 'Adicionar equipamento' },
   { key: 'has_primary_path', title: 'Desenhar os caminhos principais', text: 'Diga por onde passa o tráfego mais importante. A IA começa por aí.', to: '/network/mapa?novo=caminho', action: 'Desenhar no mapa' },
-  { key: 'mcp_connected', title: 'Conectar sua IA', text: 'Claude ou ChatGPT, com a sua própria conta.', to: '/network/conectar', action: 'Conectar' },
-  { key: 'has_findings', title: 'Ver os achados', text: 'Peça à IA para ler a fila. Os problemas aparecem aqui.', to: '/network/achados', action: 'Abrir achados' },
+  { key: 'mcp_connected', title: 'Conectar sua IA', text: 'Claude ou ChatGPT, com a sua própria conta.', to: '/network/ia/conectar', action: 'Conectar' },
+  { key: 'has_findings', title: 'Ver os achados', text: 'Peça à IA para ler a fila. Os problemas aparecem aqui.', to: '/network/ia/achados', action: 'Abrir achados' },
 ]
 
 function Onboarding({ state }) {
@@ -43,180 +44,128 @@ function Onboarding({ state }) {
   )
 }
 
-const more = 'inline-flex items-center gap-0.5 text-sm font-medium text-action underline-offset-4 hover:underline'
+const DAY = 86_400_000
+const LATE = ['atrasado', 'sem_backup']
 
-const problemTone = { danger: 'danger', warning: 'warn' }
-
-function ActionRow({ to, badge, title, detail }) {
+/** One bar per collected device: height and color tell its situation. */
+function Strip({ devices, now }) {
+  const bars = devices.filter((d) => d.collection && d.collection.status !== 'pausado').map((d) => {
+    const c = d.collection
+    const kind = c.status === 'falhou' ? 'failed' : LATE.includes(c.status) ? 'late' : c.changed_at && now - new Date(c.changed_at) < DAY ? 'changed' : 'same'
+    return { id: d.id, name: d.name, kind }
+  })
+  if (!bars.length) return null
+  const KINDS = {
+    failed: ['com falha', 'com falha', 'h-7 bg-danger'], late: ['atrasado ou sem backup', 'atrasados ou sem backup', 'h-6 bg-warn'],
+    changed: ['mudou em 24 horas', 'mudaram em 24 horas', 'h-4.5 bg-ok'], same: ['em dia, sem mudança', 'em dia, sem mudança', 'h-4.5 bg-ok-dim'],
+  }
+  const legend = Object.entries(KINDS).map(([k, [one, many, look]]) => ({ k, look, n: bars.filter((b) => b.kind === k).length, one, many })).filter((l) => l.n)
   return (
-    <li className="border-b border-line last:border-0">
-      <Link to={to} className="flex items-start gap-3 px-4 py-3 -outline-offset-2 hover:bg-surface-2">
-        <span className="mt-px w-20 shrink-0">{badge}</span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium text-pretty">{title}</span>
-          <span className="line-clamp-2 text-xs wrap-anywhere text-ink-2">{detail}</span>
-        </span>
-        <ChevronRight size={18} className="mt-1 shrink-0 text-ink-3" aria-hidden />
-      </Link>
-    </li>
-  )
-}
-
-const Tag = ({ tone, children }) => <span className={cx('inline-flex h-6 items-center rounded-full px-2 text-xs font-semibold whitespace-nowrap', tone === 'danger' ? 'bg-danger-bg text-danger' : 'bg-warn-bg text-warn')}>{children}</span>
-
-/** One list for everything that needs a person: passwords to check, backups with a problem and findings. */
-function ToDo({ net, backups, canWrite }) {
-  const waiting = canWrite ? net.reading.aguardando_liberacao : 0
-  const findings = Object.values(net.counts).reduce((a, b) => a + b, 0)
-  const problems = backups?.stats.attention_nodes ?? 0
-  const shown = backups?.attention ?? []
-  const empty = !waiting && !shown.length && !net.attention.length
-  return (
-    <Section title="Precisa de ação" flush>
-      {empty ? (
-        <p className="flex items-center gap-2 px-4 py-5 text-sm text-ink-2"><CircleCheck size={18} className="text-ok" aria-hidden /> Nada pendente agora.</p>
-      ) : (
-        <ul>
-          {waiting > 0 && <ActionRow to="/network/enviar" badge={<Tag>Conferir</Tag>} title={plural(waiting, 'arquivo espera você conferir as senhas', 'arquivos esperam você conferir as senhas')} detail="A IA só lê depois que uma pessoa libera." />}
-          {shown.map((a) => <ActionRow key={a.node.id} to={`/nodes/${a.node.id}`} badge={<Tag tone={problemTone[a.severity]}>{a.label}</Tag>} title={<><span className="font-mono">{a.node.name}</span>: {a.title.toLowerCase()}</>} detail={a.detail} />)}
-          {net.attention.map((f) => <ActionRow key={f.id} to={`/network/achados?achado=${f.id}`} badge={<SeverityBadge severity={f.severity} />} title={f.title} detail={<span className="font-mono">{f.devices.map((d) => d.name).join(', ')}</span>} />)}
-        </ul>
-      )}
-      {(problems > shown.length || findings > net.attention.length) && (
-        <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-4 py-2.5">
-          {problems > shown.length && <Link to="/network/equipamentos?coleta=problema" className={more}>Ver {plural(problems, 'backup com problema', 'backups com problema')} <ChevronRight size={15} aria-hidden /></Link>}
-          {findings > net.attention.length && <Link to="/network/achados" className={more}>Ver {plural(findings, 'achado', 'achados')} <ChevronRight size={15} aria-hidden /></Link>}
-        </p>
-      )}
-    </Section>
-  )
-}
-
-function Stat({ to, label, value, detail, alert }) {
-  return (
-    <Link to={to} className="rounded-panel border border-line bg-surface px-4 py-3 hover:border-line-strong hover:bg-surface-2">
-      <span className="block text-sm text-ink-2">{label}</span>
-      <span className="tnum block text-xl font-semibold">{value}</span>
-      <span className={cx('block text-xs', alert ? 'text-warn' : 'text-ink-2')}>{detail}</span>
-    </Link>
-  )
-}
-
-function Stats({ net, backups }) {
-  const s = backups?.stats
-  const findings = Object.values(net.counts).reduce((a, b) => a + b, 0)
-  const serious = net.counts.critica + net.counts.alta
-  return (
-    <div className="grid grid-cols-2 gap-3 px-4 pb-4 lg:grid-cols-4 lg:px-6">
-      <Stat to="/network/equipamentos" label="Equipamentos" value={fmtNumber(net.reading.total)} detail={s ? `${fmtNumber(s.total_nodes)} com coleta por SSH` : ''} />
-      <Stat to={s?.attention_nodes ? '/network/equipamentos?coleta=problema' : '/network/equipamentos?coleta=em_dia'} label="Backups em dia" value={s ? `${fmtNumber(s.healthy_nodes)} de ${fmtNumber(s.active_nodes)}` : '–'} detail={s?.attention_nodes ? plural(s.attention_nodes, 'com problema', 'com problema') : 'Nenhum problema'} alert={s?.attention_nodes > 0} />
-      <Stat to="/network/achados" label="Achados em aberto" value={fmtNumber(findings)} detail={serious ? plural(serious, 'grave', 'graves') : 'Nenhum grave'} alert={serious > 0} />
-      <Stat to="/network/equipamentos?ordem=backup:desc" label="Mudanças em 24 horas" value={s ? fmtNumber(s.changes_24h) : '–'} detail={s ? plural(s.backups_24h, 'backup feito', 'backups feitos') : ''} />
+    <div>
+      <div role="img" aria-label={legend.map((l) => plural(l.n, l.one, l.many)).join(', ')} className="flex flex-wrap items-end gap-1">
+        {bars.map((b) => <span key={b.id} title={`${b.name}: ${KINDS[b.kind][0]}`} className={cx('max-w-7 flex-[1_1_12px] rounded-[2px]', KINDS[b.kind][2])} />)}
+      </div>
+      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-2">
+        {legend.map((l) => <span key={l.k} className="inline-flex items-center gap-2"><span className={cx('w-2 rounded-[2px]', l.look.replace(/h-\S+/, 'h-3'))} aria-hidden />{plural(l.n, l.one, l.many)}</span>)}
+      </p>
     </div>
   )
 }
 
-const line = 'flex items-baseline justify-between gap-3 px-4 py-2 text-sm -outline-offset-2 hover:bg-surface-2'
+function Need({ icon, name, title, detail, children }) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line p-4 last:border-0">
+      {icon}
+      <div className="min-w-0 flex-[1_1_17rem] text-sm">
+        <p className="font-semibold wrap-anywhere">{name && <><span className="font-mono">{name}</span> · </>}{title}</p>
+        <p className="line-clamp-2 wrap-anywhere text-ink-2">{detail}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </li>
+  )
+}
+
+/** One list for everything that needs a person: backups with a problem, passwords to check and serious findings. */
+function Needs({ net, backups, user }) {
+  const { run, busy } = useAction()
+  const waiting = user.can_write ? net.reading.aguardando_liberacao : 0
+  const problems = backups?.stats.attention_nodes ?? 0
+  const shown = backups?.attention ?? []
+  const serious = net.attention.filter((f) => f.severity === 'critica' || f.severity === 'alta').slice(0, 3)
+  const again = (n) => run(() => action(`/nodes/${n.id}/trigger`), { refresh: ['dashboard', 'devices'], success: (m) => m })
+  if (!waiting && !shown.length && !serious.length) return <p className="flex items-center gap-2 text-sm text-ink-2"><CircleCheck size={18} className="text-ok" aria-hidden />Nada precisa de você agora.</p>
+  return (
+    <Block title="Precisa de ação" action={problems > shown.length && <Link to="/network/equipamentos?ver=falha" className={textLink}>Ver os {fmtNumber(problems)}</Link>}>
+      <ul className="overflow-hidden rounded-panel border border-line bg-surface">
+        {shown.map(({ node: n, title, detail, severity }) => (
+          <Need key={n.id} name={n.name} icon={<TriangleAlert size={20} className={severity === 'danger' ? 'text-danger' : 'text-warn'} aria-hidden />}
+            title={n.host_key_changed ? 'a chave SSH mudou' : title.toLowerCase()} detail={n.host_key_changed ? 'Confirme se o equipamento foi trocado antes de aceitar a chave nova.' : detail}>
+            {n.host_key_changed ? <Link to={`/nodes/${n.id}?aba=dados`} className={buttonClass()}><KeyRound size={16} aria-hidden />Conferir chave</Link> : (
+              <>
+                {user.can_run && <Button disabled={busy} onClick={() => again(n)}>Tentar de novo</Button>}
+                <a href={claudeUrl(askAbout(n.name, 'o backup por SSH não está funcionando. Veja os vizinhos e a última mudança.'))} target="_blank" rel="noreferrer" className={buttonClass()}>Investigar no Claude<ExternalLink size={16} aria-hidden /></a>
+              </>
+            )}
+          </Need>
+        ))}
+        {waiting > 0 && <Need icon={<KeyRound size={20} className="text-warn" aria-hidden />} title={plural(waiting, 'arquivo espera você conferir as senhas', 'arquivos esperam você conferir as senhas')} detail="A IA só lê depois que uma pessoa libera."><Link to="/network/enviar" className={buttonClass()}>Conferir</Link></Need>}
+        {serious.map((f) => <Need key={f.id} icon={<SeverityIcon severity={f.severity} size={20} />} title={f.title} detail={<span className="font-mono">{f.devices.map((d) => d.name).join(', ')}</span>}><Link to={`/network/ia/achados?achado=${f.id}`} className={buttonClass()}>Ver o achado</Link></Need>)}
+      </ul>
+    </Block>
+  )
+}
+
+const th = 'border-b border-line py-2 pr-3 text-xs text-ink-3'
+const td = 'border-b border-line py-2.5 pr-3 align-top'
+
+/** Names of the changed parts. The server never sends a value of the configuration here. */
+const Where = ({ sections }) => (sections.length ? <span className="font-mono text-ink-2 wrap-anywhere">{sections.slice(0, 3).join(', ')}{sections.length > 3 && ` e mais ${sections.length - 3}`}</span> : <span className="text-ink-3">Abra para ver</span>)
 
 function Changes({ items }) {
   return (
-    <Section title="Mudanças recentes" flush>
-      <ul className="py-1.5">
-        {items.map((b) => (
-          <li key={b.id}>
-            <Link to={`/nodes/${b.node_id}?aba=historico`} className={line}>
-              <span className="min-w-0 flex-1 truncate font-mono">{b.node_name}</span>
-              <span className="tnum font-mono"><span className="text-ok">+{b.diff_additions}</span> <span className="text-danger">−{b.diff_deletions}</span></span>
-              <span className="w-24 shrink-0 text-right text-ink-2">{fmtAgo(b.created_at)}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Section>
-  )
-}
-
-function Activity({ items }) {
-  return (
-    <Section title="Atividade" flush action={<Link to="/settings/logs" className={more}>Ver registros <ChevronRight size={15} aria-hidden /></Link>}>
-      <ul className="py-1.5">
-        {items.map((a) => <li key={a.id} className="flex justify-between gap-3 px-4 py-2 text-sm"><span className="min-w-0 flex-1 wrap-anywhere">{a.message}</span><span className="shrink-0 text-ink-2">{fmtAgo(a.created_at)}</span></li>)}
-      </ul>
-    </Section>
-  )
-}
-
-/** Backups of each day of the last week. */
-function Week({ days }) {
-  return (
-    <Section title="Backups nos últimos 7 dias">
-      <table className="tnum w-full text-sm">
-        <thead><tr className="text-ink-2"><th scope="col">Dia</th><th scope="col"><span className="block text-right">Com sucesso</span></th><th scope="col"><span className="block text-right">Falhas</span></th></tr></thead>
-        <tbody>
-          {days.map((d) => <tr key={d.date}><td className="py-1">{d.label}</td><td><span className="block text-right">{d.successful}</span></td><td><span className={cx('block text-right', d.failed ? 'font-medium text-danger' : 'text-ink-3')}>{d.failed}</span></td></tr>)}
-        </tbody>
-      </table>
-    </Section>
-  )
-}
-
-function Upcoming({ nodes }) {
-  return (
-    <Section title="Próximos backups" flush>
-      <ul className="py-1.5">
-        {nodes.map((n) => <li key={n.id}><Link to={`/nodes/${n.id}`} className={line}><span className="truncate font-mono">{n.name}</span><span className="shrink-0 text-ink-2">{fmtDate(n.next_backup_at)}</span></Link></li>)}
-      </ul>
-    </Section>
-  )
-}
-
-function Paths({ paths, canWrite }) {
-  return (
-    <Section title="Caminhos" flush action={<Link to="/network/mapa" className={more}>Abrir mapa <ChevronRight size={15} aria-hidden /></Link>}>
-      {paths.length === 0 ? (
-        <p className="px-4 py-5 text-sm text-ink-2">
-          Nenhum caminho cadastrado. {canWrite && <><Link to="/network/mapa?novo=caminho" className="font-medium text-action underline underline-offset-4">Desenhe o caminho principal</Link> para a IA saber o que importa mais.</>}
-        </p>
-      ) : (
-        <ul>
-          {paths.map((p) => (
-            <li key={p.id} className="border-b border-line px-4 py-3 last:border-0">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <Link to={`/network/mapa?caminho=${p.id}`} className="font-medium underline-offset-4 hover:underline">{p.name}</Link>
-                <span className="text-sm text-ink-2">
-                  {p.kind === 'reserva' && 'Reserva · '}
-                  {p.open_findings ? plural(p.open_findings, 'achado', 'achados') : 'Sem achados'}
-                  {p.unread > 0 && ` · faltam ler ${fmtNumber(p.unread)}`}
-                </span>
-              </div>
-              <PathChain hops={p.hops} kind={p.kind} />
-            </li>
-          ))}
-        </ul>
+    <Block title="O que mudou" className="flex-[3_1_35rem]" action={<Link to="/network/equipamentos?ver=mudou" className={textLink}>Ver todas as mudanças</Link>}>
+      {items.length === 0 ? <p className="text-sm text-ink-2">Nenhuma mudança desde o primeiro backup.</p> : (
+        <table className="w-full border-separate border-spacing-0 text-sm" aria-label="Mudanças recentes">
+          <thead><tr><th scope="col" className={cx(th, 'w-[26%] max-sm:w-auto')}>Equipamento</th><th scope="col" className={cx(th, 'max-sm:hidden')}>Onde mudou</th><th scope="col" className={cx(th, 'w-24')}>Linhas</th><th scope="col" className={cx(th, 'w-28')}>Quando</th></tr></thead>
+          <tbody>
+            {items.map((b) => (
+              <tr key={b.id}>
+                <th scope="row" className={td}><Link to={`/nodes/${b.node_id}?versao=${b.id}`} className="font-mono wrap-anywhere text-action hover:underline">{b.node_name}</Link><span className="block sm:hidden"><Where sections={b.diff_sections} /></span></th>
+                <td className={cx(td, 'max-sm:hidden')}><Where sections={b.diff_sections} /></td>
+                <td className={td}><Delta add={b.diff_additions} del={b.diff_deletions} /></td>
+                <td className={cx(td, 'text-ink-2')}>{fmtAgo(b.created_at)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
-    </Section>
+    </Block>
   )
 }
 
-function Reading({ r }) {
-  const withBackup = r.total - r.sem_backup
-  const pct = withBackup ? Math.round((r.lido / withBackup) * 100) : 0
-  const rest = [
-    ['lendo', 'lendo agora'],
-    ['parcial', 'lidos em parte'],
-    ['pendente', 'na fila'],
-    ['sem_backup', 'sem backup'],
-  ].filter(([k]) => r[k])
+/** Next runs, with the devices of the same minute together. */
+function upcoming(devices) {
+  const byTime = new Map()
+  for (const d of devices) {
+    const at = d.collection?.next_backup_at
+    if (!at || d.collection.status === 'pausado') continue
+    const minute = Math.floor(new Date(at).getTime() / 60_000) * 60_000
+    byTime.set(minute, [...(byTime.get(minute) ?? []), d.name])
+  }
+  return [...byTime].sort((a, b) => a[0] - b[0]).slice(0, 4)
+}
+
+function Next({ devices, now, sftp, user }) {
+  const list = upcoming(devices)
+  const Icon = sftp?.tone === 'success' ? CircleCheck : sftp?.tone === 'danger' || sftp?.tone === 'warning' ? TriangleAlert : CircleDashed
   return (
-    <Section title="Leitura pela IA" action={<Link to="/network/equipamentos?leitura=fila" className={more}>Ver fila <ChevronRight size={15} aria-hidden /></Link>}>
-      <p className="text-lg font-semibold">
-        {fmtNumber(r.lido)} de {fmtNumber(withBackup)} lidos
-      </p>
-      <div role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Equipamentos lidos" className="mt-2 h-2 overflow-hidden rounded-full bg-surface-3">
-        <div className="h-full rounded-full bg-action" style={{ width: `${pct}%` }} />
-      </div>
-      {rest.length > 0 && <p className="mt-2 text-sm text-ink-2">{rest.map(([k, l]) => `${fmtNumber(r[k])} ${l}`).join(', ')}</p>}
-    </Section>
+    <Block title="Próximos backups" className="flex-[1_1_17rem]" action={user.permissions?.includes('manage_operations') && <Link to="/settings/routines" className={textLink}>Rotinas</Link>}>
+      {list.length === 0 && <p className="text-sm text-ink-2">Nenhum backup marcado.</p>}
+      <ul className="text-sm">
+        {list.map(([at, names]) => <li key={at} className="flex justify-between gap-3 border-b border-line py-2.5"><span className={cx('min-w-0 truncate', names.length === 1 && 'font-mono')}>{names.length === 1 ? names[0] : plural(names.length, 'equipamento', 'equipamentos')}</span><span className="shrink-0 text-ink-2">{at < now ? 'agora' : fmtDay(at)}</span></li>)}
+      </ul>
+      {sftp && <p className="mt-3 flex items-start gap-2 text-sm text-ink-2"><Icon size={16} className={cx('mt-0.5 shrink-0', sftp.tone === 'success' ? 'text-ok' : sftp.tone === 'danger' ? 'text-danger' : sftp.tone === 'warning' ? 'text-warn' : 'text-ink-3')} aria-hidden /><span>Cópia externa: {sftp.state.toLowerCase()}</span></p>}
+    </Block>
   )
 }
 
@@ -224,76 +173,46 @@ export default function OverviewPage() {
   useTitle('Visão geral')
   const { user } = useSession()
   const q = useQuery(overviewQuery)
-  // The map must still open if the summary of the backups fails, and the other way around.
+  // The screen must still open if the summary of the backups fails, and the other way around.
   const dash = useQuery({ queryKey: ['dashboard'], queryFn: dashboardApi.dashboard, refetchInterval: 60_000 })
-  const b = dash.data
+  const devices = useQuery({ ...devicesQuery, refetchInterval: 60_000 })
   return (
-    <>
-      <PageHeader title="Visão geral" />
-      {dash.isError && !b && <div className="px-4 pb-4 lg:px-6"><Notice tone="danger" title="A situação dos backups não carregou" action={<Button size="sm" onClick={dash.refetch}>Tentar de novo</Button>}>{dash.error.message}</Notice></div>}
-      <QueryState
-        query={dash.isPending && !q.isError ? dash : q}
-        skeleton={
-          <div role="status" aria-label="Carregando" className="grid gap-4 px-4 pb-6 lg:grid-cols-3 lg:px-6">
-            <Skeleton className="h-20 lg:col-span-3" />
-            <Skeleton className="h-80 lg:col-span-2" />
-            <Skeleton className="h-48" />
-          </div>
-        }
-      >
-        {(d) => <Panels d={d} b={b} user={user} />}
+    <Page>
+      <h1 className="sr-only">Visão geral</h1>
+      {dash.isError && !dash.data && <Notice tone="danger" title="A situação dos backups não carregou" action={<Button size="sm" onClick={dash.refetch}>Tentar de novo</Button>}>{dash.error.message}</Notice>}
+      <QueryState query={dash.isPending && !q.isError ? dash : q} skeleton={<div role="status" aria-label="Carregando" className="space-y-7"><Skeleton className="h-32" /><Skeleton className="h-24" /><Skeleton className="h-64" /></div>}>
+        {(d) => <Panels d={d} b={dash.data} devices={devices.data?.items ?? []} now={devices.dataUpdatedAt} user={user} />}
       </QueryState>
-    </>
+    </Page>
   )
 }
 
-function Panels({ d, b, user }) {
+function Panels({ d, b, devices, now, user }) {
+  const { run, busy } = useAction()
   const onboarding = user.can_write && STEPS.some((s) => !d.onboarding[s.key])
   if (!d.reading.total && !b?.stats.total_nodes) {
-    return user.can_write ? <div className="max-w-3xl px-4 pb-8 lg:px-6"><Onboarding state={d.onboarding} /></div> : <EmptyState icon={Server} title="Ainda não há equipamentos">Eles aparecem aqui quando um administrador ou operador cadastrar.</EmptyState>
+    return user.can_write ? <div className="max-w-3xl"><Onboarding state={d.onboarding} /></div> : <EmptyState icon={Server} title="Ainda não há equipamentos">Eles aparecem aqui quando um administrador ou operador cadastrar.</EmptyState>
   }
-  const siteLink = (s) => `/network/equipamentos?local=${s.id ? encodeURIComponent(s.name) : '-'}`
+  const all = () => run(() => action('/trigger-backups'), { refresh: ['dashboard', 'devices'], success: 'A rodada de backups começou. Os resultados aparecem aqui.' })
+  const s = b?.stats
   return (
     <>
-      <Stats net={d} backups={b} />
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 px-4 pb-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:px-6">
-        <div className="space-y-4">
-          <AskBackup />
-          <ToDo net={d} backups={b} canWrite={user.can_write} />
-          {onboarding && <Onboarding state={d.onboarding} />}
-          {d.onboarding.has_backups && <Paths paths={d.paths} canWrite={user.can_write} />}
-          {b?.recent_changes.length > 0 && <Changes items={b.recent_changes} />}
-          {b?.recent_activity.length > 0 && <Activity items={b.recent_activity} />}
-        </div>
-        <div className="space-y-4">
-          {d.reading.total > 0 && <Reading r={d.reading} />}
-          {b?.stats.total_nodes > 0 && <Week days={b.trend} />}
-          {b?.upcoming.length > 0 && <Upcoming nodes={b.upcoming} />}
-          {d.sites.length > 0 && (
-            <Section title="Locais" flush>
-              <ul className="py-1.5">
-                {d.sites.map((s) => (
-                  <li key={s.id ?? 'sem'}>
-                    <Link to={siteLink(s)} className="flex items-center gap-2 px-4 py-2 text-sm -outline-offset-2 hover:bg-surface-2">
-                      <span className="w-[18px] shrink-0">{s.worst_severity && <SeverityIcon severity={s.worst_severity} size={16} />}</span>
-                      <span className="min-w-0 flex-1 truncate">{s.name}</span>
-                      <span className="tnum text-ink-2">{s.affected_count ? `${s.affected_count} de ${s.device_count} com achado` : plural(s.device_count, 'equipamento', 'equipamentos')}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          )}
-          {d.stale_total > 0 && (
-            <Section title="Sem backup novo há mais de 30 dias" flush>
-              <ul className="py-1.5">
-                {d.stale_backups.slice(0, 5).map((x) => <li key={x.device.id}><Link to={`/network/equipamentos/${x.device.id}`} className={line}><span className="truncate font-mono">{x.device.name}</span><span className="shrink-0 text-ink-2">{fmtAgo(x.last_backup_at)}</span></Link></li>)}
-              </ul>
-              {d.stale_total > 5 && <p className="border-t border-line px-4 py-2.5"><Link to="/network/equipamentos?ordem=backup" className={more}>Ver os {fmtNumber(d.stale_total)} <ChevronRight size={15} aria-hidden /></Link></p>}
-            </Section>
-          )}
-        </div>
-      </div>
+      <AiLaunch />
+      {s?.total_nodes > 0 && (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <div>
+              <h2 className="text-lg font-semibold">{fmtNumber(s.healthy_nodes)} de {plural(s.active_nodes, 'equipamento', 'equipamentos')} com backup em dia</h2>
+              {b.last_successful_at && <p className="text-sm text-ink-2">Último backup com sucesso {fmtAgo(b.last_successful_at)}</p>}
+            </div>
+            {user.can_run && <Button icon={Play} busy={busy} onClick={all}>Fazer backup de todos</Button>}
+          </div>
+          <Strip devices={devices} now={now} />
+        </section>
+      )}
+      <Needs net={d} backups={b} user={user} />
+      {onboarding && <Onboarding state={d.onboarding} />}
+      {s?.total_nodes > 0 && <div className="flex flex-wrap gap-8"><Changes items={b.recent_changes} /><Next devices={devices} now={now} sftp={b.sftp} user={user} /></div>}
     </>
   )
 }

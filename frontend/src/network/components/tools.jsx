@@ -1,10 +1,12 @@
-import { Search, Upload } from 'lucide-react'
+import { ChevronDown, CircleUser, LogOut, Moon, Search, Sun, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useSession } from '../lib/session'
 import { MAX_FILES, useUploads } from '../lib/uploads'
 import { SearchPalette } from './search'
-import { buttonClass, useToast } from './ui'
+import { useToast } from './ui'
+import { label as labelOf } from '../../lib/labels'
+import { version } from '../../../package.json'
 
 function UploadProgress() {
   const { items } = useUploads()
@@ -62,9 +64,64 @@ function DropZone() {
   )
 }
 
-/** Search and upload, shown in the header of every screen. */
-export function HeaderTools() {
-  const { user } = useSession()
+const applyTheme = (theme) => {
+  if (theme === 'light') document.documentElement.dataset.theme = 'light'
+  else delete document.documentElement.dataset.theme
+  try {
+    localStorage.setItem('mimic-theme', theme)
+  } catch {
+    /* Storage may be blocked. The choice lasts until the page is closed. */
+  }
+}
+
+const menuItem = 'flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm -outline-offset-2 hover:bg-surface-2'
+
+function UserMenu({ user, onLogout }) {
+  const [open, setOpen] = useState(false)
+  const [light, setLight] = useState(() => document.documentElement.dataset.theme === 'light')
+  const box = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e) => !box.current?.contains(e.target) && setOpen(false)
+    const esc = (e) => {
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      box.current?.querySelector('button')?.focus()
+    }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [open])
+  const toggle = () => {
+    applyTheme(light ? 'dark' : 'light')
+    setLight(!light)
+  }
+  return (
+    <div ref={box} className="relative">
+      <button type="button" aria-expanded={open} aria-controls="menu-da-pessoa" onClick={() => setOpen(!open)} className="flex h-11 items-center gap-2 rounded-control px-2 text-sm text-ink-2 hover:bg-surface-2 hover:text-ink">
+        <span className="max-w-60 truncate max-md:sr-only">{user.username} · {labelOf(user.role)}</span>
+        <CircleUser size={22} className="md:hidden" aria-hidden />
+        <ChevronDown size={16} aria-hidden />
+      </button>
+      {open && (
+        <div id="menu-da-pessoa" className="anim-fade absolute top-full right-0 z-40 mt-1 w-60 overflow-hidden rounded-panel border border-line bg-surface py-1 shadow-pop">
+          <p className="truncate px-4 pt-2 pb-1 text-xs text-ink-3 md:hidden">{user.username} · {labelOf(user.role)}</p>
+          <Link to="/settings/profile" className={menuItem} onClick={() => setOpen(false)}><CircleUser size={17} className="text-ink-3" aria-hidden />Meu perfil</Link>
+          <button type="button" className={menuItem} onClick={toggle}>{light ? <Moon size={17} className="text-ink-3" aria-hidden /> : <Sun size={17} className="text-ink-3" aria-hidden />}{light ? 'Usar a versão escura' : 'Usar a versão clara'}</button>
+          <button type="button" className={menuItem} onClick={onLogout}><LogOut size={17} className="text-ink-3" aria-hidden />Sair</button>
+          <p className="border-t border-line px-4 pt-2 pb-1 text-xs text-ink-3">Mimic v{version}</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Search and the person, shown in the header of every screen. */
+export function HeaderTools({ user, onLogout }) {
+  const { user: session } = useSession()
   const [search, setSearch] = useState(false)
   useEffect(() => {
     const onKey = (e) => {
@@ -76,27 +133,21 @@ export function HeaderTools() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
   return (
-    <div className="net flex items-center gap-3">
-      <UploadProgress />
+    <div className="net flex min-w-0 flex-1 items-center gap-3">
       <button
         type="button"
-        aria-label="Buscar equipamento, IP ou achado"
         onClick={() => setSearch(true)}
-        className="flex h-9 items-center gap-2 rounded-control border border-line-strong px-3 text-sm text-ink-3 hover:bg-surface-2"
+        className="flex h-11 min-w-0 max-w-[35rem] flex-1 items-center gap-2.5 rounded-control border border-line-strong px-3.5 text-sm text-ink-3 hover:bg-surface-2"
       >
         <Search size={16} aria-hidden className="shrink-0" />
-        <span className="max-lg:hidden">Buscar equipamento, IP ou achado</span>
-        <kbd className="rounded border border-line px-1.5 text-xs max-lg:hidden">Ctrl K</kbd>
+        <span className="min-w-0 flex-1 truncate text-left">Buscar nome, IP ou texto da configuração</span>
+        <kbd className="font-mono text-xs max-lg:hidden">Ctrl K</kbd>
       </button>
-      {user.can_write && (
-        <Link to="/network/enviar" className={buttonClass()}>
-          <Upload size={16} aria-hidden />
-          <span>
-            Enviar<span className="max-sm:hidden"> backups</span>
-          </span>
-        </Link>
-      )}
-      {user.can_write && <DropZone />}
+      <div className="ml-auto flex items-center gap-3">
+        <UploadProgress />
+        <UserMenu user={user} onLogout={onLogout} />
+      </div>
+      {session.can_write && <DropZone />}
       {search && <SearchPalette onClose={() => setSearch(false)} />}
     </div>
   )

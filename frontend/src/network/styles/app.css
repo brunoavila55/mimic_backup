@@ -36,6 +36,7 @@
   --color-info-bg: var(--sev-info-bg);
   --color-ok: var(--ok);
   --color-ok-bg: var(--ok-bg);
+  --color-ok-dim: var(--ok-dim);
   --color-warn: var(--warn);
   --color-warn-bg: var(--warn-bg);
   --color-danger: var(--bad);
@@ -54,14 +55,14 @@
   --shadow-pop: var(--shadow-pop);
   --text-xs: 0.75rem;
   --text-xs--line-height: 1.1rem;
-  --text-sm: 0.8125rem;
+  --text-sm: 0.875rem;
   --text-sm--line-height: 1.25rem;
-  --text-base: 0.9375rem;
-  --text-base--line-height: 1.45rem;
-  --text-lg: 1.0625rem;
-  --text-lg--line-height: 1.5rem;
-  --text-xl: 1.3125rem;
-  --text-xl--line-height: 1.7rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.65rem;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 2rem;
 }
 
 /* The reset the utilities expect, only inside .net. */

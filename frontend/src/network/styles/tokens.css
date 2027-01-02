@@ -1,91 +1,181 @@
-/* Colors of the network screens, from the palette in static/css/style.css. Components never use a loose color. */
+/* Colors of the network screens, the same palette as static/css/style.css. Components never use a loose color.
+   static/js/theme.js sets data-theme before the first paint. */
 :root {
   color-scheme: dark;
 
-  --canvas: #101216;
-  --surface: #181b21;
-  --surface-2: #1c1f26;
-  --surface-3: #292634;
-  --line: #2c3038;
-  --line-strong: #767181;
-  --ink: #efefe8;
-  --ink-2: #c2bfce;
-  --ink-3: #9ea2ab;
+  --canvas: #0f172a;
+  --surface: #172136;
+  --surface-2: #1b2740;
+  --surface-3: #22304c;
+  --line: #2a3852;
+  --line-strong: #64779a;
+  --ink: #f1f5f9;
+  --ink-2: #c3cfdf;
+  --ink-3: #94a3b8;
 
-  --brand: #b5a5ed;
-  --action: #b5a5ed;
-  --action-hover: #c9bcf7;
-  --on-action: #17131f;
-  --selected: #332d46;
-  --focus: #b5a5ed;
+  --brand: #7cc4ff;
+  --action: #7cc4ff;
+  --action-hover: #b3ddff;
+  --on-action: #07182b;
+  --selected: #1d3a5c;
+  --focus: #7cc4ff;
 
-  --sev-critica: #ff8fa6;
-  --sev-critica-bg: #47142a;
-  --sev-alta: #ffab78;
-  --sev-alta-bg: #452312;
-  --sev-media: #f2cd5c;
-  --sev-media-bg: #3a300f;
-  --sev-baixa: #7dd3bf;
-  --sev-baixa-bg: #12392f;
-  --sev-info: #b3bfd2;
-  --sev-info-bg: #28354d;
+  --sev-critica: #ff919b;
+  --sev-critica-bg: #42202f;
+  --sev-alta: #ffad75;
+  --sev-alta-bg: #43291f;
+  --sev-media: #fbc74e;
+  --sev-media-bg: #3d3318;
+  --sev-baixa: #8fd0d6;
+  --sev-baixa-bg: #173a46;
+  --sev-info: #b9c7dc;
+  --sev-info-bg: #24344f;
 
-  --ok: #b2eb88;
-  --ok-bg: #253323;
-  --warn: #f2cd5c;
-  --warn-bg: #3a300f;
-  --bad: #ff8fa6;
-  --bad-bg: #47142a;
+  --ok: #5fdd8f;
+  --ok-bg: #12392f;
+  --ok-dim: #2c6b53;
+  --warn: #fbc74e;
+  --warn-bg: #3d3318;
+  --bad: #ff919b;
+  --bad-bg: #42202f;
 
   /* IPAM grid cells */
-  --ip-free: #b2eb88;
-  --ip-free-bg: #18341c;
-  --ip-free-bg-hover: #214726;
-  --ip-free-line: #4d8f48;
-  --ip-suggest-bg: #24522a;
+  --ip-free: #5fdd8f;
+  --ip-free-bg: #12352c;
+  --ip-free-bg-hover: #18473a;
+  --ip-free-line: #2f8a62;
+  --ip-suggest-bg: #1a5241;
 
-  --ip-partial: #d0f0a4;
-  --ip-partial-bg: #1d2c20;
-  --ip-partial-line: #4a7846;
+  --ip-partial: #a8ebc0;
+  --ip-partial-bg: #152d31;
+  --ip-partial-line: #33705c;
 
-  --ip-used: #a7aec0;
-  --ip-used-bg: #1d222c;
-  --ip-used-line: #343c4d;
+  --ip-used: #a9b6ca;
+  --ip-used-bg: #1b2740;
+  --ip-used-line: #35466a;
 
-  --ip-subnet: #9fb0c8;
-  --ip-subnet-bg: #181f2b;
-  --ip-subnet-line: #3c4d69;
+  --ip-subnet: #9fc0e8;
+  --ip-subnet-bg: #16263f;
+  --ip-subnet-line: #3a5a86;
 
-  --ip-reserved: #d4c6ff;
-  --ip-reserved-bg: #27203a;
-  --ip-reserved-line: #685899;
+  --ip-reserved: #cdbcff;
+  --ip-reserved-bg: #272548;
+  --ip-reserved-line: #655ba4;
 
-  --ip-pool: #87d0c0;
-  --ip-pool-bg: #142b26;
-  --ip-pool-line: #2e6659;
+  --ip-pool: #87d0c8;
+  --ip-pool-bg: #12303a;
+  --ip-pool-line: #2b6a6b;
 
-  --ip-route: #e4c36a;
-  --ip-route-bg: #2c2514;
-  --ip-route-line: #6b5827;
+  --ip-route: #f0cb6b;
+  --ip-route-bg: #2f2b21;
+  --ip-route-line: #756231;
 
-  --ip-mentioned: #dda37d;
-  --ip-mentioned-bg: #2c1e16;
-  --ip-mentioned-line: #6d4832;
+  --ip-mentioned: #eda983;
+  --ip-mentioned-bg: #33262b;
+  --ip-mentioned-line: #7a5140;
 
-  --ip-special: #878b96;
-  --ip-special-bg: #14171c;
-  --ip-special-line: #2a2e38;
+  --ip-special: #8593aa;
+  --ip-special-bg: #111b30;
+  --ip-special-line: #26334c;
 
-  --code-bg: #13151a;
-  --code-gutter: #9ea2ab;
-  --code-mark: #4a3d10;
-  --code-mask: #3d3750;
-  --add-bg: #12381f;
-  --del-bg: #47142a;
+  --code-bg: #0b1222;
+  --code-gutter: #94a3b8;
+  --code-mark: #5a4710;
+  --code-mask: #34405e;
+  --add-bg: #12392f;
+  --del-bg: #42202f;
 
   --shadow-pop: 0 1px 2px rgb(0 0 0 / 40%), 0 16px 40px rgb(0 0 0 / 50%);
-  --scrim: rgb(4 8 16 / 62%);
+  --scrim: rgb(4 9 20 / 66%);
 
   --radius-control: 6px;
   --radius-panel: 10px;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --canvas: #f5f7fa;
+  --surface: #ffffff;
+  --surface-2: #eef2f7;
+  --surface-3: #e6ecf4;
+  --line: #d5dde8;
+  --line-strong: #7b8aa1;
+  --ink: #0f1b2d;
+  --ink-2: #3f4f66;
+  --ink-3: #56657b;
+
+  --brand: #0a5ca8;
+  --action: #0a5ca8;
+  --action-hover: #084883;
+  --on-action: #ffffff;
+  --selected: #d9e9fa;
+  --focus: #0a5ca8;
+
+  --sev-critica: #b3202e;
+  --sev-critica-bg: #fbe3e5;
+  --sev-alta: #a34a08;
+  --sev-alta-bg: #fdeadb;
+  --sev-media: #855600;
+  --sev-media-bg: #fff0c9;
+  --sev-baixa: #1f6670;
+  --sev-baixa-bg: #dcf1f3;
+  --sev-info: #3f5575;
+  --sev-info-bg: #e3ebf6;
+
+  --ok: #14703c;
+  --ok-bg: #dcf3e3;
+  --ok-dim: #9ccbae;
+  --warn: #855600;
+  --warn-bg: #fff0c9;
+  --bad: #b3202e;
+  --bad-bg: #fbe3e5;
+
+  --ip-free: #14703c;
+  --ip-free-bg: #e0f5e7;
+  --ip-free-bg-hover: #c9ecd5;
+  --ip-free-line: #6db58a;
+  --ip-suggest-bg: #b4e3c4;
+
+  --ip-partial: #2b6b45;
+  --ip-partial-bg: #eef8f0;
+  --ip-partial-line: #a3ceb1;
+
+  --ip-used: #46566e;
+  --ip-used-bg: #e9eef5;
+  --ip-used-line: #bcc8d9;
+
+  --ip-subnet: #1f5288;
+  --ip-subnet-bg: #e2edf9;
+  --ip-subnet-line: #97b8dc;
+
+  --ip-reserved: #55409c;
+  --ip-reserved-bg: #ece7fb;
+  --ip-reserved-line: #ab9cdd;
+
+  --ip-pool: #17625c;
+  --ip-pool-bg: #dcf2ef;
+  --ip-pool-line: #86bdb6;
+
+  --ip-route: #76500a;
+  --ip-route-bg: #fbf0d2;
+  --ip-route-line: #cfae5f;
+
+  --ip-mentioned: #8d4518;
+  --ip-mentioned-bg: #fbeadf;
+  --ip-mentioned-line: #d7a383;
+
+  --ip-special: #5f6d82;
+  --ip-special-bg: #f0f3f7;
+  --ip-special-line: #cfd8e4;
+
+  --code-bg: #ffffff;
+  --code-gutter: #56657b;
+  --code-mark: #ffe69a;
+  --code-mask: #d9dff0;
+  --add-bg: #dcf3e3;
+  --del-bg: #fbe3e5;
+
+  --shadow-pop: 0 1px 2px rgb(15 27 45 / 12%), 0 16px 40px rgb(15 27 45 / 18%);
+  --scrim: rgb(15 27 45 / 45%);
 }

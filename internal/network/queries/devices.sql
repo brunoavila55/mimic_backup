@@ -322,3 +322,10 @@ SELECT EXISTS(SELECT 1 FROM sites WHERE id = $1);
 -- name: SetDevicesSite :execrows
 UPDATE devices SET site_id = sqlc.narg(site_id), updated_at = now()
 WHERE id = ANY(sqlc.arg(device_ids)::bigint[]);
+
+-- name: SearchConfigurations :many
+-- The latest text of each device, always masked. Only for the screens, where every person may already open it.
+SELECT d.id, d.name, d.role, d.vendor, b.id AS backup_id, b.masked_text
+FROM devices d JOIN LATERAL (SELECT id, masked_text FROM backups WHERE device_id = d.id ORDER BY version DESC LIMIT 1) b ON true
+WHERE b.masked_text ILIKE sqlc.arg(pattern)::text
+ORDER BY d.name;

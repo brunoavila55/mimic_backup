@@ -59,13 +59,17 @@ type collectionJSON struct {
 	Error        string     `json:"error"`
 	NextBackupAt *time.Time `json:"next_backup_at"`
 	SnoozedUntil *time.Time `json:"snoozed_until"`
+	// The last version that changed something. Null while nothing changed.
+	ChangedAt *time.Time `json:"changed_at"`
+	Additions int32      `json:"additions"`
+	Deletions int32      `json:"deletions"`
 }
 
 // lateAfter is the same limit the overview of backups uses.
 const lateAfter = 48 * time.Hour
 
 func toCollectionJSON(r store.ListCollectionsRow, now time.Time) *collectionJSON {
-	c := &collectionJSON{NodeID: r.NodeID, IP: r.Ip, Port: r.Port, Tags: r.Tags, Error: r.LastError, NextBackupAt: r.NextBackupAt}
+	c := &collectionJSON{NodeID: r.NodeID, IP: r.Ip, Port: r.Port, Tags: r.Tags, Error: r.LastError, NextBackupAt: r.NextBackupAt, ChangedAt: r.ChangedAt, Additions: r.Additions, Deletions: r.Deletions}
 	if r.AlertSnoozeUntil != nil && r.AlertSnoozeUntil.After(now) {
 		c.SnoozedUntil = r.AlertSnoozeUntil
 	}

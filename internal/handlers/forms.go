@@ -219,7 +219,17 @@ func detectCSVDelimiter(reader *bufio.Reader) rune {
 	return ','
 }
 
+// isAPI tells if the form came from a React screen, which reads JSON. The rules are the same for both.
+func isAPI(c *fiber.Ctx) bool { return strings.HasPrefix(c.Path(), "/api/") }
+
 func renderNodeImport(c *fiber.Ctx, data fiber.Map) error {
+	if isAPI(c) {
+		problems, _ := data["Errors"].([]string)
+		if problems == nil {
+			problems = []string{}
+		}
+		return c.JSON(fiber.Map{"data": fiber.Map{"message": data["Success"], "error": data["Error"], "problems": problems}})
+	}
 	data["Title"] = "Importar equipamentos"
 	data["Username"] = c.Locals("username")
 	data["Avatar"] = c.Locals("avatar")
@@ -249,6 +259,35 @@ func (h *FormHandler) nodeGroups() []string {
 	return groups
 }
 
+// NodeOptions has what a person can choose when registering a device. It never has a password.
+func (h *FormHandler) NodeOptions(c *fiber.Ctx) error {
+	type option struct {
+		ID         uint   `json:"id"`
+		Name       string `json:"name"`
+		Username   string `json:"username,omitempty"`
+		Frequency  string `json:"frequency,omitempty"`
+		BackupHour string `json:"backup_hour,omitempty"`
+		BackupDay  string `json:"backup_day,omitempty"`
+		Enabled    bool   `json:"enabled"`
+		NodeCount  int64  `json:"node_count"`
+	}
+	credentials, routines, agents := []option{}, []option{}, []option{}
+	count := func(column, table string) string {
+		return "(SELECT count(*) FROM nodes WHERE nodes." + column + " = " + table + ".id AND nodes.deleted_at IS NULL) AS node_count"
+	}
+	for _, err := range []error{
+		h.DB.Model(&models.Credential{}).Select("id, name, username, " + count("credential_id", "credentials")).Order("name").Scan(&credentials).Error,
+		h.DB.Model(&models.BackupRoutine{}).Select("id, name, frequency, backup_hour, backup_day, enabled, " + count("routine_id", "backup_routines")).Order("name").Scan(&routines).Error,
+		h.DB.Model(&models.AccessAgent{}).Select("id, name, username").Order("name").Scan(&agents).Error,
+	} {
+		if err != nil {
+			log.Printf("[Node] Failed to list options: %v", err)
+			return writeAPIError(c, fiber.StatusInternalServerError, "options_unavailable", "Não foi possível carregar as credenciais e as rotinas.", nil)
+		}
+	}
+	return c.JSON(fiber.Map{"data": fiber.Map{"credentials": credentials, "routines": routines, "agents": agents}})
+}
+
 func (h *FormHandler) NewNode(c *fiber.Ctx) error {
 	// The list may send a device that was added by hand and will now be collected.
 	return h.renderNodeForm(c, models.Node{Name: strings.TrimSpace(c.Query("name")), Vendor: normalizeNodeVendor(c.Query("vendor"))}, "", 0)
@@ -269,6 +308,9 @@ func (h *FormHandler) EditNode(c *fiber.Ctx) error {
 // renderCredentialForm and renderRoutineForm so a validation failure never
 // drops the operator onto a blank error page and loses their input.
 func (h *FormHandler) renderNodeForm(c *fiber.Ctx, node models.Node, errMsg string, status int) error {
+	if isAPI(c) {
+		return writeAPIError(c, status, "validation_error", errMsg, nil)
+	}
 	if status != 0 {
 		c.Status(status)
 	}
@@ -463,6 +505,9 @@ func (h *FormHandler) SaveNode(c *fiber.Ctx) error {
 	writeAuditLog(h.DB, c, "success", "node", "Equipamento salvo", "node="+node.Name)
 	h.nodesChanged()
 
+	if isAPI(c) {
+		return c.JSON(fiber.Map{"data": fiber.Map{"id": node.ID}})
+	}
 	setNotification(c, "Equipamento salvo", "success")
 	return c.Redirect("/nodes")
 }

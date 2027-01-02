@@ -225,7 +225,7 @@ function Networks() {
           </Button>
         )}
       </PageHeader>
-      <div className="max-w-5xl space-y-4 px-4 pb-8 lg:px-6">
+      <div className="max-w-5xl space-y-4 px-4 pb-8 lg:px-8">
         <QueryState query={q}>
           {(d) => (
             <>
@@ -657,7 +657,7 @@ function NetworkView({ prefix }) {
           </Button>
         )}
       </PageHeader>
-      <div className="max-w-[1440px] space-y-4 px-4 pb-8 lg:px-6">
+      <div className="max-w-[1440px] space-y-4 px-4 pb-8 lg:px-8">
         <QueryState query={q}>
           {(d) => (
             <NetworkContent

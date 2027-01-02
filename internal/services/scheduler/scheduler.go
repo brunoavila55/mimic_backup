@@ -266,6 +266,7 @@ func (s *SchedulerService) saveVersion(node *models.Node, config, configHash str
 	}
 	changes := diff.GenerateDiff(previous, config)
 	backup.Version, backup.DiffAdditions, backup.DiffDeletions = last.Version+1, changes.Additions, changes.Deletions
+	backup.DiffSections = strings.Join(diff.Sections(changes.UnifiedRows), "\n")
 	if err := s.db.Create(&backup).Error; err != nil {
 		return err
 	}

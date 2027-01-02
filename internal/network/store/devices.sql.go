@@ -766,6 +766,50 @@ func (q *Queries) ListSites(ctx context.Context) ([]ListSitesRow, error) {
 	return items, nil
 }
 
+const searchConfigurations = `-- name: SearchConfigurations :many
+SELECT d.id, d.name, d.role, d.vendor, b.id AS backup_id, b.masked_text
+FROM devices d JOIN LATERAL (SELECT id, masked_text FROM backups WHERE device_id = d.id ORDER BY version DESC LIMIT 1) b ON true
+WHERE b.masked_text ILIKE $1::text
+ORDER BY d.name
+`
+
+type SearchConfigurationsRow struct {
+	ID         int64  `json:"id"`
+	Name       string `json:"name"`
+	Role       string `json:"role"`
+	Vendor     string `json:"vendor"`
+	BackupID   int64  `json:"backup_id"`
+	MaskedText string `json:"masked_text"`
+}
+
+// The latest text of each device, always masked. Only for the screens, where every person may already open it.
+func (q *Queries) SearchConfigurations(ctx context.Context, pattern string) ([]SearchConfigurationsRow, error) {
+	rows, err := q.db.Query(ctx, searchConfigurations, pattern)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SearchConfigurationsRow{}
+	for rows.Next() {
+		var i SearchConfigurationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Role,
+			&i.Vendor,
+			&i.BackupID,
+			&i.MaskedText,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setDevicesSite = `-- name: SetDevicesSite :execrows
 UPDATE devices SET site_id = $1, updated_at = now()
 WHERE id = ANY($2::bigint[])

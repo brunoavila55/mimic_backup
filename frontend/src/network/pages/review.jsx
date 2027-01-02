@@ -99,7 +99,7 @@ function Review({ backup }) {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 lg:px-6">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 lg:px-8">
         <div className="min-w-0">
           <h1 className="text-lg font-semibold">Conferir senhas de <span className="font-mono">{backup.device?.name ?? backup.filename}</span></h1>
           <p className="text-sm text-ink-2">
@@ -129,7 +129,7 @@ function Review({ backup }) {
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface-2 px-4 py-2.5 text-sm lg:px-6">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface-2 px-4 py-2.5 text-sm lg:px-8">
         {suspicions.length > 0 && (
           <div className="flex items-center gap-1">
             <IconButton icon={ArrowUp} label="Trecho anterior" className="size-8" onClick={() => show((index - 1 + suspicions.length) % suspicions.length, suspicions)} />
@@ -154,7 +154,7 @@ function Review({ backup }) {
       ) : (
         <ConfigViewer lineCount={backup.line_count} {...text} goTo={goTo} highlight={current && !selection ? [current.line, current.line] : null} className="min-h-0 flex-1 py-2" label="Texto que a IA vai ler" />
       )}
-      <div className="border-t border-line px-4 py-2 lg:px-6">
+      <div className="border-t border-line px-4 py-2 lg:px-8">
         <Notice className="py-2">A IA vai ler exatamente este texto. IPs, nomes e descrições aparecem como estão.</Notice>
       </div>
       {asking && (

@@ -105,6 +105,8 @@ type NodeBackup struct {
 	Exported      bool `gorm:"default:false;index"`
 	DiffAdditions int  `gorm:"default:0"`
 	DiffDeletions int  `gorm:"default:0"`
+	// DiffSections names where it changed, one per line. It never has a value of the configuration.
+	DiffSections string `gorm:"type:text;default:''"`
 }
 
 type SftpSettings struct {

@@ -71,9 +71,9 @@ login e health, também passam por `RequireAuth`.
 | POST `/logout` | `Logout` | redirect | autenticado | mutação |
 | GET `/` | `GetDashboard` | `dashboard` + `partials/dashboard_stats` | autenticado | leitura; HTMX a cada 45 s |
 | GET `/nodes` | `ListNodes` | `node_list` + `partials/node_table` | autenticado | leitura; filtros HTMX |
-| GET `/nodes/new` | `NewNode` | `node_form` | `manage_nodes` | leitura; Alpine |
+| GET `/nodes/new` | React | `/network/equipamentos/novo` | `manage_nodes` | leitura; salva em `POST /api/v1/nodes` |
 | GET `/nodes/:id` | `NodeDetails` | `node_details` | autenticado | leitura; HTMX em backups |
-| GET `/nodes/:id/edit` | `EditNode` | `node_form` | `manage_nodes` | leitura; Alpine |
+| GET `/nodes/:id/edit` | React | ficha, Editar | `manage_nodes` | leitura; salva em `POST /api/v1/nodes/:id` |
 | GET `/nodes/:id/delete` | `DeleteNodeConfirm` | `node_confirm_delete` | `manage_nodes` | leitura |
 | POST `/nodes/save[/:id]` | `SaveNode` | redirect ou re-render | `manage_nodes` | mutação |
 | POST `/nodes/:id/snooze` | `SnoozeNode` | status + `HX-Trigger`/`HX-Redirect` | `manage_nodes` | mutação HTMX |

@@ -256,9 +256,13 @@ func main() {
 	protectedAPI.Post("/users/:id/2fa/reset", middleware.RequireAPIPermission(access.ManageUsers), apiHandler.ResetUserTwoFactor)
 	protectedAPI.Get("/dashboard", apiHandler.Dashboard)
 	protectedAPI.Get("/nodes", apiHandler.ListNodes)
+	protectedAPI.Get("/nodes/options", middleware.RequireAPIPermission(access.ManageNodes), formHandler.NodeOptions)
+	protectedAPI.Post("/nodes", middleware.RequireAPIPermission(access.ManageNodes), formHandler.SaveNode)
+	protectedAPI.Post("/nodes/import", middleware.RequireAPIPermission(access.ManageNodes), formHandler.ImportNodesCSV)
+	protectedAPI.Post("/nodes/:id", middleware.RequireAPIPermission(access.ManageNodes), formHandler.SaveNode)
 	protectedAPI.Get("/nodes/:id", apiHandler.Node)
 	protectedAPI.Post("/nodes/:id/reset-host-key", middleware.RequireAPIPermission(access.ManageNodes), apiHandler.ResetNodeHostKey)
-	protectedAPI.Get("/backups/diff/compare", middleware.RequireAPIPermission(access.ManageUsers), apiHandler.CompareBackups)
+	protectedAPI.Get("/backups/diff/compare", apiHandler.CompareBackups)
 	protectedAPI.Get("/backups/:id/diff", apiHandler.BackupDiff)
 	protectedAPI.Get("/backups/:id", apiHandler.Backup)
 	protectedAPI.Get("/profile", apiHandler.Profile)
@@ -320,8 +324,15 @@ func main() {
 	} else {
 		app.Get("/nodes", nodeHandler.ListNodes)
 	}
-	app.Get("/nodes/new", middleware.RequirePermission(access.ManageNodes), formHandler.NewNode)
-	app.Get("/nodes/import", middleware.RequirePermission(access.ManageNodes), formHandler.ImportNodesForm)
+	if spaEnabled {
+		for _, path := range []string{"/nodes/new", "/nodes/import", "/nodes/:id/edit"} {
+			app.Get(path, serveSPA)
+		}
+	} else {
+		app.Get("/nodes/new", middleware.RequirePermission(access.ManageNodes), formHandler.NewNode)
+		app.Get("/nodes/import", middleware.RequirePermission(access.ManageNodes), formHandler.ImportNodesForm)
+		app.Get("/nodes/:id/edit", middleware.RequirePermission(access.ManageNodes), formHandler.EditNode)
+	}
 	app.Post("/nodes/import", middleware.RequirePermission(access.ManageNodes), formHandler.ImportNodesCSV)
 	app.Get("/nodes/export", middleware.RequirePermission(access.ManageNodes), nodeHandler.ExportNodesCSV)
 	if spaEnabled {
@@ -329,7 +340,6 @@ func main() {
 	} else {
 		app.Get("/nodes/:id", nodeHandler.NodeDetails)
 	}
-	app.Get("/nodes/:id/edit", middleware.RequirePermission(access.ManageNodes), formHandler.EditNode)
 	app.Get("/nodes/:id/delete", middleware.RequirePermission(access.ManageNodes), formHandler.DeleteNodeConfirm)
 	app.Post("/nodes/save", middleware.RequirePermission(access.ManageNodes), formHandler.SaveNode)
 	app.Post("/nodes/save/:id", middleware.RequirePermission(access.ManageNodes), formHandler.SaveNode)

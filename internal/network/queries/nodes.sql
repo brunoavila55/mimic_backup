@@ -60,6 +60,10 @@ UPDATE devices SET node_backup_id = $2 WHERE id = $1;
 -- How Mimic collects each device by SSH. Only for the screens: the AI does not need it.
 SELECT d.id AS device_id, n.id AS node_id, COALESCE(n.ip, '')::text AS ip, COALESCE(n.port, 22)::int AS port,
   COALESCE(n.enabled, false)::boolean AS enabled, COALESCE(n.last_status, 'never')::text AS last_status, COALESCE(n.last_error, '')::text AS last_error,
-  n.last_backup_at, n.next_backup_at, n.alert_snooze_until, COALESCE(n.tags, '')::text AS tags
+  n.last_backup_at, n.next_backup_at, n.alert_snooze_until, COALESCE(n.tags, '')::text AS tags,
+  c.created_at AS changed_at, COALESCE(c.diff_additions, 0)::int AS additions, COALESCE(c.diff_deletions, 0)::int AS deletions
 FROM devices d JOIN public.nodes n ON n.id = d.node_id AND n.deleted_at IS NULL
+LEFT JOIN LATERAL (SELECT nb.created_at, nb.diff_additions, nb.diff_deletions FROM public.node_backups nb
+  WHERE nb.node_id = n.id AND nb.status = 'success' AND nb.deleted_at IS NULL AND (nb.diff_additions > 0 OR nb.diff_deletions > 0)
+  ORDER BY nb.id DESC LIMIT 1) c ON true
 WHERE sqlc.narg(device_id)::bigint IS NULL OR d.id = sqlc.narg(device_id);

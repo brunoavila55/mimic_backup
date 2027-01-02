@@ -46,7 +46,7 @@ Configurações. AI comes first on the overview: the connections and a shortcut 
 the person's own Claude with the problem. Mimic has no chat of its own.
 
 - **Overview:** AI, how many devices are up to date (one bar per device), then what needs action.
-- **AI:** findings, reading queue and connections, in tabs.
+- **AI:** cases, findings, reading queue and connections, in tabs.
 - **Device:** backups, links, data and findings, in tabs. Two versions are compared side by side with the list.
 - **New device:** one page for the four ways to add (SSH, file, CSV, no backup). Edit is the same page.
 - **Search:** `Ctrl K` finds names, IPs and findings. The full page also searches the current configurations, with secrets masked.

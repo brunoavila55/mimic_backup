@@ -55,6 +55,56 @@ type Backup struct {
 	Dismissed         []string        `json:"dismissed"`
 }
 
+type Case struct {
+	ID             int64      `json:"id"`
+	Problem        string     `json:"problem"`
+	Since          string     `json:"since"`
+	Status         string     `json:"status"`
+	TokenID        int64      `json:"token_id"`
+	Cause          string     `json:"cause"`
+	Explanation    string     `json:"explanation"`
+	Confidence     string     `json:"confidence"`
+	FixCommands    string     `json:"fix_commands"`
+	UndoCommands   string     `json:"undo_commands"`
+	FixNotes       string     `json:"fix_notes"`
+	AccessRisk     bool       `json:"access_risk"`
+	AccessRiskNote string     `json:"access_risk_note"`
+	NotVerified    string     `json:"not_verified"`
+	ConcludedAt    *time.Time `json:"concluded_at"`
+	StatusNote     string     `json:"status_note"`
+	StatusBy       *int64     `json:"status_by"`
+	StatusAt       *time.Time `json:"status_at"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+}
+
+type CaseCheck struct {
+	ID       int64     `json:"id"`
+	CaseID   int64     `json:"case_id"`
+	DeviceID int64     `json:"device_id"`
+	Kind     string    `json:"kind"`
+	Target   string    `json:"target"`
+	Failed   bool      `json:"failed"`
+	Result   string    `json:"result"`
+	Alert    bool      `json:"alert"`
+	At       time.Time `json:"at"`
+}
+
+type CaseDevice struct {
+	CaseID   int64 `json:"case_id"`
+	DeviceID int64 `json:"device_id"`
+}
+
+type CaseEvidence struct {
+	ID           int64  `json:"id"`
+	CaseID       int64  `json:"case_id"`
+	BackupID     int64  `json:"backup_id"`
+	BaseBackupID *int64 `json:"base_backup_id"`
+	LineStart    *int32 `json:"line_start"`
+	LineEnd      *int32 `json:"line_end"`
+	Note         string `json:"note"`
+}
+
 type Device struct {
 	ID           int64     `json:"id"`
 	Name         string    `json:"name"`

@@ -93,7 +93,7 @@ export default function ConnectionsPage() {
         }}
       </QueryState>
       <div className="flex flex-wrap gap-x-10 gap-y-7">
-        <Rules title="O que a IA pode fazer" icon={CircleCheck} tone="text-ok" items={['Ler os backups, sem as senhas', 'Consultar o log e o estado de um MikroTik na hora', 'Registrar achados, inventário e ligações no Mimic']} />
+        <Rules title="O que a IA pode fazer" icon={CircleCheck} tone="text-ok" items={['Ler os backups, sem as senhas', 'Consultar o log e o estado de um MikroTik na hora', 'Registrar casos, achados, inventário e ligações no Mimic']} />
         <Rules title="O que ela nunca faz" icon={X} tone="text-danger" items={['Alterar ou reiniciar um equipamento', 'Ver senhas e chaves', 'Ler equipamento que você não liberou']} />
       </div>
       {devices.length > 0 && (

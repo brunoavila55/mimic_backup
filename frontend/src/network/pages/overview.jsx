@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, CircleCheck, CircleDashed, ExternalLink, KeyRound, Play, Server, TriangleAlert } from 'lucide-react'
+import { Check, ChevronRight, CircleCheck, CircleDashed, ExternalLink, KeyRound, Play, Server, Sparkles, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router'
 import { action, api as dashboardApi } from '../../api/client'
 import { AiLaunch } from '../components/ai-launch'
+import { CaseStatus, casesQuery, isOpen } from '../components/cases'
 import { devicesQuery } from '../components/device-picker'
 import { Block, Button, buttonClass, cx, Delta, EmptyState, Notice, Page, QueryState, Section, SeverityIcon, Skeleton, textLink, useAction } from '../components/ui'
 import { overviewQuery } from '../lib/overview'
 import { fmtAgo, fmtDay, fmtNumber, plural } from '../lib/format'
 import { useTitle } from '../lib/hooks'
-import { askAbout, claudeUrl } from '../lib/providers'
+import { askAbout, claudeUrl, providerLabel } from '../lib/providers'
 import { useSession } from '../lib/session'
 
 const STEPS = [
@@ -46,6 +47,22 @@ function Onboarding({ state }) {
 
 const DAY = 86_400_000
 const LATE = ['atrasado', 'sem_backup']
+
+/** The newest problem that is still open. */
+function OpenCase() {
+  const item = useQuery(casesQuery()).data?.items.find(isOpen)
+  if (!item) return null
+  const who = providerLabel(item.provider)
+  const text = item.cause ? `${who}: ${item.cause}` : item.active ? `${who} está investigando.` : 'A investigação parou antes da conclusão.'
+  return (
+    <Link to={`/network/ia/casos/${item.id}`} className="-mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-panel border border-action px-5 py-3 text-sm hover:bg-surface">
+      <Sparkles size={20} className="shrink-0 text-action" aria-hidden />
+      <span className="min-w-0 flex-[1_1_16rem] wrap-anywhere"><span className="block font-semibold">{item.problem}</span><span className="block text-ink-2">{text}</span></span>
+      <CaseStatus value={item} />
+      <span className="inline-flex items-center gap-1 font-medium text-action">Ver o caso<ChevronRight size={16} aria-hidden /></span>
+    </Link>
+  )
+}
 
 /** One bar per collected device: height and color tell its situation. */
 function Strip({ devices, now }) {
@@ -198,6 +215,7 @@ function Panels({ d, b, devices, now, user }) {
   return (
     <>
       <AiLaunch />
+      <OpenCase />
       {s?.total_nodes > 0 && (
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">

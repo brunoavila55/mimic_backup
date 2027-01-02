@@ -78,6 +78,7 @@ func (s *Server) API() http.Handler {
 			s.topologyRoutes(r)
 			s.ipamRoutes(r)
 			s.findingRoutes(r)
+			s.caseRoutes(r)
 			s.overviewRoutes(r)
 		})
 	})

@@ -44,6 +44,16 @@ var (
 	errOther     = errors.New("A resposta do SNMP veio com erro. O Mimic tenta de novo no próximo minuto.")                                                   //nolint:revive,staticcheck // shown to people
 )
 
+// Explain returns the known problem in err, whose text a person can read, or nil.
+func Explain(err error) error {
+	for _, known := range []error{ErrNoAnswer, ErrSilentV3, ErrRefused, ErrNoAddress, ErrZabbixSilent, ErrZabbixAddress, ErrZabbixCertificate, ErrZabbixToken, ErrZabbixRole, ErrZabbixVersion, ErrZabbixHost, ErrZabbixOld} {
+		if errors.Is(err, known) {
+			return known
+		}
+	}
+	return nil
+}
+
 // Secrets of an access. They are stored encrypted, together.
 type Secrets struct {
 	Community string `json:"community,omitempty"`

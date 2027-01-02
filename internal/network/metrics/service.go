@@ -30,6 +30,7 @@ type Service struct {
 	db     *pgxpool.Pool
 	q      *store.Queries
 	reader Reader
+	zabbix Zabbix
 	log    *slog.Logger
 	now    func() time.Time
 
@@ -45,12 +46,14 @@ type state struct {
 	identity *Identity
 	known    time.Time // when the identity was read
 	last     *Reading
+	items    []chosen // the ones of Zabbix to read
+	about    string
 	rounds   int
 }
 
 // New creates a Service.
-func New(db *pgxpool.Pool, reader Reader, log *slog.Logger) *Service {
-	return &Service{db: db, q: store.New(db), reader: reader, log: log, now: time.Now, states: map[int64]*state{}, slots: make(chan struct{}, together)}
+func New(db *pgxpool.Pool, reader Reader, zabbix Zabbix, log *slog.Logger) *Service {
+	return &Service{db: db, q: store.New(db), reader: reader, zabbix: zabbix, log: log, now: time.Now, states: map[int64]*state{}, slots: make(chan struct{}, together)}
 }
 
 // Run reads until ctx ends.
@@ -106,7 +109,7 @@ func (s *Service) start(ctx context.Context, t store.MetricTargetsRow) {
 		}
 		first := st.last == nil
 		err := s.visit(ctx, t, st)
-		if err == nil && first {
+		if err == nil && first && t.ZabbixID == nil {
 			select {
 			case <-time.After(again):
 				err = s.visit(ctx, t, st)
@@ -164,25 +167,33 @@ func (s *Service) Start(ctx context.Context, devices []int64) error {
 func (s *Service) visit(ctx context.Context, t store.MetricTargetsRow, st *state) error {
 	deadline, cancel := context.WithTimeout(ctx, patience)
 	defer cancel()
-	reading, err := s.read(deadline, t, st)
+	var reading *Reading
+	var err error
+	if t.ZabbixID != nil {
+		err = s.visitZabbix(deadline, t, st)
+	} else {
+		reading, err = s.read(deadline, t, st)
+	}
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil
 		}
-		st.identity = nil // it may be another device at the same address
-		problem := errOther
-		for _, known := range []error{ErrNoAnswer, ErrSilentV3, ErrRefused, ErrNoAddress} {
-			if errors.Is(err, known) {
-				problem = known
+		st.identity, st.items = nil, nil // it may be another device at the same address
+		problem := Explain(err)
+		if problem == nil {
+			problem = errOther
+			if t.ZabbixID != nil {
+				problem = errZabbix
 			}
-		}
-		if errors.Is(err, context.DeadlineExceeded) {
-			problem = ErrNoAnswer
-		}
-		if errors.Is(problem, errOther) {
+			if errors.Is(err, context.DeadlineExceeded) && t.ZabbixID == nil {
+				problem = ErrNoAnswer
+			}
 			s.log.Warn("read metrics", "device", t.DeviceID, "error", err)
 		}
 		return s.q.SaveProblem(ctx, store.SaveProblemParams{DeviceID: t.DeviceID, Problem: problem.Error()})
+	}
+	if reading == nil {
+		return nil
 	}
 	rates := flows(st.last, reading)
 	st.last = reading

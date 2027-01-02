@@ -2,6 +2,13 @@
 
 ## Não lançado
 
+### Dados do Zabbix
+
+- Em Configurações, Monitoramento, conecte um ou mais servidores Zabbix 6, 7 ou 8 com um token da API. O Mimic descobre a versão, só lê, e guarda o token criptografado.
+- Encontrar equipamentos compara o IP e o nome com os hosts do Zabbix e liga todos de uma vez. Na ficha, a aba Monitoramento permite escolher a origem de cada equipamento: SNMP direto ou Zabbix.
+- Os gráficos, as setas do mapa e da TV e a consulta das medidas pela IA funcionam igual nas duas origens. O histórico continua no Zabbix e é lido quando alguém abre o gráfico.
+- Em Outros itens do Zabbix, procure e veja o gráfico de qualquer item do host, como rotas BGP ou sessões. A IA faz o mesmo com `consultar_medicoes`.
+
 ### Monitoramento por SNMP
 
 - Na ficha do equipamento, a aba Monitoramento liga a leitura por SNMP. A cada minuto, o Mimic lê o tráfego e os erros das portas, o processador, a memória, a temperatura, a tensão, a luz das fibras e, nos rádios, o sinal, o ruído, o CCQ e as taxas. Cada marca informa o que tem.

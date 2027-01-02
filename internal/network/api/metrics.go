@@ -205,7 +205,7 @@ func (s *Server) turnOnMetrics(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	n, err := s.Q.SetMetricsAccess(r.Context(), store.SetMetricsAccessParams{AccessID: id, Devices: in.Devices})
+	n, err := s.Q.SetMetricsAccess(r.Context(), store.SetMetricsAccessParams{AccessID: &id, Devices: in.Devices})
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -218,7 +218,8 @@ func (s *Server) turnOnMetrics(w http.ResponseWriter, r *http.Request) {
 }
 
 type metricsJSON struct {
-	AccessID   *int64                   `json:"access_id"` // null when Mimic does not read the device
+	Source     string                   `json:"source"` // snmp, zabbix or nothing, when Mimic does not read the device
+	AccessID   *int64                   `json:"access_id"`
 	AccessName string                   `json:"access_name"`
 	Address    string                   `json:"address"`
 	OwnAddress string                   `json:"own_address"`
@@ -230,6 +231,14 @@ type metricsJSON struct {
 	ReadAt     *time.Time               `json:"read_at"`
 	Ports      []store.DevicePortsRow   `json:"ports"`
 	Sensors    []store.DeviceSensorsRow `json:"sensors"`
+	Zabbix     *zabbixJSON              `json:"zabbix,omitempty"`
+}
+
+type zabbixJSON struct {
+	ID     int64  `json:"id"`
+	Name   string `json:"name"`
+	Host   string `json:"host_id"`
+	HostAs string `json:"host_name"`
 }
 
 func (s *Server) getMetrics(w http.ResponseWriter, r *http.Request) {
@@ -242,9 +251,12 @@ func (s *Server) getMetrics(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	out := metricsJSON{AccessID: m.AccessID, AccessName: m.AccessName, Address: m.Address, OwnAddress: m.OwnAddress, Port: m.Port,
+	out := metricsJSON{Source: source(m.AccessID, m.ZabbixID), AccessID: m.AccessID, AccessName: m.AccessName, Address: m.Address, OwnAddress: m.OwnAddress, Port: m.Port,
 		Brand: m.Brand, About: m.About, UptimeS: m.UptimeS, Problem: m.Problem, ReadAt: m.ReadAt, Ports: []store.DevicePortsRow{}, Sensors: []store.DeviceSensorsRow{}}
-	if m.AccessID != nil {
+	if m.ZabbixID != nil {
+		out.Zabbix = &zabbixJSON{ID: *m.ZabbixID, Name: m.ZabbixServer, Host: m.ZabbixHost, HostAs: m.ZabbixName}
+	}
+	if out.Source != "" {
 		if out.Ports, err = s.Q.DevicePorts(r.Context(), id); err == nil {
 			out.Sensors, err = s.Q.DeviceSensors(r.Context(), id)
 		}
@@ -301,7 +313,7 @@ func (s *Server) setMetrics(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err == nil {
-		err = s.Q.SetMetrics(r.Context(), store.SetMetricsParams{DeviceID: id, AccessID: a.ID, Address: in.Address, Port: in.Port})
+		err = s.Q.SetMetrics(r.Context(), store.SetMetricsParams{DeviceID: id, AccessID: &a.ID, Address: in.Address, Port: in.Port})
 	}
 	if err != nil {
 		s.fail(w, r, err)
@@ -393,23 +405,19 @@ func (s *Server) getHistory(w http.ResponseWriter, r *http.Request) {
 	}
 	now := time.Now()
 	since := now.Add(-time.Duration(hours) * time.Hour)
-	points, err := metrics.History(r.Context(), s.Q, ids, since, step)
+	points, step, err := s.charts().History(r.Context(), ids, since, step)
 	if err != nil {
-		s.fail(w, r, err)
+		s.failZabbix(w, r, err)
 		return
 	}
-	changes, err := s.Q.ConfigChanges(r.Context(), store.ConfigChangesParams{DeviceID: &id, UploadedAt: since})
+	changes, err := s.changes(r.Context(), id, since)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
 	series := make(map[string][]point, len(ids))
 	for _, n := range ids {
-		list := make([]point, len(points[n]))
-		for i, p := range points[n] {
-			list[i] = point(p)
-		}
-		series[strconv.FormatInt(n, 10)] = list
+		series[strconv.FormatInt(n, 10)] = asPoints(points[n])
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"from": since.Unix(), "to": now.Unix(), "step": step, "series": series, "changes": changes})
 }

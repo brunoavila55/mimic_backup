@@ -7,6 +7,7 @@ import { label } from '../../lib/labels'
 import { Button, buttonClass, checkboxClass, cx, Dialog, Input, PageHeader, QueryState, Section, Select, SkeletonRows, useAction } from '../components/ui'
 import { api } from '../lib/api'
 import { AccessDialog, accessesQuery, canManageAccess, snmpRefresh } from '../components/snmp'
+import { ZabbixDialog, zabbixAddress, zabbixQuery } from '../components/zabbix'
 import { TwoFactor } from '../components/two-factor'
 import { fmtAgo, fmtDate, fold, plural } from '../lib/format'
 import { useTitle } from '../lib/hooks'
@@ -99,7 +100,7 @@ function AccessDevices({ access, onClose }) {
           <>
             <label className="mt-2 flex min-h-11 items-center gap-3 border-b border-line text-sm font-medium"><input type="checkbox" className={checkboxClass} checked={all} onChange={(e) => toggle(list.map((d) => d.id), e.target.checked)} />Todos da lista</label>
             <ul className="max-h-80 overflow-y-auto">
-              {list.map((d) => <li key={d.id}><label className="flex min-h-11 items-center gap-3 border-b border-line py-1.5 text-sm"><input type="checkbox" aria-label={d.name} className={checkboxClass} checked={chosen.has(d.id)} onChange={(e) => toggle([d.id], e.target.checked)} /><span className="min-w-0 flex-1"><span className="block truncate font-mono font-medium">{d.name}</span><span className="block truncate text-xs text-ink-2">{[d.site, d.address, d.access_id && 'usa outro acesso'].filter(Boolean).join(' · ')}</span></span></label></li>)}
+              {list.map((d) => <li key={d.id}><label className="flex min-h-11 items-center gap-3 border-b border-line py-1.5 text-sm"><input type="checkbox" aria-label={d.name} className={checkboxClass} checked={chosen.has(d.id)} onChange={(e) => toggle([d.id], e.target.checked)} /><span className="min-w-0 flex-1"><span className="block truncate font-mono font-medium">{d.name}</span><span className="block truncate text-xs text-ink-2">{[d.site, d.address, d.access_id && 'usa outro acesso', d.zabbix_id && 'hoje pelo Zabbix'].filter(Boolean).join(' · ')}</span></span></label></li>)}
             </ul>
           </>
         ) : <p className="py-4 text-sm text-ink-2">Nenhum outro equipamento com IP.</p>}
@@ -108,18 +109,49 @@ function AccessDevices({ access, onClose }) {
   )
 }
 
+/** Turns on at once the devices that Mimic found in a Zabbix. */
+function ZabbixMatches({ server, onClose }) {
+  const q = useQuery({ queryKey: ['zabbix', server.id, 'matches'], queryFn: () => api(`/zabbix/${server.id}/matches`), retry: false, staleTime: 0 })
+  const { run, busy } = useAction()
+  const [off, setOff] = useState(new Set()) // the ones taken out
+  const all = (q.data?.items ?? [])
+  const free = all.filter((d) => !d.source)
+  const list = free.filter((d) => !off.has(d.id))
+  const save = async () => {
+    const devices = list.map((d) => ({ device_id: d.id, host_id: d.host_id, host_name: d.host_name }))
+    if (await run(() => api(`/zabbix/${server.id}/devices`, { method: 'POST', body: { devices } }), { refresh: snmpRefresh, success: (r) => `${plural(r.devices, 'equipamento ligado', 'equipamentos ligados')} ao Zabbix.` })) onClose()
+  }
+  return (
+    <Dialog title={`Encontrar equipamentos em ${server.name}`} onClose={onClose} footer={<><Button onClick={onClose}>Cancelar</Button><Button look="primary" disabled={!list.length} busy={busy} onClick={save}>{list.length ? `Ligar ${list.length}` : 'Ligar'}</Button></>}>
+      <QueryState query={q} skeleton={<SkeletonRows rows={4} />}>
+        {(d) => (
+          <>
+            <p className="text-sm text-pretty text-ink-2">{free.length ? `O Mimic comparou o IP e o nome com os ${d.hosts} hosts do Zabbix. Confira antes de ligar.` : 'Nenhum equipamento novo com o mesmo IP ou nome de um host. Ligue pela ficha do equipamento, em Monitoramento.'}</p>
+            <ul className="mt-3 max-h-80 overflow-y-auto">
+              {free.map((x) => <li key={x.id}><label className="flex min-h-11 items-center gap-3 border-b border-line py-1.5 text-sm"><input type="checkbox" aria-label={x.name} className={checkboxClass} checked={!off.has(x.id)} onChange={() => setOff((old) => { const s = new Set(old); if (!s.delete(x.id)) s.add(x.id); return s })} /><span className="min-w-0 flex-1"><span className="block truncate font-mono font-medium">{x.name}</span><span className="block truncate text-xs text-ink-2">{x.host_name} · mesmo {x.by === 'ip' ? 'IP' : 'nome'}</span></span></label></li>)}
+            </ul>
+            {all.length > free.length && <p className="mt-3 text-sm text-ink-2">{plural(all.length - free.length, 'outro já é monitorado e ficou', 'outros já são monitorados e ficaram')} de fora.</p>}
+          </>
+        )}
+      </QueryState>
+    </Dialog>
+  )
+}
+
 function MonitoringSettings() {
   const { user } = useSession()
   const q = useQuery(accessesQuery)
+  const servers = useQuery(zabbixQuery)
   const devices = useQuery({ queryKey: ['snmp', 'devices'], queryFn: () => api('/snmp/devices'), refetchInterval: 30_000 })
   const { run, busy } = useAction()
   const [open, setOpen] = useState(null) // [what, access]
   const close = () => setOpen(null)
   const manage = canManageAccess(user)
   const remove = async () => {
-    if (await run(() => api(`/snmp/${open[1].id}`, { method: 'DELETE' }), { refresh: snmpRefresh, success: 'Acesso apagado.' })) close()
+    const zabbix = open[0] === 'remove-zabbix'
+    if (await run(() => api(`/${zabbix ? 'zabbix' : 'snmp'}/${open[1].id}`, { method: 'DELETE' }), { refresh: snmpRefresh, success: zabbix ? 'Servidor apagado.' : 'Acesso apagado.' })) close()
   }
-  const read = (devices.data?.items ?? []).filter((d) => d.access_id)
+  const read = (devices.data?.items ?? []).filter((d) => d.access_id || d.zabbix_id)
   return (
     <div className="space-y-4">
       <Section title="Acessos SNMP" flush action={manage && <Button size="sm" look="primary" icon={Plus} onClick={() => setOpen(['edit'])}>Novo acesso</Button>}>
@@ -143,12 +175,33 @@ function MonitoringSettings() {
           )}
         </QueryState>
       </Section>
+      <Section title="Servidores Zabbix" flush action={manage && <Button size="sm" look="primary" icon={Plus} onClick={() => setOpen(['zabbix'])}>Novo servidor</Button>}>
+        <QueryState query={servers} skeleton={<SkeletonRows rows={1} />}>
+          {(d) => (
+            <ul>
+              {!d.items.length && <li className={row}>Nenhum. Para o que já está em um Zabbix, conecte o servidor e o Mimic lê de lá.</li>}
+              {d.items.map((z) => (
+                <li key={z.id} className={row}>
+                  <span className="min-w-0 flex-1 basis-52"><span className="font-medium wrap-anywhere">{z.name}</span><span className="block text-xs wrap-anywhere text-ink-2">Zabbix {z.version} · {zabbixAddress(z.url)} · {usedBy(z.devices)}</span></span>
+                  {user.can_write && (
+                    <span className="flex flex-wrap gap-1">
+                      <Button size="sm" onClick={() => setOpen(['matches', z])}>Encontrar equipamentos</Button>
+                      {manage && <Button size="sm" look="quiet" onClick={() => setOpen(['zabbix', z])}>Editar</Button>}
+                      {manage && z.devices === 0 && <Button size="sm" look="quiet" onClick={() => setOpen(['remove-zabbix', z])}>Apagar</Button>}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </QueryState>
+      </Section>
       {read.length > 0 && (
         <Section title={`Equipamentos monitorados (${read.length})`} flush>
           <ul>
             {read.toSorted((a, b) => Boolean(b.problem) - Boolean(a.problem)).map((d) => (
               <li key={d.id} className={row}>
-                <span className="min-w-0 flex-1 basis-52"><Link to={`/network/equipamentos/${d.id}?aba=monitoramento`} className="font-mono font-medium wrap-anywhere text-action hover:underline">{d.name}</Link><span className="block text-xs text-ink-2">{d.problem || [d.address, d.read_at ? `lido ${fmtAgo(d.read_at)}` : 'esperando a primeira leitura'].join(' · ')}</span></span>
+                <span className="min-w-0 flex-1 basis-52"><Link to={`/network/equipamentos/${d.id}?aba=monitoramento`} className="font-mono font-medium wrap-anywhere text-action hover:underline">{d.name}</Link><span className="block text-xs text-ink-2">{d.problem || [d.zabbix_id ? `Zabbix, ${d.zabbix_name}` : d.address, d.read_at ? `lido ${fmtAgo(d.read_at)}` : 'esperando a primeira leitura'].join(' · ')}</span></span>
                 <Tag on={!d.problem && d.read_at}>{d.problem ? 'Sem resposta' : d.read_at ? 'Lendo' : 'Começando'}</Tag>
               </li>
             ))}
@@ -157,7 +210,9 @@ function MonitoringSettings() {
       )}
       {open?.[0] === 'edit' && <AccessDialog access={open[1]} onClose={close} />}
       {open?.[0] === 'devices' && <AccessDevices access={open[1]} onClose={close} />}
-      {open?.[0] === 'remove' && <Dialog title={`Apagar ${open[1].name}?`} onClose={close} footer={<><Button onClick={close}>Cancelar</Button><Button look="danger" busy={busy} onClick={remove}>Apagar</Button></>}><p>Nenhum equipamento usa este acesso. A senha guardada é apagada junto.</p></Dialog>}
+      {open?.[0] === 'zabbix' && <ZabbixDialog server={open[1]} onClose={close} />}
+      {open?.[0] === 'matches' && <ZabbixMatches server={open[1]} onClose={close} />}
+      {(open?.[0] === 'remove' || open?.[0] === 'remove-zabbix') && <Dialog title={`Apagar ${open[1].name}?`} onClose={close} footer={<><Button onClick={close}>Cancelar</Button><Button look="danger" busy={busy} onClick={remove}>Apagar</Button></>}><p>{open[0] === 'remove' ? 'Nenhum equipamento usa este acesso. A senha guardada é apagada junto.' : 'Nenhum equipamento usa este servidor. O token guardado é apagado junto, e nada muda no Zabbix.'}</p></Dialog>}
     </div>
   )
 }
@@ -176,7 +231,7 @@ const actionText = {
   posicao_definida: 'moveu um equipamento no mapa', posicao_removida: 'voltou um equipamento à posição automática', mapa_reorganizado: 'organizou o mapa automaticamente',
   ligacao_criada: 'criou uma ligação', ligacao_atualizada: 'editou uma ligação', ligacao_completada: 'completou uma ligação', ligacao_confirmada: 'confirmou uma ligação', ligacao_rejeitada: 'rejeitou uma ligação', ligacao_removida: 'apagou uma ligação', sugestoes_geradas: 'procurou ligações', vizinhos_lidos: 'leu os vizinhos de',
   mapa_criado: 'criou o mapa', mapa_renomeado: 'renomeou o mapa para', mapa_apagado: 'apagou o mapa', tv_criada: 'criou um endereço de TV para', tv_cancelada: 'cancelou o endereço de TV', ping_ligado: 'ligou o ping de', ping_desligado: 'desligou o ping de',
-  snmp_criado: 'criou o acesso SNMP', snmp_atualizado: 'editou o acesso SNMP', snmp_apagado: 'apagou o acesso SNMP', snmp_ligado: 'ligou o monitoramento de', snmp_desligado: 'desligou o monitoramento de', snmp_em_varios: 'ligou equipamentos no acesso SNMP', 'mcp.consultar_medicoes': 'consultou as medidas',
+  snmp_criado: 'criou o acesso SNMP', snmp_atualizado: 'editou o acesso SNMP', snmp_apagado: 'apagou o acesso SNMP', snmp_ligado: 'ligou o monitoramento de', snmp_desligado: 'desligou o monitoramento de', snmp_em_varios: 'ligou equipamentos no acesso SNMP', zabbix_criado: 'conectou o servidor Zabbix', zabbix_atualizado: 'editou o servidor Zabbix', zabbix_apagado: 'apagou o servidor Zabbix', zabbix_ligado: 'ligou equipamentos no Zabbix', 'mcp.consultar_medicoes': 'consultou as medidas',
   caminho_criado: 'criou um caminho', caminho_atualizado: 'editou um caminho', caminho_removido: 'apagou um caminho', caminhos_reordenados: 'mudou a ordem dos caminhos',
   achado_status_alterado: 'mudou a situação de um achado', achado_status_desfeito: 'desfez a mudança de um achado',
   consulta_livre_ligada: 'ligou a consulta livre em', consulta_livre_desligada: 'desligou a consulta livre em',

@@ -71,8 +71,10 @@ func (q *Queries) DeleteSNMPAccess(ctx context.Context, id int64) (string, error
 
 const devicePorts = `-- name: DevicePorts :many
 SELECT p.name, p.alias, p.speed_mbps, p.up, p.in_bps, p.out_bps, i.id AS in_id, o.id AS out_id,
-  coalesce((SELECT sum(x.value) FROM samples_minute x WHERE x.series_id = e.id AND x.at > now() - interval '24 hours'), 0)::bigint AS errors
+  -- -1 is unknown: through Zabbix, which counts them in another way.
+  (CASE WHEN m.zabbix_id IS NULL THEN coalesce((SELECT sum(x.value) FROM samples_minute x WHERE x.series_id = e.id AND x.at > now() - interval '24 hours'), 0) ELSE -1 END)::bigint AS errors
 FROM device_ports p
+LEFT JOIN device_metrics m ON m.device_id = p.device_id
 LEFT JOIN metric_series i ON i.device_id = p.device_id AND i.kind = 'entrada' AND i.instance = p.name
 LEFT JOIN metric_series o ON o.device_id = p.device_id AND o.kind = 'saida' AND o.instance = p.name
 LEFT JOIN metric_series e ON e.device_id = p.device_id AND e.kind = 'erros' AND e.instance = p.name
@@ -123,9 +125,9 @@ func (q *Queries) DevicePorts(ctx context.Context, deviceID int64) ([]DevicePort
 }
 
 const deviceSensors = `-- name: DeviceSensors :many
-SELECT id, kind, instance, value, read_at FROM metric_series
-WHERE device_id = $1 AND kind NOT IN ('entrada','saida','erros') AND read_at > now() - interval '1 day'
-ORDER BY kind, instance
+SELECT s.id, s.kind, s.instance, s.value, s.read_at FROM metric_series s JOIN device_metrics m ON m.device_id = s.device_id
+WHERE s.device_id = $1 AND s.kind NOT IN ('entrada','saida','erros') AND s.read_at > now() - interval '1 day' AND (s.item = '') = (m.zabbix_id IS NULL)
+ORDER BY s.kind, s.instance
 `
 
 type DeviceSensorsRow struct {
@@ -245,26 +247,32 @@ const getMetrics = `-- name: GetMetrics :one
 SELECT d.name, coalesce(nullif(n.ip, ''), d.ping_address)::text AS own_address,
   m.access_id, coalesce(m.address, '')::text AS address, coalesce(m.port, 161)::int AS port,
   coalesce(m.brand, '')::text AS brand, coalesce(m.about, '')::text AS about, m.uptime_s,
-  coalesce(m.problem, '')::text AS problem, m.read_at, coalesce(a.name, '')::text AS access_name
+  coalesce(m.problem, '')::text AS problem, m.read_at, coalesce(a.name, '')::text AS access_name,
+  m.zabbix_id, coalesce(m.zabbix_host, '')::text AS zabbix_host, coalesce(m.zabbix_name, '')::text AS zabbix_name, coalesce(z.name, '')::text AS zabbix_server
 FROM devices d
 LEFT JOIN device_metrics m ON m.device_id = d.id
 LEFT JOIN snmp_accesses a ON a.id = m.access_id
+LEFT JOIN zabbix_servers z ON z.id = m.zabbix_id
 LEFT JOIN public.nodes n ON n.id = d.node_id AND n.deleted_at IS NULL
 WHERE d.id = $1
 `
 
 type GetMetricsRow struct {
-	Name       string     `json:"name"`
-	OwnAddress string     `json:"own_address"`
-	AccessID   *int64     `json:"access_id"`
-	Address    string     `json:"address"`
-	Port       int32      `json:"port"`
-	Brand      string     `json:"brand"`
-	About      string     `json:"about"`
-	UptimeS    *int64     `json:"uptime_s"`
-	Problem    string     `json:"problem"`
-	ReadAt     *time.Time `json:"read_at"`
-	AccessName string     `json:"access_name"`
+	Name         string     `json:"name"`
+	OwnAddress   string     `json:"own_address"`
+	AccessID     *int64     `json:"access_id"`
+	Address      string     `json:"address"`
+	Port         int32      `json:"port"`
+	Brand        string     `json:"brand"`
+	About        string     `json:"about"`
+	UptimeS      *int64     `json:"uptime_s"`
+	Problem      string     `json:"problem"`
+	ReadAt       *time.Time `json:"read_at"`
+	AccessName   string     `json:"access_name"`
+	ZabbixID     *int64     `json:"zabbix_id"`
+	ZabbixHost   string     `json:"zabbix_host"`
+	ZabbixName   string     `json:"zabbix_name"`
+	ZabbixServer string     `json:"zabbix_server"`
 }
 
 func (q *Queries) GetMetrics(ctx context.Context, id int64) (GetMetricsRow, error) {
@@ -282,6 +290,10 @@ func (q *Queries) GetMetrics(ctx context.Context, id int64) (GetMetricsRow, erro
 		&i.Problem,
 		&i.ReadAt,
 		&i.AccessName,
+		&i.ZabbixID,
+		&i.ZabbixHost,
+		&i.ZabbixName,
+		&i.ZabbixServer,
 	)
 	return i, err
 }
@@ -382,7 +394,7 @@ func (q *Queries) InsertSNMPAccess(ctx context.Context, arg InsertSNMPAccessPara
 const listMetricDevices = `-- name: ListMetricDevices :many
 SELECT d.id, d.name, coalesce(s.name, '')::text AS site,
   coalesce(nullif(m.address, ''), nullif(n.ip, ''), d.ping_address)::text AS address,
-  m.access_id, coalesce(m.brand, '')::text AS brand, coalesce(m.problem, '')::text AS problem, m.read_at
+  m.access_id, m.zabbix_id, coalesce(m.zabbix_name, '')::text AS zabbix_name, coalesce(m.brand, '')::text AS brand, coalesce(m.problem, '')::text AS problem, m.read_at
 FROM devices d
 LEFT JOIN sites s ON s.id = d.site_id
 LEFT JOIN public.nodes n ON n.id = d.node_id AND n.deleted_at IS NULL
@@ -391,14 +403,16 @@ ORDER BY lower(d.name), d.id
 `
 
 type ListMetricDevicesRow struct {
-	ID       int64      `json:"id"`
-	Name     string     `json:"name"`
-	Site     string     `json:"site"`
-	Address  string     `json:"address"`
-	AccessID *int64     `json:"access_id"`
-	Brand    string     `json:"brand"`
-	Problem  string     `json:"problem"`
-	ReadAt   *time.Time `json:"read_at"`
+	ID         int64      `json:"id"`
+	Name       string     `json:"name"`
+	Site       string     `json:"site"`
+	Address    string     `json:"address"`
+	AccessID   *int64     `json:"access_id"`
+	ZabbixID   *int64     `json:"zabbix_id"`
+	ZabbixName string     `json:"zabbix_name"`
+	Brand      string     `json:"brand"`
+	Problem    string     `json:"problem"`
+	ReadAt     *time.Time `json:"read_at"`
 }
 
 // Every device, so a person can choose which ones Mimic reads.
@@ -417,6 +431,8 @@ func (q *Queries) ListMetricDevices(ctx context.Context) ([]ListMetricDevicesRow
 			&i.Site,
 			&i.Address,
 			&i.AccessID,
+			&i.ZabbixID,
+			&i.ZabbixName,
 			&i.Brand,
 			&i.Problem,
 			&i.ReadAt,
@@ -477,11 +493,13 @@ func (q *Queries) ListSNMPAccesses(ctx context.Context) ([]ListSNMPAccessesRow, 
 
 const metricTargets = `-- name: MetricTargets :many
 SELECT m.device_id, d.name, coalesce(nullif(m.address, ''), nullif(n.ip, ''), d.ping_address)::text AS address,
-  m.port, m.only_v1, a.v3, a.username, a.auth, a.privacy, a.secrets_encrypted,
-  greatest(m.updated_at, a.updated_at)::timestamptz AS changed_at
+  m.port, m.only_v1, coalesce(a.v3, false)::boolean AS v3, coalesce(a.username, '')::text AS username, coalesce(a.auth, '')::text AS auth,
+  coalesce(a.privacy, '')::text AS privacy, coalesce(a.secrets_encrypted, '')::text AS secrets_encrypted,
+  m.zabbix_id, m.zabbix_host, greatest(m.updated_at, a.updated_at, z.updated_at)::timestamptz AS changed_at
 FROM device_metrics m
 JOIN devices d ON d.id = m.device_id
-JOIN snmp_accesses a ON a.id = m.access_id
+LEFT JOIN snmp_accesses a ON a.id = m.access_id
+LEFT JOIN zabbix_servers z ON z.id = m.zabbix_id
 LEFT JOIN public.nodes n ON n.id = d.node_id AND n.deleted_at IS NULL
 WHERE $1::bigint = 0 OR m.device_id = $1
 ORDER BY m.device_id
@@ -498,6 +516,8 @@ type MetricTargetsRow struct {
 	Auth             string    `json:"auth"`
 	Privacy          string    `json:"privacy"`
 	SecretsEncrypted string    `json:"secrets_encrypted"`
+	ZabbixID         *int64    `json:"zabbix_id"`
+	ZabbixHost       string    `json:"zabbix_host"`
 	ChangedAt        time.Time `json:"changed_at"`
 }
 
@@ -522,6 +542,8 @@ func (q *Queries) MetricTargets(ctx context.Context, device int64) ([]MetricTarg
 			&i.Auth,
 			&i.Privacy,
 			&i.SecretsEncrypted,
+			&i.ZabbixID,
+			&i.ZabbixHost,
 			&i.ChangedAt,
 		); err != nil {
 			return nil, err
@@ -734,7 +756,7 @@ WITH s AS (
   INSERT INTO metric_series (device_id, kind, instance, value, read_at)
   SELECT $1, t.kind, t.instance, t.value, $2
   FROM (SELECT unnest($3::text[]) AS kind, unnest($4::text[]) AS instance, unnest($5::real[]) AS value) t
-  ON CONFLICT (device_id, kind, instance) DO UPDATE SET value = EXCLUDED.value, read_at = EXCLUDED.read_at
+  ON CONFLICT (device_id, kind, instance) DO UPDATE SET value = EXCLUDED.value, read_at = EXCLUDED.read_at, item = '', item_type = 0, factor = 1
   RETURNING id, kind, value
 )
 INSERT INTO samples_minute (series_id, at, value)
@@ -765,12 +787,12 @@ func (q *Queries) SaveValues(ctx context.Context, arg SaveValuesParams) error {
 const setMetrics = `-- name: SetMetrics :exec
 INSERT INTO device_metrics (device_id, access_id, address, port) VALUES ($1, $2, $3, $4)
 ON CONFLICT (device_id) DO UPDATE SET access_id = EXCLUDED.access_id, address = EXCLUDED.address, port = EXCLUDED.port,
-  only_v1 = false, problem = '', updated_at = now()
+  zabbix_id = NULL, zabbix_host = '', zabbix_name = '', only_v1 = false, problem = '', updated_at = now()
 `
 
 type SetMetricsParams struct {
 	DeviceID int64  `json:"device_id"`
-	AccessID int64  `json:"access_id"`
+	AccessID *int64 `json:"access_id"`
 	Address  string `json:"address"`
 	Port     int32  `json:"port"`
 }
@@ -788,11 +810,11 @@ func (q *Queries) SetMetrics(ctx context.Context, arg SetMetricsParams) error {
 const setMetricsAccess = `-- name: SetMetricsAccess :execrows
 INSERT INTO device_metrics (device_id, access_id)
 SELECT d.id, $1 FROM devices d WHERE d.id = ANY($2::bigint[])
-ON CONFLICT (device_id) DO UPDATE SET access_id = EXCLUDED.access_id, only_v1 = false, problem = '', updated_at = now()
+ON CONFLICT (device_id) DO UPDATE SET access_id = EXCLUDED.access_id, zabbix_id = NULL, zabbix_host = '', zabbix_name = '', only_v1 = false, problem = '', updated_at = now()
 `
 
 type SetMetricsAccessParams struct {
-	AccessID int64   `json:"access_id"`
+	AccessID *int64  `json:"access_id"`
 	Devices  []int64 `json:"devices"`
 }
 

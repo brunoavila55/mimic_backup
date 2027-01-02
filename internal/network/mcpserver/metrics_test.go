@@ -2,12 +2,16 @@ package mcpserver
 
 import (
 	"context"
+	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"mimic/internal/network/diagnostics"
+	"mimic/internal/services/zabbix/zabbixtest"
+	"mimic/pkg/crypto"
 )
 
 type hideOnly struct{ Reader }
@@ -25,7 +29,7 @@ func TestMeasures(t *testing.T) {
 	f.backup(1, 1, "a", true)
 	c := f.connect("read")
 	text := func(r *mcp.CallToolResult) string { return r.Content[0].(*mcp.TextContent).Text }
-	if r := c.invoke("consultar_medicoes", object{"dispositivo_id": 1}); !r.IsError || !strings.Contains(text(r), "ligar o SNMP") {
+	if r := c.invoke("consultar_medicoes", object{"dispositivo_id": 1}); !r.IsError || !strings.Contains(text(r), "ligar o monitoramento") {
 		t.Error(text(r))
 	}
 	f.exec(`SELECT prepare_samples(now());
@@ -48,6 +52,40 @@ func TestMeasures(t *testing.T) {
 			t.Error("accepted", bad)
 		}
 	}
+
+	// The same questions about a device that Mimic reads from a Zabbix.
+	now := time.Now().Unix()
+	item := func(id, name, units string) zabbixtest.Item {
+		return zabbixtest.Item{ID: id, Name: name, Key: "x", Units: units, Type: "0", Value: "7", Clock: now, History: func(int64) [][2]float64 { return [][2]float64{{float64(now - 60), 2000000}, {float64(now), 4000000}} }}
+	}
+	z := httptest.NewServer(&zabbixtest.Server{Version: "7.0.1", Token: "certo", Hosts: []zabbixtest.Host{{ID: "9", Items: []zabbixtest.Item{item("1", "Entrada", "bps"), item("2", "BGP Segr3do rotas", ""), item("3", "BGP vizinhos", "")}}}})
+	defer z.Close()
+	t.Setenv("SECRET_KEY", "0123456789abcdef0123456789abcdef")
+	sealed, err := crypto.Encrypt("certo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.db.Exec(t.Context(), `INSERT INTO zabbix_servers(name,url,token_encrypted) VALUES ('z',$1,$2)`, z.URL+"/api_jsonrpc.php", sealed); err != nil {
+		t.Fatal(err)
+	}
+	if !c.invoke("consultar_medicoes", object{"dispositivo_id": 1, "item": "bgp"}).IsError {
+		t.Error("items without Zabbix")
+	}
+	f.exec(`UPDATE device_metrics SET access_id=NULL, zabbix_id=1, zabbix_host='9' WHERE device_id=1; UPDATE metric_series SET item='1' WHERE kind='entrada'`)
+	if p := c.call("consultar_medicoes", object{"dispositivo_id": 1, "porta": "ether1", "horas": 1}); p["origem"] != "zabbix" || p["erros_24h"] != nil || p["entrada"].(object)["maior"] != 4.0 {
+		t.Error(p)
+	}
+	if r := c.invoke("consultar_medicoes", object{"dispositivo_id": 1, "item": "bgp"}); r.IsError || strings.Contains(text(r), "Segr3do") || !strings.Contains(text(r), "BGP vizinhos") {
+		t.Error(text(r))
+	}
+	if p := c.call("consultar_medicoes", object{"dispositivo_id": 1, "item": "vizinhos"}); p["agora"] != "7" || p["historico"].(object)["maior"] != 4000000.0 {
+		t.Error(p)
+	}
+	z.Close()
+	if r := c.invoke("consultar_medicoes", object{"dispositivo_id": 1, "porta": "ether1"}); !r.IsError || !strings.Contains(text(r), "O Zabbix não respondeu") {
+		t.Error(text(r))
+	}
+
 	f.exec(`UPDATE devices SET ai_visible=false WHERE id=1`)
 	if !c.invoke("consultar_medicoes", object{"dispositivo_id": 1}).IsError {
 		t.Error("showed a hidden device")

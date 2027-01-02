@@ -19,6 +19,7 @@ type metricsInput struct {
 	Port   string `json:"porta,omitempty" jsonschema:"Nome exato da porta, para ver o histórico dela"`
 	Sensor string `json:"sensor,omitempty" jsonschema:"Tipo de medida, para ver o histórico dela: cpu, memoria, temperatura, tensao, potencia, sinal, ruido, ccq, airmax, clientes, taxa_tx, taxa_rx, optica_rx ou optica_tx"`
 	Hours  int    `json:"horas,omitempty" jsonschema:"Período do histórico: 1, 6, 24 (padrão), 168, 720 ou 8760"`
+	Item   string `json:"item,omitempty" jsonschema:"Só para equipamento lido por Zabbix: parte do nome de qualquer item do host. Um achado traz o histórico, e vários trazem a lista"`
 }
 
 const mostPorts = 80
@@ -29,6 +30,15 @@ func mega(bps *float32) any {
 	}
 	return tidy(float64(*bps) / 1e6)
 }
+
+// unknown has nothing when Mimic did not count.
+func unknown(n int64) any {
+	if n < 0 {
+		return nil
+	}
+	return n
+}
+
 func tidy(v float64) float64 { return math.Round(v*100) / 100 }
 
 // metrics shows what the SNMP readings say: how the device is now or the history of one thing.
@@ -37,8 +47,8 @@ func (s *server) metrics(ctx context.Context, _ call, in metricsInput) (any, err
 	if err != nil {
 		return nil, err
 	}
-	if in.Port != "" && in.Sensor != "" {
-		return nil, advice("Peça a porta ou o sensor, um de cada vez.")
+	if in.Port != "" && in.Sensor != "" || in.Item != "" && in.Port+in.Sensor != "" {
+		return nil, advice("Peça a porta, o sensor ou o item, um de cada vez.")
 	}
 	hours := cmp.Or(in.Hours, 24)
 	step, ok := metrics.Spans[hours]
@@ -49,10 +59,22 @@ func (s *server) metrics(ctx context.Context, _ call, in metricsInput) (any, err
 	if err != nil {
 		return nil, err
 	}
-	if m.AccessID == nil {
-		return nil, advice("O Mimic não lê as medidas deste equipamento. Uma pessoa pode ligar o SNMP na ficha dele, em Monitoramento.")
+	if m.AccessID == nil && m.ZabbixID == nil {
+		return nil, advice("O Mimic não lê as medidas deste equipamento. Uma pessoa pode ligar o monitoramento na ficha dele, em Monitoramento.")
 	}
-	out := object{"dispositivo_id": id, "medido_em": m.ReadAt, "problema": m.Problem}
+	out := object{"dispositivo_id": id, "origem": "snmp", "medido_em": m.ReadAt, "problema": m.Problem}
+	if m.ZabbixID != nil {
+		out["origem"] = "zabbix"
+	}
+	if in.Item != "" {
+		if m.ZabbixID == nil {
+			return nil, advice("Só equipamento lido por Zabbix tem itens. Use porta ou sensor.")
+		}
+		if err := s.item(ctx, out, *m.ZabbixID, m.ZabbixHost, strings.TrimSpace(in.Item), hours, step); err != nil {
+			return nil, explained(err)
+		}
+		return out, nil
+	}
 	ports, err := s.q.DevicePorts(ctx, id)
 	if err != nil {
 		return nil, err
@@ -77,7 +99,7 @@ func (s *server) metrics(ctx context.Context, _ call, in metricsInput) (any, err
 			return nil, advice("Porta não encontrada. Chame sem porta para ver os nomes.")
 		}
 		p := ports[i]
-		out["porta"], out["comentario"], out["com_link"], out["velocidade_mbps"], out["erros_24h"] = p.Name, notes[i], p.Up, p.SpeedMbps, p.Errors
+		out["porta"], out["comentario"], out["com_link"], out["velocidade_mbps"], out["erros_24h"] = p.Name, notes[i], p.Up, p.SpeedMbps, unknown(p.Errors)
 		out["unidade"] = "Mb/s"
 		for name, series := range map[string]*int64{"entrada": p.InID, "saida": p.OutID} {
 			if series == nil {
@@ -110,7 +132,7 @@ func (s *server) metrics(ctx context.Context, _ call, in metricsInput) (any, err
 		out["sobre"] = notes[len(ports)]
 		list := make([]object, 0, min(len(ports), mostPorts))
 		for i, p := range ports[:min(len(ports), mostPorts)] {
-			list = append(list, object{"porta": p.Name, "comentario": notes[i], "com_link": p.Up, "velocidade_mbps": p.SpeedMbps, "entrada_mbps": mega(p.InBps), "saida_mbps": mega(p.OutBps), "erros_24h": p.Errors})
+			list = append(list, object{"porta": p.Name, "comentario": notes[i], "com_link": p.Up, "velocidade_mbps": p.SpeedMbps, "entrada_mbps": mega(p.InBps), "saida_mbps": mega(p.OutBps), "erros_24h": unknown(p.Errors)})
 		}
 		values := []object{}
 		for _, x := range sensors {
@@ -156,13 +178,24 @@ func unit(kind string) string {
 func (s *server) history(ctx context.Context, series int64, hours, step int, scale float64) (object, error) {
 	// The step of the screens, or a multiple of it.
 	wide := step * max(1, int(math.Ceil(float64(hours)*3600/float64(step)/48)))
-	all, err := metrics.History(ctx, s.q, []int64{series}, time.Now().Add(-time.Duration(hours)*time.Hour), wide)
+	all, wide, err := s.charts.History(ctx, []int64{series}, time.Now().Add(-time.Duration(hours)*time.Hour), wide)
 	if err != nil {
-		return nil, err
+		return nil, explained(err)
 	}
-	points := all[series]
+	return summary(all[series], wide, scale), nil
+}
+
+// explained tells the AI what it can tell the person.
+func explained(err error) error {
+	if known := metrics.Explain(err); known != nil {
+		return advice(known.Error())
+	}
+	return err
+}
+
+func summary(points []metrics.Point, wide int, scale float64) object {
 	if len(points) == 0 {
-		return object{"pontos": []any{}}, nil
+		return object{"pontos": []any{}}
 	}
 	low, high, sum := points[0], points[0], 0.0
 	rows := make([][3]any, len(points))
@@ -179,5 +212,49 @@ func (s *server) history(ctx context.Context, series int64, hours, step int, sca
 	return object{
 		"menor": tidy(float64(low.Low) / scale), "menor_em": low.At, "maior": tidy(float64(high.High) / scale), "maior_em": high.At,
 		"media": tidy(sum / float64(len(points)) / scale), "colunas": []string{"inicio", "media", "maior"}, "minutos_por_ponto": wide / 60, "pontos": rows,
-	}, nil
+	}
+}
+
+// item searches what Zabbix measures in a host. The names come from there, so they are masked too.
+func (s *server) item(ctx context.Context, out object, server int64, host, search string, hours, step int) error {
+	z, err := metrics.OpenZabbix(ctx, s.q, server)
+	if err != nil {
+		return err
+	}
+	const most = 40
+	found, err := s.charts.Zabbix.Items(ctx, z, host, search, most)
+	if err != nil {
+		return err
+	}
+	if i := slices.IndexFunc(found, func(i metrics.Item) bool { return strings.EqualFold(i.Name, search) }); i >= 0 {
+		found = found[i : i+1]
+	}
+	names := make([]string, len(found))
+	for i := range found {
+		names[i] = found[i].Name
+	}
+	if err := s.reader.HideEach(ctx, names); err != nil {
+		return err
+	}
+	switch len(found) {
+	case 0:
+		return advice("Nenhum item do Zabbix com esse nome. Tente outra parte do nome, como ele está no Zabbix.")
+	case 1:
+		wide := step * max(1, int(math.Ceil(float64(hours)*3600/float64(step)/48)))
+		points, wide, err := s.charts.ItemHistory(ctx, server, found[0], time.Now().Add(-time.Duration(hours)*time.Hour), wide)
+		if err != nil {
+			return err
+		}
+		out["item"], out["unidade"], out["agora"], out["historico"] = names[0], found[0].Units, found[0].Value, summary(points, wide, 1)
+	default:
+		list := make([]object, len(found))
+		for i, f := range found {
+			list[i] = object{"item": names[i], "agora": f.Value, "unidade": f.Units, "medido_em": f.At}
+		}
+		out["itens"] = list
+		if len(found) == most {
+			out["aviso"] = "Há mais itens. Escreva uma parte maior do nome."
+		}
+	}
+	return nil
 }

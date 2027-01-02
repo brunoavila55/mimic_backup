@@ -82,9 +82,9 @@ func cmpOr(v, def string) string {
 }
 
 // New applies the migrations and starts the synchronization with Mimic's nodes, until ctx ends.
-// device is how Mimic enters a device to read it, host how it pings and tells people, and snmp how it
-// reads measures: this module never does it by itself.
-func New(ctx context.Context, dsn string, device diagnostics.Device, host monitor.Host, snmp metrics.Reader) (*Module, error) {
+// device is how Mimic enters a device to read it, host how it pings and tells people, and snmp and
+// zabbix how it reads measures: this module never does it by itself.
+func New(ctx context.Context, dsn string, device diagnostics.Device, host monitor.Host, snmp metrics.Reader, zabbix metrics.Zabbix) (*Module, error) {
 	log := slog.Default().With("module", "network")
 	base, err := baseURL(log)
 	if err != nil {
@@ -120,10 +120,10 @@ func New(ctx context.Context, dsn string, device diagnostics.Device, host monito
 	backups := backup.New(db, encryption, redaction, maxUpload)
 	diagnose := diagnostics.New(backups, device)
 	pings := monitor.New(db, host, log)
-	measures := metrics.New(db, snmp, log)
+	measures := metrics.New(db, snmp, zabbix, log)
 	srv := &httpapi.Server{
 		Cfg: &httpapi.Config{AppBaseURL: base, EncryptionKey: encryption, RedactionHMACKey: redaction, MaxUploadBytes: maxUpload},
-		DB:  db, Q: store.New(db), Auth: service, Log: log, MCP: mcpserver.New(db, service, base, diagnose),
+		DB:  db, Q: store.New(db), Auth: service, Log: log, MCP: mcpserver.New(db, service, base, diagnose, zabbix), Zabbix: zabbix,
 		Confirm: diagnose.Confirm, Neighbors: diagnose.Neighbors, PingProblem: pings.Problem,
 		ReadMetrics: func(devices []int64) error { return measures.Start(ctx, devices) },
 		IPAM:        ipam.New(ctx, db),

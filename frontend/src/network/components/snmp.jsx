@@ -73,7 +73,7 @@ export function SnmpForm({ id, metrics, onDone }) {
           <Field label="IP" hint={metrics.own_address ? `Vazio usa o IP de acesso, ${metrics.own_address}.` : undefined}>{(p) => <Input {...p} className="font-mono" autoComplete="off" required={!metrics.own_address} placeholder="192.0.2.10" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} />}</Field>
           <Field label="Porta UDP">{(p) => <Input {...p} className="font-mono" inputMode="numeric" value={f.port} onChange={(e) => setF({ ...f, port: e.target.value.replace(/\D/g, '') })} />}</Field>
         </div>
-        <div className="flex gap-2"><Button look="primary" type="submit" busy={busy} disabled={!chosen}>{metrics.access_id ? 'Salvar' : 'Ligar'}</Button>{metrics.access_id && <Button onClick={onDone}>Cancelar</Button>}</div>
+        <div className="flex gap-2"><Button look="primary" type="submit" busy={busy} disabled={!chosen}>{metrics.access_id ? 'Salvar' : 'Ligar'}</Button>{metrics.source && <Button onClick={onDone}>Cancelar</Button>}</div>
       </form>
       {creating && <AccessDialog onClose={() => setCreating(false)} onSaved={(access) => setF({ ...f, access })} />}
     </>

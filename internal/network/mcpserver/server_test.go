@@ -20,6 +20,7 @@ import (
 	"mimic/internal/network/store"
 	"mimic/internal/network/testdb"
 	"mimic/internal/network/topology"
+	"mimic/internal/services/zabbix"
 )
 
 type fixture struct {
@@ -37,7 +38,7 @@ func setup(t *testing.T) *fixture {
 	f := &fixture{t: t, db: db, service: auth.NewService(db, []byte("synthetic-test"))}
 	f.exec(`INSERT INTO public.users(username) VALUES ('ana');
  INSERT INTO devices(name,role) VALUES ('core-a','core'),('core-b','borda'),('HELD-HOST','outro')`)
-	f.host = httptest.NewServer(New(db, f.service, "https://rede.example.com", fakeReader{f}))
+	f.host = httptest.NewServer(New(db, f.service, "https://rede.example.com", fakeReader{f}, zabbix.New()))
 	t.Cleanup(f.host.Close)
 	return f
 }

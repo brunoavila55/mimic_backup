@@ -8,6 +8,7 @@ import { Button, buttonClass, checkboxClass, cx, Dialog, Input, PageHeader, Quer
 import { api } from '../lib/api'
 import { AccessDialog, accessesQuery, canManageAccess, snmpRefresh } from '../components/snmp'
 import { ZabbixDialog, zabbixAddress, zabbixQuery } from '../components/zabbix'
+import { UNMSettings } from '../components/unm'
 import { TwoFactor } from '../components/two-factor'
 import { fmtAgo, fmtDate, fold, plural } from '../lib/format'
 import { useTitle } from '../lib/hooks'
@@ -232,6 +233,7 @@ const actionText = {
   ligacao_criada: 'criou uma ligação', ligacao_atualizada: 'editou uma ligação', ligacao_completada: 'completou uma ligação', ligacao_confirmada: 'confirmou uma ligação', ligacao_rejeitada: 'rejeitou uma ligação', ligacao_removida: 'apagou uma ligação', sugestoes_geradas: 'procurou ligações', vizinhos_lidos: 'leu os vizinhos de',
   mapa_criado: 'criou o mapa', mapa_renomeado: 'renomeou o mapa para', mapa_apagado: 'apagou o mapa', tv_criada: 'criou um endereço de TV para', tv_cancelada: 'cancelou o endereço de TV', ping_ligado: 'ligou o ping de', ping_desligado: 'desligou o ping de',
   snmp_criado: 'criou o acesso SNMP', snmp_atualizado: 'editou o acesso SNMP', snmp_apagado: 'apagou o acesso SNMP', snmp_ligado: 'ligou o monitoramento de', snmp_desligado: 'desligou o monitoramento de', snmp_em_varios: 'ligou equipamentos no acesso SNMP', zabbix_criado: 'conectou o servidor Zabbix', zabbix_atualizado: 'editou o servidor Zabbix', zabbix_apagado: 'apagou o servidor Zabbix', zabbix_ligado: 'ligou equipamentos no Zabbix', 'mcp.consultar_medicoes': 'consultou as medidas',
+  unm_ligado: 'ligou o FTP do UNM2000 para', unm_desligado: 'desligou o FTP do UNM2000', unm_atualizado: 'editou o FTP do UNM2000', unm_senha: 'gerou outra senha para o UNM2000', unm_baixado: 'baixou o arquivo do UNM2000', unm_apagado: 'apagou o arquivo do UNM2000',
   caminho_criado: 'criou um caminho', caminho_atualizado: 'editou um caminho', caminho_removido: 'apagou um caminho', caminhos_reordenados: 'mudou a ordem dos caminhos',
   achado_status_alterado: 'mudou a situação de um achado', achado_status_desfeito: 'desfez a mudança de um achado',
   consulta_livre_ligada: 'ligou a consulta livre em', consulta_livre_desligada: 'desligou a consulta livre em',
@@ -470,6 +472,7 @@ const GROUPS = [
   ['Coleta', [
     { id: 'credentials', label: 'Credenciais', Page: Credentials, can: 'manage_operations' },
     { id: 'routines', label: 'Rotinas', Page: Routines, can: 'manage_operations' },
+    { id: 'unm', label: 'UNM2000', Page: UNMSettings, can: 'manage_system' },
     { id: 'alerts', label: 'Alertas', Page: Alerts, can: 'manage_system' },
   ]],
   ['Cópia externa', [

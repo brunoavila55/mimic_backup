@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -30,6 +31,7 @@ import (
 	"mimic/internal/network/nodes"
 	"mimic/internal/network/queue"
 	"mimic/internal/network/store"
+	"mimic/internal/network/unm"
 	"mimic/pkg/crypto"
 )
 
@@ -83,8 +85,8 @@ func cmpOr(v, def string) string {
 
 // New applies the migrations and starts the synchronization with Mimic's nodes, until ctx ends.
 // device is how Mimic enters a device to read it, host how it pings and tells people, and snmp and
-// zabbix how it reads measures: this module never does it by itself.
-func New(ctx context.Context, dsn string, device diagnostics.Device, host monitor.Host, snmp metrics.Reader, zabbix metrics.Zabbix) (*Module, error) {
+// zabbix how it reads measures: this module never does it by itself. ftp receives the backups of UNM2000.
+func New(ctx context.Context, dsn string, device diagnostics.Device, host monitor.Host, snmp metrics.Reader, zabbix metrics.Zabbix, ftp unm.FTP) (*Module, error) {
 	log := slog.Default().With("module", "network")
 	base, err := baseURL(log)
 	if err != nil {
@@ -93,7 +95,8 @@ func New(ctx context.Context, dsn string, device diagnostics.Device, host monito
 	encryption, err1 := key("NETWORK_ENCRYPTION_KEY", "mimic/network/originals")
 	redaction, err2 := key("NETWORK_REDACTION_KEY", "mimic/network/redaction")
 	tokens, err3 := crypto.DeriveKey("mimic/network/tokens")
-	if err := errors.Join(err1, err2, err3); err != nil {
+	received, err4 := crypto.DeriveKey("mimic/network/unm")
+	if err := errors.Join(err1, err2, err3, err4); err != nil {
 		return nil, err
 	}
 	if err := store.Migrate(ctx, dsn); err != nil {
@@ -121,12 +124,14 @@ func New(ctx context.Context, dsn string, device diagnostics.Device, host monito
 	diagnose := diagnostics.New(backups, device)
 	pings := monitor.New(db, host, log)
 	measures := metrics.New(db, snmp, zabbix, log)
+	fromUNM := unm.New(db, received, filepath.Join(cmpOr(os.Getenv("DATA_DIR"), "data"), "unm"), ftp, log)
 	srv := &httpapi.Server{
 		Cfg: &httpapi.Config{AppBaseURL: base, EncryptionKey: encryption, RedactionHMACKey: redaction, MaxUploadBytes: maxUpload},
 		DB:  db, Q: store.New(db), Auth: service, Log: log, MCP: mcpserver.New(db, service, base, diagnose, zabbix), Zabbix: zabbix,
 		Confirm: diagnose.Confirm, Neighbors: diagnose.Neighbors, PingProblem: pings.Problem,
 		ReadMetrics: func(devices []int64) error { return measures.Start(ctx, devices) },
 		IPAM:        ipam.New(ctx, db),
+		UNM:         fromUNM, UNMPort: cmpOr(os.Getenv("FTP_PORT"), "2121"),
 	}
 	m := &Module{API: srv.API(), Public: srv.Public(), db: db, files: backups, log: log, ipam: srv.IPAM}
 	m.nodes = nodes.New(db, backups, log)
@@ -142,6 +147,7 @@ func New(ctx context.Context, dsn string, device diagnostics.Device, host monito
 	m.done.Go(func() { m.nodes.Run(ctx) })
 	m.done.Go(func() { pings.Run(ctx) })
 	m.done.Go(func() { measures.Run(ctx) })
+	m.done.Go(func() { fromUNM.Run(ctx) })
 	m.done.Go(func() { m.sweep(ctx, service, log) })
 	return m, nil
 }

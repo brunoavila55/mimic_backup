@@ -21,6 +21,7 @@ import (
 	"mimic/internal/network/ipam"
 	"mimic/internal/network/metrics"
 	"mimic/internal/network/store"
+	"mimic/internal/network/unm"
 )
 
 // Config has what the handlers need from Mimic.
@@ -46,6 +47,9 @@ type Server struct {
 	Neighbors func(ctx context.Context, nodeID int64) ([]diagnostics.Neighbor, error)
 	// Zabbix reads the servers that people registered.
 	Zabbix metrics.Zabbix
+	// UNM keeps the backups that UNM2000 sends, and UNMPort is the port that it must use.
+	UNM     *unm.Service
+	UNMPort string
 	// ReadMetrics reads devices now, without waiting for the next minute.
 	ReadMetrics func(devices []int64) error
 	// PingProblem is why pings are not being sent, or nil.
@@ -91,6 +95,7 @@ func (s *Server) API() http.Handler {
 			s.mapRoutes(r)
 			s.metricRoutes(r)
 			s.zabbixRoutes(r)
+			s.unmRoutes(r)
 			s.ipamRoutes(r)
 			s.findingRoutes(r)
 			s.caseRoutes(r)

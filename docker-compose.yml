@@ -27,6 +27,7 @@ services:
       retries: 3
     volumes:
       - mimic_uploads:/app/static/uploads
+      - mimic_data:/app/data
 
   db:
     image: postgres:19-alpine
@@ -62,3 +63,4 @@ volumes:
   mimic_pgdata19:
   mimic_pgdata: # PostgreSQL 15, kept as it was. Remove it only after checking the upgrade.
   mimic_uploads:
+  mimic_data: # files received from UNM2000, encrypted

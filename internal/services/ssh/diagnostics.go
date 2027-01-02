@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/crypto/ssh"
+
 	"mimic/internal/models"
 	"mimic/internal/services/ssh/vendors"
 )
@@ -18,23 +20,45 @@ type ErrDiagnostics string
 
 func (e ErrDiagnostics) Error() string { return string(e) }
 
-// Diagnose enters the device once and runs queries of the driver's fixed list. The raw text
-// may have secrets: whoever receives it must mask it. One refused query does not stop the others.
-func (s *SSHService) Diagnose(ctx context.Context, nodeID int64, kinds []string, address, iface string) ([]DiagnosticResult, error) {
+// visitNode loads what is needed to enter a device on request.
+func (s *SSHService) visitNode(ctx context.Context, nodeID int64) (*models.Node, vendors.Driver, error) {
 	var node models.Node
 	if err := s.DB.WithContext(ctx).Preload("Credential").Preload("AccessAgent").First(&node, nodeID).Error; err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if !node.Enabled {
-		return nil, ErrDiagnostics("A coleta por SSH deste equipamento está desligada.")
+		return nil, nil, ErrDiagnostics("A coleta por SSH deste equipamento está desligada.")
 	}
 	driver, err := vendors.GetDriver(node.Vendor)
 	if err != nil {
-		return nil, ErrDiagnostics("O diagnóstico ainda só existe para MikroTik.")
+		return nil, nil, errOnlyMikroTik
+	}
+	return &node, driver, nil
+}
+
+const errOnlyMikroTik = ErrDiagnostics("Por enquanto, só MikroTik aceita consultas.")
+
+// connectQuickly gives up before a backup would: a person and an AI app are waiting.
+func (s *SSHService) connectQuickly(node *models.Node) (*ssh.Client, error) {
+	quick := *s
+	quick.ConnectBudget = 45 * time.Second
+	client, err := quick.Connect(node)
+	if err != nil {
+		return nil, ErrDiagnostics(err.Error())
+	}
+	return client, nil
+}
+
+// Diagnose enters the device once and runs queries of the driver's fixed list. The raw text
+// may have secrets: whoever receives it must mask it. One refused query does not stop the others.
+func (s *SSHService) Diagnose(ctx context.Context, nodeID int64, kinds []string, address, iface string) ([]DiagnosticResult, error) {
+	node, driver, err := s.visitNode(ctx, nodeID)
+	if err != nil {
+		return nil, err
 	}
 	provider, ok := driver.(vendors.DiagnosticsProvider)
 	if !ok {
-		return nil, ErrDiagnostics("O diagnóstico ainda só existe para MikroTik.")
+		return nil, errOnlyMikroTik
 	}
 	target, err := vendors.ParseTarget(address, iface)
 	if err != nil {
@@ -46,12 +70,9 @@ func (s *SSHService) Diagnose(ctx context.Context, nodeID int64, kinds []string,
 			return nil, ErrDiagnostics(kind + ": " + err.Error())
 		}
 	}
-	// Shorter than a backup: a person and an AI app are waiting for the answer.
-	quick := *s
-	quick.ConnectBudget = 45 * time.Second
-	client, err := quick.Connect(&node)
+	client, err := s.connectQuickly(node)
 	if err != nil {
-		return nil, ErrDiagnostics(err.Error())
+		return nil, err
 	}
 	defer client.Close()
 	defer context.AfterFunc(ctx, func() { client.Close() })()

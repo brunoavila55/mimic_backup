@@ -37,6 +37,7 @@ func (s *server) register() {
 	add(s, "registrar_ligacao", "Registre uma sugestão ou uma ligação informada pelo usuário na conversa. Use ligacao_id para preencher somente campos vazios.", true, s.link)
 	add(s, "listar_achados", "Liste achados inclusive falsos positivos e riscos aceitos. Filtre por situação ou equipamento.", false, s.findings)
 	add(s, "diagnosticar_equipamento", "Consulte agora o log e o estado de um MikroTik, quando a pessoa relatar um problema. O Mimic entra por SSH, faz de 1 a 5 consultas de uma lista fixa, só de leitura, e devolve o texto com as senhas mascaradas. Não aceita comandos. Peça de uma vez as consultas de que precisa.", true, s.diagnostic)
+	add(s, "consultar_equipamento", "Rode de 1 a 5 comandos de consulta em um MikroTik com consulta_livre ligada (veja em resumo_dispositivo), quando diagnosticar_equipamento não bastar. Só print dos menus de estado, monitor com once, /ping e /tool traceroute. Filtre tabelas grandes com where. O Mimic recusa o que altera, reinicia, grava arquivo ou roda script. Nunca tente contornar uma recusa.", true, s.query)
 	add(s, "listar_casos", "Liste problemas já investigados, com a causa e o que a pessoa respondeu. Consulte antes de investigar, o mesmo problema pode ter acontecido.", false, s.cases)
 	add(s, "ler_caso", "Leia um caso inteiro: consultas feitas, causa, evidências e correção.", false, s.readCase)
 	add(s, "abrir_caso", "Abra um caso quando a pessoa relatar um problema na rede. Informe os equipamentos envolvidos e use caso_id em diagnosticar_equipamento.", true, s.openCase)

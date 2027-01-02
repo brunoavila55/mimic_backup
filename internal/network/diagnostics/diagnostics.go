@@ -1,5 +1,5 @@
 // Package diagnostics answers, on request, how a device is now: its log and state. Who enters
-// the device is Mimic, through Collect. This package only masks what came back, and stores nothing.
+// the device is Mimic, through Device. This package only masks what came back, and stores nothing.
 package diagnostics
 
 import (
@@ -14,15 +14,26 @@ import (
 )
 
 // Result is the answer of the device to one query, or why there is none.
-type Result struct{ Kind, Text, Error string }
+type Result struct {
+	Kind, Text, Error string
+	Partial           bool // cut by size or time
+}
 
 // Refusal is a reason that is safe to show.
 type Refusal string
 
 func (e Refusal) Error() string { return string(e) }
 
-// Collect runs fixed queries on a node. Expected failures come as a Refusal.
-type Collect func(ctx context.Context, nodeID int64, kinds []string, address, iface string) ([]Result, error)
+// Device is how Mimic enters a node, only to read. Expected failures come as a Refusal.
+type Device struct {
+	// Collect runs fixed queries.
+	Collect func(ctx context.Context, nodeID int64, kinds []string, address, iface string) ([]Result, error)
+	// Check refuses commands that do more than read, without entering. It returns them as they will run.
+	Check func(ctx context.Context, nodeID int64, commands []string) ([]string, error)
+	// Query checks the commands again, confirms that the user only reads and runs them. Kind is
+	// the command. Without commands, it only confirms the user.
+	Query func(ctx context.Context, nodeID int64, commands []string) ([]Result, error)
+}
 
 // Request chooses queries. The filters are only for the log.
 type Request struct {
@@ -34,9 +45,10 @@ type Request struct {
 
 // Answer is masked. Lines of the log go from the oldest to the newest.
 type Answer struct {
-	Kind  string
-	Lines []string
-	Error string
+	Kind    string
+	Lines   []string
+	Error   string
+	Partial bool
 }
 
 const (
@@ -47,11 +59,11 @@ const (
 // Service asks and masks.
 type Service struct {
 	backups *backup.Service
-	collect Collect
+	device  Device
 }
 
 // New creates a Service.
-func New(backups *backup.Service, collect Collect) *Service { return &Service{backups, collect} }
+func New(backups *backup.Service, device Device) *Service { return &Service{backups, device} }
 
 type masker func([]string) redact.Result
 
@@ -63,7 +75,7 @@ func (s *Service) Run(ctx context.Context, nodeID int64, in Request) ([]Answer, 
 		// Right after the log, because its lines of today have no date.
 		kinds, clockOnly = slices.Insert(kinds, i+1, "relogio"), true
 	}
-	results, err := s.collect(ctx, nodeID, kinds, in.Address, in.Interface)
+	results, err := s.device.Collect(ctx, nodeID, kinds, in.Address, in.Interface)
 	if err != nil {
 		return nil, err
 	}
@@ -98,6 +110,48 @@ func (s *Service) Run(ctx context.Context, nodeID int64, in Request) ([]Answer, 
 		answers = append(answers, a)
 	}
 	return answers, nil
+}
+
+// Check refuses commands that do more than read.
+func (s *Service) Check(ctx context.Context, nodeID int64, commands []string) ([]string, error) {
+	return s.device.Check(ctx, nodeID, commands)
+}
+
+// Confirm enters the device only to see that its user cannot change anything.
+func (s *Service) Confirm(ctx context.Context, nodeID int64) error {
+	_, err := s.device.Query(ctx, nodeID, nil)
+	return err
+}
+
+// Query enters the device once and returns one answer for each command.
+func (s *Service) Query(ctx context.Context, nodeID int64, commands []string) ([]Answer, error) {
+	results, err := s.device.Query(ctx, nodeID, commands)
+	if err != nil {
+		return nil, err
+	}
+	mask, err := s.backups.Masker(ctx)
+	if err != nil {
+		return nil, err
+	}
+	answers := make([]Answer, len(results))
+	for i, r := range results {
+		answers[i] = Answer{Kind: r.Kind, Lines: []string{}, Partial: r.Partial}
+		if r.Error != "" {
+			answers[i].Error = strings.Join(maskLines(strings.Split(r.Error, "\n"), mask), " ")
+		} else if text := strings.TrimRight(strings.ReplaceAll(r.Text, "\r", ""), " \n"); text != "" {
+			answers[i].Lines = maskLines(strings.Split(text, "\n"), mask)
+		}
+	}
+	return answers, nil
+}
+
+// Hide masks a text written by an AI before it is stored, such as a refused command.
+func (s *Service) Hide(ctx context.Context, text string) (string, error) {
+	mask, err := s.backups.Masker(ctx)
+	if err != nil {
+		return "", err
+	}
+	return strings.Join(maskLines(strings.Split(text, "\n"), mask), " "), nil
 }
 
 // People sometimes type the password in the field of the user.

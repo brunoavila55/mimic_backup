@@ -2,6 +2,14 @@
 
 ## Não lançado
 
+### Consulta livre
+
+- Em um MikroTik com a consulta livre ligada, o Claude e o ChatGPT podem escrever comandos de consulta: `print` dos menus de estado, `monitor` com `once`, `ping` e `traceroute` com limite. O Mimic confere cada comando antes de entrar e recusa o que altera, reinicia, grava arquivo ou roda script.
+- A consulta livre vem desligada. Ligue na ficha do equipamento, na aba IA. O Mimic testa o usuário e só liga se ele for de um grupo sem `write`, `policy` e `ftp`, como o grupo `read`. O teste se repete a cada visita.
+- Tabelas grandes, como rotas, conexões e clientes, só com filtro ou contagem. A leitura para em 30 segundos ou 128 KB por comando.
+- As senhas são mascaradas antes de a resposta sair. Menus que mostram senhas ficam de fora.
+- O histórico mostra cada comando, quem pediu, quando e o que foi recusado.
+
 ### Casos
 
 - Quando você pede para a IA investigar um problema, ela abre um caso em IA → Casos. Enquanto investiga, a tela mostra cada consulta feita nos equipamentos. No fim, ficam a causa provável, a prova, a correção sugerida, como desfazer e o que não deu para conferir.

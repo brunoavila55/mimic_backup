@@ -125,19 +125,7 @@ func main() {
 	// Network map, configuration analysis and AI connections
 	networkCtx, stopNetwork := context.WithCancel(context.Background())
 	defer stopNetwork()
-	sshService := &ssh.SSHService{DB: db}
-	networkModule, err := network.New(networkCtx, dsn, func(ctx context.Context, nodeID int64, kinds []string, address, iface string) ([]diagnostics.Result, error) {
-		collected, err := sshService.Diagnose(ctx, nodeID, kinds, address, iface)
-		var refused ssh.ErrDiagnostics
-		if errors.As(err, &refused) {
-			return nil, diagnostics.Refusal(refused)
-		}
-		results := make([]diagnostics.Result, len(collected))
-		for i, r := range collected {
-			results[i] = diagnostics.Result(r)
-		}
-		return results, err
-	})
+	networkModule, err := network.New(networkCtx, dsn, deviceReader(&ssh.SSHService{DB: db}))
 	if err != nil {
 		log.Fatalf("failed to start the network module: %v", err)
 	}
@@ -464,5 +452,38 @@ func main() {
 	networkModule.Close()
 	if err := sqlDB.Close(); err != nil {
 		log.Printf("[Database] Failed to close connection pool: %v", err)
+	}
+}
+
+// deviceReader lends the SSH access of Mimic to the network module, which has none.
+func deviceReader(service *ssh.SSHService) diagnostics.Device {
+	translate := func(err error) error {
+		var refused ssh.ErrDiagnostics
+		if errors.As(err, &refused) {
+			return diagnostics.Refusal(refused)
+		}
+		return err
+	}
+	return diagnostics.Device{
+		Collect: func(ctx context.Context, nodeID int64, kinds []string, address, iface string) ([]diagnostics.Result, error) {
+			collected, err := service.Diagnose(ctx, nodeID, kinds, address, iface)
+			results := make([]diagnostics.Result, len(collected))
+			for i, r := range collected {
+				results[i] = diagnostics.Result{Kind: r.Kind, Text: r.Text, Error: r.Error}
+			}
+			return results, translate(err)
+		},
+		Check: func(ctx context.Context, nodeID int64, commands []string) ([]string, error) {
+			safe, err := service.CheckQueries(ctx, nodeID, commands)
+			return safe, translate(err)
+		},
+		Query: func(ctx context.Context, nodeID int64, commands []string) ([]diagnostics.Result, error) {
+			answers, err := service.Query(ctx, nodeID, commands)
+			results := make([]diagnostics.Result, len(answers))
+			for i, r := range answers {
+				results[i] = diagnostics.Result{Kind: r.Command, Text: r.Text, Error: r.Error, Partial: r.Partial}
+			}
+			return results, translate(err)
+		},
 	}
 }

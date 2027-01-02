@@ -27,7 +27,8 @@ type fixture struct {
 	db      *pgxpool.Pool
 	service *auth.Service
 	host    *httptest.Server
-	answer  Diagnose
+	answer  func(context.Context, int64, diagnostics.Request) ([]diagnostics.Answer, error)
+	device  Reader // for free queries
 }
 
 func setup(t *testing.T) *fixture {
@@ -36,12 +37,27 @@ func setup(t *testing.T) *fixture {
 	f := &fixture{t: t, db: db, service: auth.NewService(db, []byte("synthetic-test"))}
 	f.exec(`INSERT INTO public.users(username) VALUES ('ana');
  INSERT INTO devices(name,role) VALUES ('core-a','core'),('core-b','borda'),('HELD-HOST','outro')`)
-	f.host = httptest.NewServer(New(db, f.service, "https://rede.example.com", func(ctx context.Context, id int64, in diagnostics.Request) ([]diagnostics.Answer, error) {
-		return f.answer(ctx, id, in)
-	}))
+	f.host = httptest.NewServer(New(db, f.service, "https://rede.example.com", fakeReader{f}))
 	t.Cleanup(f.host.Close)
 	return f
 }
+
+// fakeReader answers what each test decides.
+type fakeReader struct{ f *fixture }
+
+func (r fakeReader) Run(ctx context.Context, id int64, in diagnostics.Request) ([]diagnostics.Answer, error) {
+	return r.f.answer(ctx, id, in)
+}
+func (r fakeReader) Check(ctx context.Context, id int64, commands []string) ([]string, error) {
+	return r.f.device.Check(ctx, id, commands)
+}
+func (r fakeReader) Query(ctx context.Context, id int64, commands []string) ([]diagnostics.Answer, error) {
+	return r.f.device.Query(ctx, id, commands)
+}
+func (r fakeReader) Hide(ctx context.Context, text string) (string, error) {
+	return r.f.device.Hide(ctx, text)
+}
+
 func (f *fixture) exec(sql string, args ...any) {
 	f.t.Helper()
 	if _, err := f.db.Exec(f.t.Context(), sql, args...); err != nil {

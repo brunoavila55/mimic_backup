@@ -95,17 +95,16 @@ func (s *server) concludeCase(ctx context.Context, c call, in cases.Conclusion) 
 	return object{"caso_id": in.ID, "situacao": "aguardando", "aviso": "O caso ficou no Mimic, em IA, Casos. Só uma pessoa aplica a correção e encerra o caso."}, nil
 }
 
-// recordChecks writes in the case what was asked, with the ID that concluir_caso will cite.
-func (s *server) recordChecks(ctx context.Context, c call, in diagnosticInput, device int64, answers []diagnostics.Answer) ([]int64, error) {
+// recordChecks writes in the case, when there is one, what was asked. It returns the ID that
+// concluir_caso will cite. name tells the kind and the target of each answer.
+func (s *server) recordChecks(ctx context.Context, c call, caseID, device int64, answers []diagnostics.Answer, name func(string) (kind, target string)) ([]int64, error) {
+	if caseID == 0 {
+		return nil, nil
+	}
 	queries := make([]cases.Query, len(answers))
 	for i, a := range answers {
-		queries[i] = cases.Query{Kind: a.Kind, Failed: a.Error != ""}
-		switch a.Kind {
-		case "rota", "ping":
-			queries[i].Target = in.Address
-		case "trafego", "porta":
-			queries[i].Target = in.Interface
-		}
+		queries[i].Kind, queries[i].Target = name(a.Kind)
+		queries[i].Failed = a.Error != ""
 	}
-	return cases.Record(ctx, s.db, c.ID, in.Case, device, queries)
+	return cases.Record(ctx, s.db, c.ID, caseID, device, queries)
 }

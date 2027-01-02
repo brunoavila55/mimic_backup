@@ -14,10 +14,16 @@ import (
 	"mimic/internal/network/audit"
 	"mimic/internal/network/cases"
 	"mimic/internal/network/diagnostics"
+	"mimic/internal/network/store"
 )
 
-// Diagnose reads the log and the state of a node, already masked.
-type Diagnose func(ctx context.Context, nodeID int64, in diagnostics.Request) ([]diagnostics.Answer, error)
+// Reader reads the log and the state of a node. The answers are already masked.
+type Reader interface {
+	Run(ctx context.Context, nodeID int64, in diagnostics.Request) ([]diagnostics.Answer, error)
+	Check(ctx context.Context, nodeID int64, commands []string) ([]string, error)
+	Query(ctx context.Context, nodeID int64, commands []string) ([]diagnostics.Answer, error)
+	Hide(ctx context.Context, text string) (string, error)
+}
 
 var diagnosticKinds = []string{"log", "relogio", "recursos", "processador", "saude", "interfaces", "erros_portas", "enderecos", "vizinhos",
 	"arp", "ospf", "bgp", "rota_padrao", "rota", "ping", "trafego", "porta", "sessoes_ppp", "conexoes"}
@@ -89,46 +95,74 @@ func (s *server) diagnostic(ctx context.Context, c call, in diagnosticInput) (an
 	if err != nil {
 		return nil, err
 	}
-	id, err := s.resolve(ctx, in.device, false)
+	id, node, err := s.visit(ctx, in.device, in.Case)
 	if err != nil {
 		return nil, err
 	}
-	node, err := s.q.MCPNode(ctx, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, advice("Este equipamento não tem coleta por SSH ou o backup atual ainda não foi liberado.")
+	if !s.busy.enter(node.ID) {
+		return nil, errBusy
 	}
-	if err != nil {
-		return nil, err
-	}
-	if in.Case != 0 { // before the visit, so a wrong case does not cost one
-		if err := s.caseVisible(ctx, in.Case); err != nil {
-			return nil, err
-		}
-		if err := cases.Ready(ctx, s.db, in.Case); err != nil {
-			return nil, err
-		}
-	}
-	if !s.busy.enter(node) {
-		return nil, advice("Já há uma consulta em andamento neste equipamento. Aguarde a resposta dela.")
-	}
-	defer s.busy.leave(node)
+	defer s.busy.leave(node.ID)
 	if err := audit.Log(ctx, s.q, audit.Actor{TokenID: c.ID}, "mcp.acesso_ao_equipamento", "", object{"dispositivo_id": id, "consultas": in.Kinds}); err != nil {
 		return nil, err
 	}
-	answers, err := s.diagnose(ctx, node, diagnostics.Request{Kinds: in.Kinds, Address: in.Address, Interface: in.Interface, Text: in.Text, Topic: in.Topic, Since: since, Until: until})
-	var refusal diagnostics.Refusal
-	if errors.As(err, &refusal) {
-		return nil, advice(refusal)
+	answers, err := s.reader.Run(ctx, node.ID, diagnostics.Request{Kinds: in.Kinds, Address: in.Address, Interface: in.Interface, Text: in.Text, Topic: in.Topic, Since: since, Until: until})
+	if err != nil {
+		return nil, shown(err)
 	}
+	checks, err := s.recordChecks(ctx, c, in.Case, id, answers, func(kind string) (string, string) {
+		switch kind {
+		case "rota", "ping":
+			return kind, in.Address
+		case "trafego", "porta":
+			return kind, in.Interface
+		}
+		return kind, ""
+	})
 	if err != nil {
 		return nil, err
 	}
-	var checks []int64
-	if in.Case != 0 {
-		if checks, err = s.recordChecks(ctx, c, in, id, answers); err != nil {
-			return nil, err
+	return object{"dispositivo_id": id, "consultado_em": time.Now(), "respostas": replies(answers, checks)}, nil
+}
+
+const errBusy = advice("Já há uma consulta em andamento neste equipamento. Aguarde a resposta dela.")
+
+// shown passes on the refusals that were written to be read.
+func shown(err error) error {
+	var refusal diagnostics.Refusal
+	if errors.As(err, &refusal) {
+		return advice(refusal)
+	}
+	return err
+}
+
+// visit finds the node behind a device the AI can see. The case, when there is one, is checked
+// before entering, so a wrong one does not cost a visit.
+func (s *server) visit(ctx context.Context, d device, caseID int64) (int64, store.MCPNodeRow, error) {
+	id, err := s.resolve(ctx, d, false)
+	if err != nil {
+		return 0, store.MCPNodeRow{}, err
+	}
+	node, err := s.q.MCPNode(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = advice("Este equipamento não tem coleta por SSH ou o backup atual ainda não foi liberado.")
+	}
+	if err != nil {
+		return 0, node, err
+	}
+	if caseID != 0 {
+		if err := s.caseVisible(ctx, caseID); err != nil {
+			return 0, node, err
+		}
+		if err := cases.Ready(ctx, s.db, caseID); err != nil {
+			return 0, node, err
 		}
 	}
+	return id, node, nil
+}
+
+// replies shares the size of the reply among the answers.
+func replies(answers []diagnostics.Answer, checks []int64) []object {
 	list := make([]object, len(answers))
 	for i, a := range answers {
 		item := object{"consulta": a.Kind}
@@ -140,6 +174,9 @@ func (s *server) diagnostic(ctx context.Context, c call, in diagnosticInput) (an
 		} else {
 			lines, omitted := cut(a.Lines, (maxReply-3000)/len(answers), a.Kind == "log")
 			item["linhas"] = lines
+			if a.Partial {
+				item["aviso"] = "O Mimic parou de ler, porque a resposta era longa ou demorada. Filtre mais."
+			}
 			if omitted > 0 {
 				item["linhas_omitidas"] = omitted
 				item["aviso"] = "Resposta cortada. Faça esta consulta sozinha."
@@ -150,7 +187,7 @@ func (s *server) diagnostic(ctx context.Context, c call, in diagnosticInput) (an
 		}
 		list[i] = item
 	}
-	return object{"dispositivo_id": id, "consultado_em": time.Now(), "respostas": list}, nil
+	return list
 }
 
 // cut keeps whole lines within the budget in bytes, from the start when the newest are at the end.

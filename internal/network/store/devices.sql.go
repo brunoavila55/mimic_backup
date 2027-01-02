@@ -15,7 +15,7 @@ import (
 const createDevice = `-- name: CreateDevice :one
 INSERT INTO devices (name, role, vendor, model, os_version, serial, hostname, site_id, ai_visible)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING id, name, vendor, model, os_version, serial, hostname, role, site_id, node_id, node_name, node_backup_id, created_at, updated_at, ai_visible
+RETURNING id, name, vendor, model, os_version, serial, hostname, role, site_id, node_id, node_name, node_backup_id, created_at, updated_at, ai_visible, live_query
 `
 
 type CreateDeviceParams struct {
@@ -59,6 +59,7 @@ func (q *Queries) CreateDevice(ctx context.Context, arg CreateDeviceParams) (Dev
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.AiVisible,
+		&i.LiveQuery,
 	)
 	return i, err
 }
@@ -119,7 +120,7 @@ func (q *Queries) GetCurrentBackupID(ctx context.Context, deviceID *int64) (int6
 }
 
 const getDevice = `-- name: GetDevice :one
-SELECT id, name, vendor, model, os_version, serial, hostname, role, site_id, node_id, node_name, node_backup_id, created_at, updated_at, ai_visible
+SELECT id, name, vendor, model, os_version, serial, hostname, role, site_id, node_id, node_name, node_backup_id, created_at, updated_at, ai_visible, live_query
 FROM devices
 WHERE id = $1
 `
@@ -143,6 +144,7 @@ func (q *Queries) GetDevice(ctx context.Context, id int64) (Device, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.AiVisible,
+		&i.LiveQuery,
 	)
 	return i, err
 }
@@ -225,7 +227,8 @@ SELECT
   cb.id AS current_backup_id,
   COALESCE(pa.path_kind, '')::text AS path_kind,
   COALESCE(la.link_count, 0)::int AS link_count,
-  d.node_id
+  d.node_id,
+  d.live_query
 FROM devices d
 LEFT JOIN sites s ON s.id = d.site_id
 LEFT JOIN current_backup cb ON cb.device_id = d.id
@@ -256,6 +259,7 @@ type GetDeviceEnrichedRow struct {
 	PathKind        string     `json:"path_kind"`
 	LinkCount       int32      `json:"link_count"`
 	NodeID          *int64     `json:"node_id"`
+	LiveQuery       bool       `json:"live_query"`
 }
 
 func (q *Queries) GetDeviceEnriched(ctx context.Context, id int64) (GetDeviceEnrichedRow, error) {
@@ -281,6 +285,7 @@ func (q *Queries) GetDeviceEnriched(ctx context.Context, id int64) (GetDeviceEnr
 		&i.PathKind,
 		&i.LinkCount,
 		&i.NodeID,
+		&i.LiveQuery,
 	)
 	return i, err
 }
@@ -828,6 +833,20 @@ func (q *Queries) SetDevicesSite(ctx context.Context, arg SetDevicesSiteParams) 
 	return result.RowsAffected(), nil
 }
 
+const setLiveQuery = `-- name: SetLiveQuery :exec
+UPDATE devices SET live_query = $2, updated_at = now() WHERE id = $1
+`
+
+type SetLiveQueryParams struct {
+	ID        int64 `json:"id"`
+	LiveQuery bool  `json:"live_query"`
+}
+
+func (q *Queries) SetLiveQuery(ctx context.Context, arg SetLiveQueryParams) error {
+	_, err := q.db.Exec(ctx, setLiveQuery, arg.ID, arg.LiveQuery)
+	return err
+}
+
 const siteExists = `-- name: SiteExists :one
 SELECT EXISTS(SELECT 1 FROM sites WHERE id = $1)
 `
@@ -853,7 +872,7 @@ SET
   ai_visible = $10,
   updated_at = now()
 WHERE id = $1
-RETURNING id, name, vendor, model, os_version, serial, hostname, role, site_id, node_id, node_name, node_backup_id, created_at, updated_at, ai_visible
+RETURNING id, name, vendor, model, os_version, serial, hostname, role, site_id, node_id, node_name, node_backup_id, created_at, updated_at, ai_visible, live_query
 `
 
 type UpdateDeviceParams struct {
@@ -899,6 +918,7 @@ func (q *Queries) UpdateDevice(ctx context.Context, arg UpdateDeviceParams) (Dev
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.AiVisible,
+		&i.LiveQuery,
 	)
 	return i, err
 }

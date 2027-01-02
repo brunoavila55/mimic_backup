@@ -35,7 +35,7 @@ func TestRunMasksAndFilters(t *testing.T) {
 	db := testdb.New(t)
 	key := []byte(strings.Repeat("k", 32))
 	var asked []string
-	s := New(backup.New(db, key, key, 1<<20), func(_ context.Context, _ int64, kinds []string, _, _ string) ([]Result, error) {
+	s := New(backup.New(db, key, key, 1<<20), Device{Collect: func(_ context.Context, _ int64, kinds []string, _, _ string) ([]Result, error) {
 		asked = kinds
 		return []Result{
 			{Kind: "log", Text: `10:00:00 ospf,error neighbor down
@@ -48,7 +48,7 @@ func TestRunMasksAndFilters(t *testing.T) {
 			{Kind: "relogio", Text: "time: 12:00:00\ndate: 2026-12-31\ngmt-offset: -03:00"},
 			{Kind: "interfaces", Text: " 0 R ;;; uplink senha Segr3do!D outra\r\n     name=\"ether1\" mtu=1500\r\n"},
 			{Kind: "bgp", Error: "recusado"}}, nil
-	})
+	}})
 	run := func(in Request) []Answer {
 		t.Helper()
 		in.Kinds = []string{"log", "interfaces", "bgp"}

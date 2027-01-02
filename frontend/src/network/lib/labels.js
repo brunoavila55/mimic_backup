@@ -16,7 +16,7 @@ export const confidenceLabel = { alta: 'Confiança alta', media: 'Confiança mé
 export const checkLabel = {
   log: 'Log', relogio: 'Relógio', recursos: 'Recursos', processador: 'Processador', saude: 'Temperatura e energia', interfaces: 'Estado das portas', erros_portas: 'Erros das portas',
   enderecos: 'Endereços IP', vizinhos: 'Vizinhos', arp: 'Tabela ARP', ospf: 'OSPF', bgp: 'BGP', rota_padrao: 'Rota padrão', rota: 'Rota para', ping: 'Ping para',
-  trafego: 'Tráfego da porta', porta: 'Link e sinal da porta', sessoes_ppp: 'Clientes conectados', conexoes: 'Conexões',
+  trafego: 'Tráfego da porta', porta: 'Link e sinal da porta', sessoes_ppp: 'Clientes conectados', conexoes: 'Conexões', comando: '',
 }
 
 export const ROLES = ['core', 'borda', 'bng', 'cgnat', 'acesso', 'olt', 'switch', 'cpe', 'outro']

@@ -107,7 +107,7 @@ func (s *SSHService) Connect(node *models.Node) (*ssh.Client, error) {
 	if node.SSHPrivateKey != "" {
 		signer, err := ssh.ParsePrivateKey([]byte(node.SSHPrivateKey))
 		if err != nil {
-			return nil, fmt.Errorf("failed to parse private key: %v", err)
+			return nil, fmt.Errorf("A chave privada guardada não é válida: %v", err)
 		}
 		authMethods = append(authMethods, ssh.PublicKeys(signer))
 	} else {
@@ -130,7 +130,7 @@ func (s *SSHService) Connect(node *models.Node) (*ssh.Client, error) {
 		password, err := crypto.Decrypt(encPass)
 		if err != nil {
 			if !allowLegacyPlaintext {
-				return nil, fmt.Errorf("failed to decrypt SSH password: %w", err)
+				return nil, fmt.Errorf("O Mimic não conseguiu abrir a senha guardada. Salve a credencial de novo: %w", err)
 			}
 			// AccessAgent is a legacy model whose existing rows may still be plaintext.
 			password = encPass

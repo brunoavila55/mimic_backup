@@ -123,6 +123,7 @@ type deviceDetailJSON struct {
 	NodeID    *int64           `json:"node_id"` // the Mimic node that sends its backups
 	Addresses []string         `json:"addresses"`
 	Paths     []devicePathJSON `json:"paths"`
+	LiveQuery bool             `json:"live_query"` // the AI may write read commands
 }
 
 type backupSummaryJSON struct {
@@ -322,6 +323,7 @@ func (s *Server) deviceRoutes(r chi.Router) {
 	r.Get("/devices/{id}", s.getDevice)
 	r.Patch("/devices/{id}", s.updateDevice)
 	r.Delete("/devices/{id}", s.deleteDevice)
+	r.Put("/devices/{id}/live-query", s.setLiveQuery)
 	r.Get("/devices/{id}/backups", s.listDeviceBackups)
 	r.Get("/devices/{id}/inventory", s.listDeviceInventory)
 	r.Get("/devices/{id}/interfaces", s.listDeviceInterfaces)
@@ -510,6 +512,7 @@ func (s *Server) getDevice(w http.ResponseWriter, r *http.Request) {
 		deviceJSON: device, NodeID: dev.NodeID,
 		Addresses: addrStrs,
 		Paths:     pathList,
+		LiveQuery: dev.LiveQuery,
 	})
 }
 

@@ -101,7 +101,11 @@ SELECT count(*)::int FROM cases WHERE status IN ('investigando','aguardando');
 
 -- name: ScrubCases :exec
 WITH k AS (
-  UPDATE case_checks SET result=replace(result,sqlc.arg(literal)::text,sqlc.arg(mask)::text) WHERE strpos(result,sqlc.arg(literal))>0
+  UPDATE case_checks SET result=replace(result,sqlc.arg(literal)::text,sqlc.arg(mask)::text),target=replace(target,sqlc.arg(literal),sqlc.arg(mask))
+  WHERE strpos(result||E'\n'||target,sqlc.arg(literal))>0
+), h AS ( -- commands written by the AI
+  UPDATE audit_log SET target=replace(target,sqlc.arg(literal),sqlc.arg(mask))
+  WHERE action IN ('mcp.comando_executado','mcp.comando_recusado') AND strpos(target,sqlc.arg(literal))>0
 ), e AS (
   UPDATE case_evidences SET note=replace(note,sqlc.arg(literal),sqlc.arg(mask)) WHERE strpos(note,sqlc.arg(literal))>0
 )

@@ -47,6 +47,7 @@ const mCPDevice = `-- name: MCPDevice :one
 SELECT jsonb_build_object('dispositivo_id',d.id,'nome',d.name,'funcao',d.role,'local',d.site,
  'marca',d.vendor,'modelo',d.model,'versao',d.os_version,'situacao',d.reading,
  'cobertura',d.coverage,'backup_id',d.backup_id,'versao_backup',d.version,
+ 'consulta_livre',(SELECT live_query FROM devices x WHERE x.id=d.id),
  'inventario',coalesce((SELECT jsonb_object_agg(i.kind,i.total) FROM (
   SELECT kind,count(*) AS total FROM inventory_items WHERE backup_id=d.backup_id GROUP BY kind
  ) i),'{}'),
@@ -298,17 +299,23 @@ func (q *Queries) MCPLinks(ctx context.Context, arg MCPLinksParams) ([]json.RawM
 }
 
 const mCPNode = `-- name: MCPNode :one
-SELECT n.id FROM mcp_devices m JOIN devices d ON d.id=m.id
+SELECT n.id,d.name,d.live_query FROM mcp_devices m JOIN devices d ON d.id=m.id
 JOIN public.nodes n ON n.id=d.node_id AND n.deleted_at IS NULL
 WHERE m.id=$1 AND m.backup_id IS NOT NULL
 `
 
+type MCPNodeRow struct {
+	ID        int64  `json:"id"`
+	Name      string `json:"name"`
+	LiveQuery bool   `json:"live_query"`
+}
+
 // The node behind a device the AI can see, to read its state on request.
-func (q *Queries) MCPNode(ctx context.Context, id int64) (int64, error) {
+func (q *Queries) MCPNode(ctx context.Context, id int64) (MCPNodeRow, error) {
 	row := q.db.QueryRow(ctx, mCPNode, id)
-	var id_2 int64
-	err := row.Scan(&id_2)
-	return id_2, err
+	var i MCPNodeRow
+	err := row.Scan(&i.ID, &i.Name, &i.LiveQuery)
+	return i, err
 }
 
 const mCPPartialRanges = `-- name: MCPPartialRanges :one

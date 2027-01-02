@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
@@ -9,10 +8,7 @@ export default defineConfig({
     proxy: {
       '/api': { target: 'http://localhost:3000', changeOrigin: false },
       '/static': { target: 'http://localhost:3000', changeOrigin: false },
-      '/nodes/import': { target: 'http://localhost:3000', changeOrigin: false },
       '/nodes/export': { target: 'http://localhost:3000', changeOrigin: false },
-      '/nodes/new': { target: 'http://localhost:3000', changeOrigin: false },
-      '^/nodes/[^/]+/edit': { target: 'http://localhost:3000', changeOrigin: false },
       '/settings': {
         target: 'http://localhost:3000', changeOrigin: false,
         bypass(req) {

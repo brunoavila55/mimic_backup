@@ -39,6 +39,7 @@ func TestHiddenDeviceDoesNotExistForAI(t *testing.T) {
 		{"comparar_backups", object{"backup_id_antigo": old, "backup_id_novo": current}},
 		{"buscar_configuracao", object{"texto": "ether1"}}, {"consultar_inventario", object{"dispositivo_id": 2}},
 		{"listar_caminhos", object{}}, {"mapear_vizinhanca", object{}}, {"mapear_vizinhanca", object{"dispositivo_id": 2}}, {"listar_achados", object{}},
+		{"consultar_portas", object{"texto": "ether1"}}, {"enderecos_livres", object{}},
 	}
 	seen := func() (n int) {
 		for _, x := range calls {
@@ -65,6 +66,7 @@ func TestHiddenDeviceDoesNotExistForAI(t *testing.T) {
 		"registrar_ligacao": {"dispositivo_a_id": 1, "dispositivo_b_id": 2, "interface_a": "ether9"},
 		"registrar_caminho": {"nome": "Outro", "tipo": "reserva", "dispositivo_ids": []int64{1, 2}},
 		"registrar_achado":  finding(current),
+		"nomear_sub_rede":   {"rede": "198.51.100.0/30", "nome": "x"},
 	} {
 		if r := c.invoke(tool, args); !r.IsError {
 			t.Errorf("%s accepted the hidden device", tool)
@@ -74,15 +76,8 @@ func TestHiddenDeviceDoesNotExistForAI(t *testing.T) {
 		t.Errorf("queue offered %v", next["backup_id"])
 	}
 
-	box := NewToolbox(f.db)
-	for tool, args := range map[string]string{"listar_dispositivos": `{}`, "resumo_dispositivo": `{"dispositivo_id":2}`, "consultar_portas": `{"texto":"ether1"}`, "mapear_vizinhanca": `{}`, "listar_caminhos": `{}`, "enderecos_livres": `{}`} {
-		out, _ := box.Call(t.Context(), 1, tool, json.RawMessage(args))
-		if strings.Contains(out, name) || strings.Contains(out, "TEXTO-CLIENTE") || strings.Contains(out, "198.51.100") {
-			t.Errorf("chat %s shows the hidden device: %s", tool, out)
-		}
-	}
 	// The person is told that one more device was not checked, because an address may be in use there.
-	if out, _ := box.Call(t.Context(), 1, "enderecos_livres", json.RawMessage(`{}`)); !strings.Contains(out, `"equipamentos_sem_leitura":1`) {
+	if out := reply(c.invoke("enderecos_livres", object{})); !strings.Contains(out, `equipamentos_sem_leitura\":1`) {
 		t.Errorf("hidden device not counted: %s", out)
 	}
 }

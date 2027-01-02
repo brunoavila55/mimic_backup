@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Check,
+  ChevronLeft,
   CircleAlert,
   CircleCheck,
   CircleDashed,
@@ -18,7 +19,9 @@ import {
   X,
 } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { copyText } from '../lib/clipboard'
+import { fmtNumber } from '../lib/format'
 import { collectionLabel, confidenceLabel, readingLabel, severityLabel, statusLabel } from '../lib/labels'
 
 export const cx = (...c) => c.filter(Boolean).join(' ')
@@ -27,15 +30,15 @@ export const cx = (...c) => c.filter(Boolean).join(' ')
 
 const buttonLook = {
   primary: 'bg-action text-on-action hover:bg-action-hover border-transparent',
-  secondary: 'bg-surface text-ink border-line-strong hover:bg-surface-3',
-  quiet: 'bg-transparent text-ink-2 border-transparent hover:bg-surface-3 hover:text-ink',
+  secondary: 'bg-transparent text-ink border-line-strong hover:bg-surface-3',
+  quiet: 'bg-transparent text-action border-transparent hover:bg-surface-3',
   danger: 'bg-surface text-danger border-danger hover:bg-danger-bg',
 }
 
 export const buttonClass = (look = 'secondary', size = 'md') =>
   cx(
     'inline-flex shrink-0 items-center justify-center gap-2 rounded-control border font-medium whitespace-nowrap transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-55',
-    size === 'sm' ? 'h-8 px-2.5 text-sm' : 'h-9 px-3.5 text-sm max-md:h-10',
+    size === 'sm' ? 'h-9 px-3 text-sm' : 'h-11 px-4 text-sm',
     buttonLook[look],
   )
 
@@ -55,7 +58,7 @@ export function IconButton({ icon: Icon, label, className, size = 18, ...rest })
       aria-label={label}
       title={label}
       className={cx(
-        'inline-grid size-9 shrink-0 place-items-center rounded-control text-ink-2 transition-colors duration-100 hover:bg-surface-3 hover:text-ink disabled:opacity-40',
+        'inline-grid size-10 shrink-0 place-items-center rounded-control text-ink-2 transition-colors duration-100 hover:bg-surface-3 hover:text-ink disabled:opacity-40',
         className,
       )}
       {...rest}
@@ -68,7 +71,7 @@ export function IconButton({ icon: Icon, label, className, size = 18, ...rest })
 /* ---------- fields ---------- */
 
 export const inputClass =
-  'h-9 w-full rounded-control border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-3 focus:outline-2 focus:outline-offset-0 focus:outline-focus max-md:h-10 max-md:text-[1rem]'
+  'h-11 w-full rounded-control border border-line-strong bg-canvas px-3 text-sm text-ink placeholder:text-ink-3 focus:outline-2 focus:outline-offset-0 focus:outline-focus max-md:text-[1rem]'
 
 export function Field({ label, hint, error, optional, children, className }) {
   const id = useId()
@@ -110,7 +113,7 @@ export function Segmented({ label, value, onChange, options, className }) {
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cx(
-            'inline-flex h-7.5 items-center gap-1.5 rounded-[4px] px-2.5 text-sm font-medium max-md:h-9',
+            'inline-flex h-9.5 items-center gap-1.5 rounded-[4px] px-3 text-sm font-medium',
             value === o.value ? 'bg-selected text-ink' : 'text-ink-2 hover:text-ink',
           )}
         >
@@ -207,8 +210,8 @@ const collectionLook = {
 export function CollectionBadge({ status = 'manual', children }) {
   const [Icon, color] = collectionLook[status]
   return (
-    <span className="inline-flex items-center gap-1.5 text-sm whitespace-nowrap">
-      <Icon size={16} className={cx('shrink-0', color)} aria-hidden />
+    <span className={cx('inline-flex items-center gap-1.5 text-sm whitespace-nowrap', color)}>
+      <Icon size={16} className="shrink-0" aria-hidden />
       <span>{collectionLabel[status]}{children}</span>
     </span>
   )
@@ -431,7 +434,7 @@ export function useAction() {
 
 export function PageHeader({ title, children, description }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-5 pb-3 lg:px-6">
+    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-6 pb-4 lg:px-8">
       <div className="min-w-0">
         <h1 className="text-xl font-semibold">{title}</h1>
         {description && <p className="mt-0.5 max-w-prose text-sm text-ink-2">{description}</p>}
@@ -454,3 +457,60 @@ export function Section({ title, action, children, className, flush }) {
     </section>
   )
 }
+
+/** Area of a screen: same margins and width everywhere. */
+export const Page = ({ children, className }) => <div className={cx('max-w-[80rem] space-y-7 px-4 pt-6 pb-12 lg:px-8', className)}>{children}</div>
+
+/** Title and actions of a screen that uses Page. `back` is {to, label}. */
+export function PageTitle({ title, description, back, mono, children }) {
+  return (
+    <div>
+      {back && <Link to={back.to} className="mb-2 inline-flex min-h-8 items-center gap-1.5 text-sm text-action hover:underline"><ChevronLeft size={16} aria-hidden />{back.label}</Link>}
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0">
+          <h1 className={cx('text-xl font-semibold wrap-anywhere', mono && 'font-mono')}>{title}</h1>
+          {description && <p className="mt-1 max-w-prose text-sm text-ink-2">{description}</p>}
+        </div>
+        {children && <div className="flex flex-wrap gap-2">{children}</div>}
+      </div>
+    </div>
+  )
+}
+
+/** Title and content without a box around them. */
+export function Block({ title, action, children, className }) {
+  return (
+    <section className={cx('min-w-0', className)}>
+      <div className="mb-2 flex min-h-8 flex-wrap items-center justify-between gap-x-3"><h2 className="text-base font-semibold">{title}</h2>{action}</div>
+      {children}
+    </section>
+  )
+}
+
+/** Parts of a screen. items: [{label, count, on, to}] or [{label, count, on, onClick}]. */
+export function Tabs({ label, items, className }) {
+  return (
+    <nav aria-label={label} className={cx('flex gap-5 overflow-x-auto', className)}>
+      {items.map((t) => {
+        const look = cx('inline-flex h-11 shrink-0 items-center gap-1.5 border-b-2 px-1 text-sm whitespace-nowrap -outline-offset-2', t.on ? 'border-action font-semibold' : 'border-transparent text-ink-2 hover:text-ink')
+        const text = <>{t.label}{t.count !== undefined && <span className="tnum font-normal text-ink-3">{fmtNumber(t.count)}</span>}</>
+        return t.to ? <Link key={t.label} to={t.to} aria-current={t.on ? 'page' : undefined} className={look}>{text}</Link> : <button key={t.label} type="button" aria-pressed={t.on} onClick={t.onClick} className={look}>{text}</button>
+      })}
+    </nav>
+  )
+}
+
+/** Row of short facts. items: [[label, value]]; empty values are left out. */
+export function FactRow({ items }) {
+  return (
+    <dl className="flex flex-wrap gap-x-6 gap-y-4 border-y border-line py-4 text-sm">
+      {items.filter(([, v]) => v).map(([k, v]) => <div key={k} className="min-w-0 flex-[1_1_9.5rem]"><dt className="text-xs text-ink-3">{k}</dt><dd className="mt-0.5 wrap-anywhere">{v}</dd></div>)}
+    </dl>
+  )
+}
+
+/** Lines added and removed. */
+export const Delta = ({ add, del }) => <span className="tnum font-mono text-sm whitespace-nowrap"><span className="text-ok">+{add}</span> <span className="text-danger">−{del}</span></span>
+
+export const checkboxClass = 'size-[18px] shrink-0 cursor-pointer accent-(--action)'
+export const textLink = 'inline-flex min-h-8 items-center text-sm font-medium text-action underline-offset-4 hover:underline'

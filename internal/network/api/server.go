@@ -15,7 +15,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"mimic/internal/access"
-	"mimic/internal/network/assistant"
 	"mimic/internal/network/audit"
 	"mimic/internal/network/auth"
 	"mimic/internal/network/ipam"
@@ -38,7 +37,6 @@ type Server struct {
 	Auth *auth.Service
 	Log  *slog.Logger
 	MCP  http.Handler // does its own authentication
-	Chat *assistant.Service
 	IPAM *ipam.Service
 }
 
@@ -71,8 +69,7 @@ func (s *Server) API() http.Handler {
 	r.Use(s.recoverPanics, noStore, requireUser)
 	r.Route(Prefix, func(r chi.Router) {
 		s.accountRoutes(r) // each route checks what the role can do
-		s.chatRoutes(r)
-		s.llmRoutes(r)
+		s.askRoutes(r)
 		r.Group(func(r chi.Router) {
 			r.Use(writersOnly)
 			s.backupRoutes(r)

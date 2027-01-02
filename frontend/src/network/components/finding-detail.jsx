@@ -117,13 +117,13 @@ export function FindingDetail({ id, closeButton }) {
     >
       {(f) => (
         <>
-          <div className="flex min-h-13 items-center gap-3 border-b border-line py-2 pr-2 pl-4 lg:pl-6">
+          <div className="flex min-h-13 items-center gap-3 border-b border-line py-2 pr-2 pl-4 lg:pl-8">
             <SeverityBadge severity={f.severity} />
             <StatusBadge status={f.status} />
             <ConfidenceText value={f.confidence} />
             <span className="ml-auto">{closeButton}</span>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-8 lg:px-6">
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-8 lg:px-8">
             <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold text-pretty outline-none">
               <span className="sr-only">{severityLabel[f.severity]}: </span>
               {f.title}
@@ -160,7 +160,7 @@ export function FindingDetail({ id, closeButton }) {
             </Part>
             {f.undo_commands && <Part title="Como desfazer"><CommandBlock label="Volta ao que era antes" text={f.undo_commands} /></Part>}
           </div>
-          {user.can_write && <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3 lg:px-6">
+          {user.can_write && <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3 lg:px-8">
             {f.status === 'aberto' || f.status === 'confirmado' ? (
               <>
                 <Button look="primary" icon={Check} disabled={busy} onClick={() => change('resolvido')}>Resolvido</Button>

@@ -58,7 +58,7 @@ function ListMode({ data }) {
     editable && { key: 'edit', label: '', value: () => 0, width: 80, cell: (l) => <Button size="sm" look="quiet" aria-label={`Editar ligação entre ${l.device_a.name} e ${l.device_b.name}`} onClick={() => setEditing(l)}>Editar</Button> },
   ].filter(Boolean)
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 px-4 pb-8 lg:px-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 px-4 pb-8 lg:px-8 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="space-y-4">
         {editable && <Section title="Nova ligação"><QuickLink /></Section>}
         <Section title={`Ligações (${data.links.filter((l) => l.status === 'confirmada').length})`} flush action={<div className="w-44 sm:w-60"><Input type="search" aria-label="Buscar ligação" placeholder="Buscar" className="h-8" value={q} onChange={(e) => setQ(e.target.value)} /></div>}>
@@ -230,7 +230,7 @@ function DeviceSummary({ device: d, links, placed, onAuto, onClose }) {
         <IconButton icon={X} size={16} className="size-7" label="Fechar" onClick={onClose} />
       </div>
       <p className="mt-2"><Coverage value={d.coverage} reading={d.reading} /></p>
-      {d.open_findings > 0 && <Link to={`/network/achados?equipamento=${d.id}`} className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-action hover:underline"><SeverityIcon severity={d.worst_severity} size={16} />{plural(d.open_findings, 'achado', 'achados')}</Link>}
+      {d.open_findings > 0 && <Link to={`/network/ia/achados?equipamento=${d.id}`} className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-action hover:underline"><SeverityIcon severity={d.worst_severity} size={16} />{plural(d.open_findings, 'achado', 'achados')}</Link>}
       <p className="mt-2 text-sm text-ink-2">{mine.length ? <>Ligado em <span className="font-mono text-ink">{mine.slice(0, 6).map((l) => (l.device_a.id === d.id ? l.device_b.name : l.device_a.name)).join(', ')}</span>{mine.length > 6 && ` e mais ${mine.length - 6}`}</> : 'Nenhuma ligação informada.'}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Link to={`/network/equipamentos/${d.id}`} className={buttonClass('secondary', 'sm')}>Abrir equipamento <ChevronRight size={15} aria-hidden /></Link>

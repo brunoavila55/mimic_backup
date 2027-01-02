@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Lock } from 'lucide-react'
-import { Navigate, Outlet, Route, Routes } from 'react-router'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import { ProtectedRoute } from './routes/ProtectedRoute'
 import { AppShell } from './layouts/AppShell'
 import { LoginPage } from './pages/LoginPage'
@@ -8,7 +8,6 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { EmptyState, SkeletonRows, ToastProvider } from './network/components/ui'
 import { useSession } from './network/lib/session'
 import { UploadProvider } from './network/lib/uploads'
-import { ChatProvider } from './network/lib/chat'
 
 const AuthorizePage = lazy(() => import('./network/pages/authorize'))
 const OverviewPage = lazy(() => import('./network/pages/overview'))
@@ -16,22 +15,32 @@ const IpamPage = lazy(() => import('./network/pages/ipam'))
 const FindingsPage = lazy(() => import('./network/pages/findings'))
 const DevicesPage = lazy(() => import('./network/pages/devices'))
 const DevicePage = lazy(() => import('./network/pages/device'))
+const NewDevicePage = lazy(() => import('./network/pages/device-edit').then((m) => ({ default: m.NewDevicePage })))
+const EditDevicePage = lazy(() => import('./network/pages/device-edit').then((m) => ({ default: m.EditDevicePage })))
+const QueuePage = lazy(() => import('./network/pages/queue'))
+const ConnectionsPage = lazy(() => import('./network/pages/connections'))
+const SearchPage = lazy(() => import('./network/pages/search'))
 const NodeRedirect = lazy(() => import('./network/pages/node-redirect'))
 const MapPage = lazy(() => import('./network/pages/map'))
 const SettingsPage = lazy(() => import('./network/pages/settings'))
 const UploadPage = lazy(() => import('./network/pages/upload'))
 const ReviewPage = lazy(() => import('./network/pages/review'))
 const ConnectPage = lazy(() => import('./network/pages/connect'))
-const ChatPage = lazy(() => import('./network/pages/chat'))
 
-// Uploads and answers continue while the person visits other pages.
-const Providers = () => <ToastProvider><UploadProvider><ChatProvider><Outlet /></ChatProvider></UploadProvider></ToastProvider>
+// Uploads continue while the person visits other pages.
+const Providers = () => <ToastProvider><UploadProvider><Outlet /></UploadProvider></ToastProvider>
 const Loading = () => <Suspense fallback={<SkeletonRows />}><Outlet /></Suspense>
 
 // The server refuses these changes too. This only avoids a screen where nothing works.
 function WriterOnly() {
   const { user } = useSession()
-  return user.can_write ? <Outlet /> : <EmptyState icon={Lock} title="Seu perfil é só de consulta">Peça a um administrador ou operador para enviar ou conferir backups.</EmptyState>
+  return user.can_write ? <Outlet /> : <EmptyState icon={Lock} title="Seu perfil é só de consulta">Peça a um administrador ou operador para fazer esta mudança.</EmptyState>
+}
+
+/** Sends an old address to the new one with the same filters. */
+function Moved({ to }) {
+  const { search } = useLocation()
+  return <Navigate to={to + search} replace />
 }
 
 export default function App() {
@@ -48,18 +57,30 @@ export default function App() {
               <Route path="network/equipamentos/:id" element={<DevicePage />} />
               <Route path="network/mapa" element={<MapPage />} />
               <Route path="network/ips" element={<IpamPage />} />
-              <Route path="network/achados" element={<FindingsPage />} />
-              <Route path="network/chat" element={<ChatPage />} />
+              <Route path="network/busca" element={<SearchPage />} />
+              <Route path="network/ia" element={<Navigate to="/network/ia/achados" replace />} />
+              <Route path="network/ia/achados" element={<FindingsPage />} />
+              <Route path="network/ia/fila" element={<QueuePage />} />
+              <Route path="network/ia/conexoes" element={<ConnectionsPage />} />
+              <Route path="network/ia/conectar" element={<ConnectPage />} />
               <Route element={<WriterOnly />}>
+                <Route path="network/equipamentos/novo" element={<NewDevicePage />} />
+                <Route path="network/equipamentos/:id/editar" element={<EditDevicePage />} />
+                <Route path="nodes/new" element={<Moved to="/network/equipamentos/novo" />} />
+                <Route path="nodes/import" element={<Navigate to="/network/equipamentos/novo?modo=csv" replace />} />
+                <Route path="nodes/:id/edit" element={<NodeRedirect to="/editar" />} />
                 <Route path="network/enviar" element={<UploadPage />} />
                 <Route path="network/conferir/:id" element={<ReviewPage />} />
               </Route>
-              <Route path="network/conectar" element={<ConnectPage />} />
               <Route path="settings" element={<Navigate to="/settings/profile" replace />} />
               <Route path="settings/:tab" element={<SettingsPage />} />
               {/* Addresses from when backups and the network were separate areas. */}
               <Route path="network" element={<Navigate to="/" replace />} />
-              <Route path="network/configuracoes" element={<Navigate to="/settings/ia" replace />} />
+              <Route path="network/chat" element={<Navigate to="/network/ia/conexoes" replace />} />
+              <Route path="network/configuracoes" element={<Navigate to="/settings" replace />} />
+              <Route path="network/achados" element={<Moved to="/network/ia/achados" />} />
+              <Route path="network/conectar" element={<Moved to="/network/ia/conectar" />} />
+              <Route path="settings/ia" element={<Navigate to="/network/ia/conexoes" replace />} />
               <Route path="nodes" element={<Navigate to="/network/equipamentos" replace />} />
               <Route path="nodes/:id" element={<NodeRedirect />} />
               <Route path="*" element={<NotFoundPage />} />

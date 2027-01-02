@@ -7,7 +7,7 @@ import { Combobox } from './combobox'
 import { Button, Dialog, Field, Input, Select, useAction } from './ui'
 
 /** List of sites that also creates the one that was typed. */
-function SitePicker({ value, onChange, ...rest }) {
+export function SitePicker({ value, onChange, ...rest }) {
   const { run } = useAction()
   const sites = useQuery({ queryKey: ['sites'], queryFn: () => api('/sites') })
   const create = async (name) => {

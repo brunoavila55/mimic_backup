@@ -20,3 +20,8 @@ export const PROVIDERS = {
 }
 
 export const providerLabel = (p) => PROVIDERS[p]?.label ?? 'Token fixo'
+
+/** Opens a new conversation with the text ready. The person still has to send it. */
+export const claudeUrl = (text) => `https://claude.ai/new${text ? `?q=${encodeURIComponent(text)}` : ''}`
+export const CHATGPT_URL = 'https://chatgpt.com/'
+export const askAbout = (name, problem = '[o que está acontecendo e desde quando]') => `Use o Mimic e investigue o equipamento ${name}: ${problem}`

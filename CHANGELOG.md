@@ -2,6 +2,18 @@
 
 ## Não lançado
 
+### Telas novas
+
+- Cores novas, com versão escura e clara. Troque no menu do seu usuário.
+- A IA ganhou uma área própria, com achados, fila de leitura e conexões. A visão geral e a ficha têm um atalho que abre o seu Claude já com o problema escrito.
+- A visão geral mostra quantos equipamentos estão em dia, com uma barra para cada um, e o que precisa de ação.
+- A lista de equipamentos mostra a última mudança e tem filtros por situação, local e marca. Dá para marcar vários e fazer backup ou baixar de uma vez.
+- Na ficha, marque duas versões para ver o que mudou entre elas.
+- Novo equipamento e Editar são uma página só: SSH, arquivo, planilha CSV ou sem backup.
+- A busca procura também dentro das configurações atuais, com as senhas ocultas.
+- Comparar versões não exige mais ser Administrador. As senhas continuam ocultas, e mostrar é só para Administrador.
+- Os endereços antigos levam às telas novas.
+
 ### Senhas dos backups
 
 - O texto e as diferenças dos backups aparecem com as senhas ocultas para todos. Só Administrador tem "Mostrar senhas", e cada vez fica nos registros. Antes, até Visualizador via as senhas. Quem não é Administrador baixa o arquivo sem as senhas. O envio por SFTP continua completo.
@@ -21,14 +33,14 @@
 
 ### Mostrar para a IA
 
-- Equipamento novo não aparece para nenhuma IA até alguém marcar "Mostrar para a IA": ao cadastrar, em Editar na ficha dele ou na coluna `ai_visible` do CSV. Sem marcar, como em roteador de cliente, o backup funciona igual, mas as Conexões de IA, o chat e a LLM não veem o nome, os arquivos, as ligações nem os achados dele. Vale também para os criados ao enviar um arquivo.
+- Equipamento novo não aparece para nenhuma IA até alguém marcar "Mostrar para a IA": ao cadastrar, em Editar na ficha dele ou na coluna `ai_visible` do CSV. Sem marcar, como em roteador de cliente, o backup funciona igual, mas as Conexões de IA não veem o nome, os arquivos, as ligações nem os achados dele. Vale também para os criados ao enviar um arquivo.
 - Os equipamentos que já existiam continuam visíveis. Desmarcar tira da fila o que já estava liberado. Ao marcar de novo, os arquivos esperam uma pessoa conferir as senhas.
 
-### Chat com IA
+### IA só pelas conexões
 
-- Uma tela para perguntar em português sobre a rede, como "quero o backup do POP Norte", "me manda dois IPs para o PTP do POP Sul" ou "como eu configuro o POP Leste". A resposta aparece enquanto é escrita e traz os botões para baixar o backup.
-- Quem responde é a LLM de Configurações → LLM, em um servidor próprio ou na Cloudflare. O modelo precisa usar ferramentas (function calling). O chat é independente das Conexões de IA.
-- A IA recebe só nomes, portas, comentários, IPs e ligações de arquivos liberados, nunca a configuração, e não acessa nem altera equipamentos. A sugestão de IP é calculada pelo servidor a partir dos endereços que aparecem nas configurações e das reservas em Endereços IP.
+- O chat interno e a tela Configurações → LLM saíram. A IA do Mimic é a que você conecta: Claude ou ChatGPT. Ao atualizar, o endereço e a chave da LLM guardados são apagados do banco.
+- A IA conectada ganhou três ferramentas: `consultar_portas` mostra as portas com comentário e IPs, `enderecos_livres` calcula sub-redes livres e `nomear_sub_rede` sugere o nome de uma sub-rede em uso. Nome escrito por uma pessoa nunca é trocado.
+- Os nomes que a LLM já tinha sugerido continuam, marcados como sugestão da IA.
 
 ### Entrada
 
@@ -40,9 +52,8 @@
 
 - A tela de uma rede mostra uma grade com um quadro por IP, com os livres em verde, como no phpIPAM. Clique num IP para copiar, reservar ou ver o equipamento que usa. Redes maiores que /22 aparecem em blocos, com quanto está livre em cada um. A lista abaixo traz os trechos livres entre os ocupados.
 - Tela nova, Endereços IP: cadastre as redes da empresa e veja o que está em uso, onde está configurado e o que está livre. Os IPs são lidos dos backups: portas, rotas, pools e qualquer outra citação. Um bloco livre pode ser reservado.
-- LLM opcional, em um servidor próprio ou na Cloudflare, em Configurações → LLM. Ela dá nome às sub-redes e sugere ligações pelos comentários das portas. O que está livre é sempre calculado, nunca respondido pela LLM.
 - A busca de ligações do mapa também lê as portas direto dos backups liberados, sem esperar uma IA ler os arquivos.
-- "Pedir um backup" na visão geral: escreva o nome do jeito que lembrar e baixe o arquivo.
+- A busca aceita o nome do jeito que você lembrar e mostra os parecidos.
 
 ### FiberHome
 

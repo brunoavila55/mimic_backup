@@ -31,6 +31,7 @@ func TestEveryToolAndPromptWithHeldBackup(t *testing.T) {
 		"registrar_caminho": {"nome": "test", "tipo": "principal", "dispositivo_ids": []int64{1, 3}},
 		"registrar_ligacao": {"dispositivo_a_id": 1, "dispositivo_b_id": 3},
 		"iniciar_analise":   {"escopo": "rede"}, "finalizar_analise": {"analise_id": 42, "resumo": "teste", "nao_verificado": "logs"},
+		"consultar_portas": {"texto": "x"}, "enderecos_livres": {}, "nomear_sub_rede": {"rede": "192.0.2.0/30", "nome": "x"},
 	}
 	if len(tools.Tools) != len(args) {
 		t.Fatalf("tools: %d", len(tools.Tools))
@@ -73,7 +74,7 @@ func TestEveryToolAndPromptWithHeldBackup(t *testing.T) {
 	}
 	var count int
 	if err := f.db.QueryRow(t.Context(), `SELECT count(distinct action) FROM audit_log
- WHERE token_id=$1 AND action LIKE 'mcp.%' AND action NOT IN ('mcp.protocolo','mcp.initialize','mcp.notifications/initialized','mcp.prompts/list','mcp.tools/list')`, c.id).Scan(&count); err != nil || count != 21 {
+ WHERE token_id=$1 AND action LIKE 'mcp.%' AND action NOT IN ('mcp.protocolo','mcp.initialize','mcp.notifications/initialized','mcp.prompts/list','mcp.tools/list')`, c.id).Scan(&count); err != nil || count != 24 {
 		t.Fatal("audit entries", count, err)
 	}
 }

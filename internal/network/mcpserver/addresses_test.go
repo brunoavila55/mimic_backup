@@ -2,10 +2,12 @@
 package mcpserver
 
 import (
+	"encoding/json"
 	"net/netip"
-	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func block(t *testing.T, s string) (span, int) {
@@ -63,57 +65,62 @@ func TestFreeSubnets(t *testing.T) {
 	}
 }
 
-func TestToolboxReadsOnlyWhatWasReleased(t *testing.T) {
+func TestPortsAndSubnetsReadOnlyWhatWasReleased(t *testing.T) {
 	f := setup(t)
 	f.backup(1, 1, "/ip address\nadd address=192.0.2.1/30 interface=ether1 comment=\"PTP Sul\"\nadd address=192.0.2.5/30 interface=ether2\ncore", true)
-	held := f.backup(3, 1, "HELD-TEXT 192.0.2.9/30\nHELD-HOST", false)
-	b := NewToolbox(f.db)
-	call := func(name, args string) string {
+	f.backup(3, 1, "HELD-TEXT 192.0.2.9/30\nHELD-HOST", false)
+	c := f.connect("read_write")
+	call := func(name string, args object) string {
 		t.Helper()
-		text, failed := b.Call(t.Context(), 1, name, []byte(args))
-		checkSafe(t, text)
-		if failed {
-			t.Fatalf("%s: %s", name, text)
+		r := c.invoke(name, args)
+		raw, err := json.Marshal(r)
+		if err != nil || r.IsError {
+			t.Fatalf("%s: %s %v", name, raw, err)
 		}
+		text := r.Content[0].(*mcp.TextContent).Text
+		checkSafe(t, text)
 		return text
 	}
-	for _, name := range []string{"listar_dispositivos", "listar_caminhos", "mapear_vizinhanca", "enderecos_livres"} {
-		call(name, "")
-	}
-	if text := call("enderecos_livres", `{"dispositivo_id":1}`); !strings.Contains(text, `"bloco":"192.0.2.0/24"`) || !strings.Contains(text, `"no_equipamento_informado":true`) {
+	if text := call("enderecos_livres", object{"dispositivo_id": 1}); !strings.Contains(text, `"bloco":"192.0.2.0/24"`) || !strings.Contains(text, `"no_equipamento_informado":true`) {
 		t.Error("blocks in use:", text)
 	}
-	text := call("enderecos_livres", `{"bloco":"192.0.2.0/28"}`)
+	text := call("enderecos_livres", object{"bloco": "192.0.2.0/28"})
 	if !strings.Contains(text, `"rede":"192.0.2.8/30"`) || !strings.Contains(text, `"primeiro_ip":"192.0.2.9"`) || !strings.Contains(text, `"equipamentos_sem_leitura":2`) {
 		t.Error("free subnets:", text)
 	}
-	if _, err := f.db.Exec(t.Context(), "INSERT INTO ipam_reservations(prefix,name,created_by) VALUES ('192.0.2.8/30','new link',1)"); err != nil {
-		t.Fatal(err)
-	}
-	if text = call("enderecos_livres", `{"bloco":"192.0.2.0/28"}`); strings.Contains(text, "192.0.2.8/30") || !strings.Contains(text, `"rede":"192.0.2.12/30"`) {
+	f.exec("INSERT INTO ipam_reservations(prefix,name,created_by) VALUES ('192.0.2.8/30','new link',1)")
+	if text = call("enderecos_livres", object{"bloco": "192.0.2.0/28"}); strings.Contains(text, "192.0.2.8/30") || !strings.Contains(text, `"rede":"192.0.2.12/30"`) {
 		t.Error("offered a reserved subnet:", text)
 	}
-	for _, args := range []string{`{"dispositivo_id":1,"texto":"ptp"}`, `{"texto":"192.0.2.1"}`} {
+	for _, args := range []object{{"dispositivo_id": 1, "texto": "ptp"}, {"texto": "192.0.2.1"}} {
 		if text := call("consultar_portas", args); !strings.Contains(text, `"porta":"ether1"`) || strings.Contains(text, "ether2") {
 			t.Error("ports:", args, text)
 		}
 	}
-	if text := call("consultar_portas", `{"texto":"192.0.2.9"}`); !strings.Contains(text, `"total":0`) {
+	if text := call("consultar_portas", object{"texto": "192.0.2.9"}); !strings.Contains(text, `"total":0`) {
 		t.Error("ports of a file not released:", text)
 	}
-	for name, args := range map[string]string{
-		"ler_configuracao": `{"backup_id":` + strconv.FormatInt(held, 10) + `}`, "registrar_ligacao": `{}`, "proximo_da_fila": `{}`,
-		"resumo_dispositivo": `{"dispositivo_id":"1"}`, "listar_dispositivos": `{"outro":1}`, "enderecos_livres": `{"bloco":"2001:db8::/32"}`,
-		"consultar_portas": `{"texto":`, "mapear_vizinhanca": `{"dispositivo_id":true}`,
-	} {
-		if text, failed := b.Call(t.Context(), 1, name, []byte(args)); !failed {
-			t.Errorf("%s accepted %s: %s", name, args, text)
-		} else {
-			checkSafe(t, text)
+	if r := c.invoke("enderecos_livres", object{"bloco": "2001:db8::/32"}); !r.IsError {
+		t.Error("accepted IPv6")
+	}
+
+	// A suggested name needs a subnet that exists, and never replaces the one a person typed.
+	for _, prefix := range []string{"192.0.2.8/30", "192.0.2.0/29", "abc"} {
+		if r := c.invoke("nomear_sub_rede", object{"rede": prefix, "nome": "x"}); !r.IsError {
+			t.Error("named", prefix)
 		}
 	}
-	var users, tokens int
-	if err := f.db.QueryRow(t.Context(), `SELECT count(user_id), count(token_id) FROM audit_log WHERE action LIKE 'chat.%'`).Scan(&users, &tokens); err != nil || users < 7 || tokens != 0 {
-		t.Error("audit", users, tokens, err)
+	f.exec("INSERT INTO ipam_labels(prefix,name,origin) VALUES ('192.0.2.4/30','Por gente','usuario')")
+	for _, name := range []string{"PTP", "PTP Sul"} {
+		if text := call("nomear_sub_rede", object{"rede": "192.0.2.0/30", "nome": name}); !strings.Contains(text, `"gravado":true`) {
+			t.Error(text)
+		}
+	}
+	if text := call("nomear_sub_rede", object{"rede": "192.0.2.4/30", "nome": "Outro"}); !strings.Contains(text, `"gravado":false`) {
+		t.Error(text)
+	}
+	var names string
+	if err := f.db.QueryRow(t.Context(), "SELECT string_agg(name||':'||origin, ',' ORDER BY prefix) FROM ipam_labels").Scan(&names); err != nil || names != "PTP Sul:ia,Por gente:usuario" {
+		t.Error(names, err)
 	}
 }

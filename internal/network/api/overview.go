@@ -110,6 +110,7 @@ type searchJSON struct {
 func (s *Server) overviewRoutes(r chi.Router) {
 	r.Get("/overview", s.getOverview)
 	r.Get("/search", s.search)
+	r.Get("/search/config", s.searchConfig)
 }
 
 func worseSeverity(a, b *string) *string {

@@ -37,24 +37,18 @@ ON CONFLICT (prefix) DO UPDATE SET name = excluded.name, origin = 'usuario', upd
 DELETE FROM ipam_labels WHERE prefix = $1;
 
 -- name: IpamSuggestLabel :execrows
-INSERT INTO ipam_labels (prefix, name, origin) VALUES ($1, $2, 'llm') ON CONFLICT DO NOTHING;
+-- A name typed by a person is never replaced.
+INSERT INTO ipam_labels (prefix, name, origin) VALUES ($1, $2, 'ia') ON CONFLICT (prefix) DO UPDATE SET name = excluded.name, updated_at = now() WHERE ipam_labels.origin = 'ia';
 
--- name: LLMSettings :one
-SELECT provider, base_url, account_id, model, key_encrypted FROM llm_settings;
-
--- name: SaveLLMSettings :exec
-INSERT INTO llm_settings (provider, base_url, account_id, model, key_encrypted) VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (only_row) DO UPDATE SET provider = excluded.provider, base_url = excluded.base_url,
-  account_id = excluded.account_id, model = excluded.model, key_encrypted = excluded.key_encrypted, updated_at = now();
-
--- name: DeleteLLMSettings :exec
-DELETE FROM llm_settings;
+-- name: IpamUnreadable :one
+-- Devices whose configuration the AI cannot read: no backup, waiting for release
+-- or hidden from it. An address may be in use there.
+SELECT count(*) FROM devices d LEFT JOIN mcp_devices m ON m.id = d.id WHERE m.backup_id IS NULL;
 
 -- name: AskDevices :many
 -- original_id is the file as collected, which the person downloads through Mimic itself.
-SELECT d.id, d.name, d.hostname, coalesce(b.mcp_liberado, false)::boolean AS released, coalesce(o.id, 0)::bigint AS original_id, coalesce(o.created_at, 'epoch')::timestamptz AS collected_at
+SELECT d.id, d.name, d.hostname, coalesce(o.id, 0)::bigint AS original_id, coalesce(o.created_at, 'epoch')::timestamptz AS collected_at
 FROM devices d
-LEFT JOIN LATERAL (SELECT mcp_liberado FROM backups WHERE device_id = d.id ORDER BY version DESC LIMIT 1) b ON true
 LEFT JOIN LATERAL (SELECT id, created_at FROM public.node_backups
   WHERE node_id = d.node_id AND status = 'success' AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1) o ON true
 ORDER BY d.name;

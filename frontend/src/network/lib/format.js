@@ -23,6 +23,27 @@ export function fmtAgo(v, now = Date.now()) {
   }
 }
 
+const clock = new Intl.DateTimeFormat('pt-BR', { timeStyle: 'short' })
+const dayMonth = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' })
+const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+
+/** "hoje, 03:00", "ontem, 23:00" or "28/12, 03:00". The year shows only when it is another one. */
+export function fmtDay(v, now = new Date()) {
+  if (!v) return ''
+  const d = new Date(v)
+  const days = Math.round((midnight(d) - midnight(now)) / 86_400_000)
+  const name = { 0: 'hoje', 1: 'amanhã', [-1]: 'ontem' }[days]
+  if (name) return `${name}, ${clock.format(d)}`
+  return d.getFullYear() === now.getFullYear() || Math.abs(days) < 90 ? `${dayMonth.format(d)}, ${clock.format(d)}` : full.format(d)
+}
+
+const WEEKDAYS = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo']
+export const FREQUENCIES = { 1: 'A cada hora', 6: 'A cada 6 horas', 12: 'A cada 12 horas', 24: 'Todo dia', 168: 'Toda semana' }
+
+/** When a routine or a device runs its backup, in words. */
+export const fmtSchedule = ({ frequency, backup_hour: hour, backup_day: day }) =>
+  [FREQUENCIES[frequency || 24] ?? `A cada ${frequency} horas`, String(frequency) === '168' && WEEKDAYS[day], hour && `às ${hour}`].filter(Boolean).join(', ')
+
 export const plural = (n, one, many) => `${fmtNumber(n)} ${n === 1 ? one : many}`
 
 export function fmtCapacity(mbps) {

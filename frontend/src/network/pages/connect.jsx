@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { CircleCheck, ExternalLink, LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Button, buttonClass, CommandBlock, Field, Input, Notice, PageHeader, Segmented, useAction } from '../components/ui'
+import { Button, buttonClass, CommandBlock, Field, Input, Notice, Page, PageTitle, Segmented, useAction } from '../components/ui'
 import { api } from '../lib/api'
 import { fmtAgo } from '../lib/format'
 import { useFilters, useTitle } from '../lib/hooks'
@@ -28,7 +28,7 @@ function Status({ token, waiting }) {
     <div role="status">
       {token ? (
         <Notice tone="ok" title="Conectado">
-          {token.last_used_at ? `Última consulta ${fmtAgo(token.last_used_at)}. ` : ''}Para desconectar, use as <Link to="/settings/ia" className={underline}>Configurações</Link>.
+          {token.last_used_at ? `Última consulta ${fmtAgo(token.last_used_at)}. ` : ''}Para desconectar, use as <Link to="/network/ia/conexoes" className={underline}>Conexões</Link>.
         </Notice>
       ) : (
         waiting && <Notice><span className="inline-flex items-center gap-2"><LoaderCircle size={16} className="animate-spin" aria-hidden /> {waiting}</span></Notice>
@@ -101,7 +101,7 @@ function CodeSteps({ tokens, url, created, setCreated }) {
           {created ? (
             <>
               <CommandBlock label="Terminal onde você usa o Claude Code" text={`claude mcp add --transport http mimic ${url} \\\n  --header "Authorization: Bearer ${created.token}"`} />
-              <Notice tone="warn">Copie agora. O token não aparece de novo. Se perder, crie outro e revogue este em <Link to="/settings/ia" className="underline underline-offset-4">Configurações</Link>.</Notice>
+              <Notice tone="warn">Copie agora. O token não aparece de novo. Se perder, crie outro e revogue este em <Link to="/network/ia/conexoes" className="underline underline-offset-4">Conexões</Link>.</Notice>
             </>
           ) : (
             <p className="text-sm text-ink-2">O comando aparece aqui assim que você criar o token.</p>
@@ -132,12 +132,12 @@ export default function ConnectPage() {
   const q = useQuery({ queryKey: ['mcp-tokens'], queryFn: () => api('/mcp-tokens'), refetchInterval: id !== 'code' || created ? 3000 : false })
   const props = { tokens: q.data?.items ?? [], url: q.data?.mcp_url ?? `${window.location.origin}/mcp` }
   return (
-    <>
-      <PageHeader title="Conectar sua IA" description="Cada pessoa conecta a própria conta. A IA lê os backups mascarados e ajuda a achar o problema." />
-      <div className="max-w-2xl px-4 pt-3 pb-8 lg:px-6">
+    <Page>
+      <PageTitle back={{ to: '/network/ia/conexoes', label: 'Conexões' }} title="Conectar sua IA" description="Cada pessoa conecta a própria conta. A IA lê os backups sem as senhas e ajuda a achar o problema." />
+      <div className="max-w-2xl">
         <Segmented label="Qual IA você usa" value={id} onChange={(ia) => set({ ia })} className="mb-6 max-sm:grid max-sm:grid-cols-2" options={Object.entries(PROVIDERS).map(([value, p]) => ({ value, label: p.label }))} />
         {id === 'code' ? <CodeSteps {...props} created={created} setCreated={setCreated} /> : <WebSteps key={id} id={id} {...props} />}
       </div>
-    </>
+    </Page>
   )
 }

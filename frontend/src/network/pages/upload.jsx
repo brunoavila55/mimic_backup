@@ -154,7 +154,7 @@ export default function UploadPage() {
   return (
     <>
       <PageHeader title="Enviar backups" />
-      <div className="max-w-4xl space-y-4 px-4 pb-8 lg:px-6">
+      <div className="max-w-4xl space-y-4 px-4 pb-8 lg:px-8">
         <div className="flex flex-col items-center rounded-panel border-2 border-dashed border-line-strong bg-surface px-6 py-9 text-center">
           <Upload size={28} strokeWidth={1.6} className="mb-2 text-action" aria-hidden />
           <p className="font-semibold">Arraste os arquivos para qualquer lugar da tela</p>

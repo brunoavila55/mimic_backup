@@ -2,9 +2,10 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Search, ShieldAlert, SlidersHorizontal, Upload, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { AiHeader } from '../components/ai-header'
 import { FindingDetail } from '../components/finding-detail'
 import {
-  Button, buttonClass, cx, EmptyState, ErrorState, IconButton, Input, PageHeader, Select, SeverityBadge, SeverityIcon, SkeletonRows, StatusBadge,
+  Button, buttonClass, cx, EmptyState, ErrorState, IconButton, Input, Select, SeverityBadge, SeverityIcon, SkeletonRows, StatusBadge,
 } from '../components/ui'
 import { api, query } from '../lib/api'
 import { fmtAgo, fmtNumber, plural } from '../lib/format'
@@ -21,7 +22,7 @@ const STATUS_VIEWS = {
 function SeverityFilter({ counts, selected, onChange }) {
   const toggle = (s) => onChange(selected.includes(s) ? selected.filter((x) => x !== s) : SEVERITIES.filter((x) => x === s || selected.includes(x)))
   return (
-    <div role="group" aria-label="Severidade" className="flex gap-1.5 overflow-x-auto px-4 pb-3 lg:px-6">
+    <div role="group" aria-label="Severidade" className="flex gap-1.5 overflow-x-auto px-4 pb-3 lg:px-8">
       {SEVERITIES.map((s) => {
         const on = selected.includes(s)
         return (
@@ -55,7 +56,7 @@ function Row({ finding: f, selected, onOpen }) {
         aria-current={selected || undefined}
         onClick={() => onOpen(f.id)}
         className={cx(
-          'flex w-full items-start gap-3 border-b border-line px-4 py-3 text-left -outline-offset-2 lg:px-6',
+          'flex w-full items-start gap-3 border-b border-line px-4 py-3 text-left -outline-offset-2 lg:px-8',
           selected ? 'bg-selected' : 'hover:bg-surface-2',
         )}
       >
@@ -128,7 +129,8 @@ export default function FindingsPage() {
   return (
     <div className="flex h-full">
       <div className={cx('flex min-w-0 flex-1 flex-col', openId && !split && 'hidden')}>
-        <PageHeader title="Achados">
+        <AiHeader on="achados" className="px-4 pt-6 pb-3 lg:px-8" />
+        <div className="px-4 pb-3 lg:px-8">
           <div role="group" aria-label="Situação" className="flex gap-4 text-sm">
             {Object.entries(STATUS_VIEWS).map(([k, v]) => (
               <button
@@ -142,9 +144,9 @@ export default function FindingsPage() {
               </button>
             ))}
           </div>
-        </PageHeader>
+        </div>
         <SeverityFilter counts={first?.counts} selected={severity} onChange={(v) => set({ severidade: v })} />
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 pb-3 lg:px-6">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 pb-3 lg:px-8">
           <div className="relative min-w-0 flex-1 basis-60">
             <Search size={16} className="absolute top-1/2 left-3 -translate-y-1/2 text-ink-3" aria-hidden />
             <Input type="search" aria-label="Buscar nos achados" placeholder="Buscar no título" className="pl-9" value={text} onChange={(e) => setText(e.target.value)} />
@@ -186,7 +188,7 @@ export default function FindingsPage() {
                 title="Nenhum achado em aberto"
                 action={
                   <>
-                    <Link to="/network/conectar" className={buttonClass('primary')}>Conectar sua IA</Link>
+                    <Link to="/network/ia/conectar" className={buttonClass('primary')}>Conectar sua IA</Link>
                     {user.can_write && <Link to="/network/enviar" className={buttonClass()}><Upload size={16} aria-hidden />Enviar backups</Link>}
                   </>
                 }

@@ -40,7 +40,7 @@ export default function AuthorizePage() {
         {q.isPending ? (
           <Skeleton className="h-72" />
         ) : q.isError ? (
-          <Notice tone="danger" title="Não foi possível conectar" action={<Link to="/network/conectar" className="font-medium underline underline-offset-4">Ver o passo a passo</Link>}>{q.error.message}</Notice>
+          <Notice tone="danger" title="Não foi possível conectar" action={<Link to="/network/ia/conectar" className="font-medium underline underline-offset-4">Ver o passo a passo</Link>}>{q.error.message}</Notice>
         ) : (
           <div className="space-y-4 rounded-panel border border-line bg-surface p-5">
             <div>

@@ -77,6 +77,7 @@ type apiBackupDTO struct {
 	Status        string    `json:"status"`
 	Error         string    `json:"error,omitempty"`
 	Exported      bool      `json:"exported"`
+	DiffSections  []string  `json:"diff_sections"`
 	DiffAdditions int       `json:"diff_additions"`
 	DiffDeletions int       `json:"diff_deletions"`
 	CreatedAt     time.Time `json:"created_at"`
@@ -129,7 +130,10 @@ func backupDTO(backup models.NodeBackup, includeConfig bool) apiBackupDTO {
 		ID: backup.ID, NodeID: backup.NodeID, NodeName: backup.Node.Name,
 		Version: backup.Version, Status: backup.Status, Error: backup.Error,
 		Exported: backup.Exported, DiffAdditions: backup.DiffAdditions,
-		DiffDeletions: backup.DiffDeletions, CreatedAt: backup.CreatedAt,
+		DiffDeletions: backup.DiffDeletions, CreatedAt: backup.CreatedAt, DiffSections: []string{},
+	}
+	if backup.DiffSections != "" {
+		dto.DiffSections = strings.Split(backup.DiffSections, "\n")
 	}
 	if includeConfig {
 		dto.Config = backup.Config

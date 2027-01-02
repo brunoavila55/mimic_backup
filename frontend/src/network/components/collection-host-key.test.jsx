@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
 import { useAuth } from '../../hooks/useAuth'
 import { CollectionSection } from './collection'
+import { MemoryRouter } from 'react-router'
 import { ToastProvider } from './ui'
 
 vi.mock('../../hooks/useAuth', () => ({
@@ -65,9 +66,9 @@ function renderCollection(permissions = ['manage_nodes']) {
   })
   return render(
     <QueryClientProvider client={client}>
-      <ToastProvider>
+      <MemoryRouter><ToastProvider>
         <CollectionSection device={deviceStub} />
-      </ToastProvider>
+      </ToastProvider></MemoryRouter>
     </QueryClientProvider>,
   )
 }
@@ -100,7 +101,7 @@ describe('CollectionSection host key reset action', () => {
   it('hides the action when user lacks manage_nodes permission', async () => {
     vi.spyOn(api, 'node').mockResolvedValue({ node: hostKeyErrorNode, backups: [] })
     renderCollection(['view'])
-    await screen.findByText(/a chave SSH do equipamento mudou/i)
+    await screen.findByText('Credencial')
     expect(screen.queryByRole('button', { name: /aceitar nova chave ssh/i })).not.toBeInTheDocument()
   })
 
@@ -114,7 +115,7 @@ describe('CollectionSection host key reset action', () => {
       backups: [],
     })
     renderCollection(['manage_nodes'])
-    await screen.findByText(/Usuário ou senha incorretos/i)
+    await screen.findByText('Credencial')
     expect(screen.queryByRole('button', { name: /aceitar nova chave ssh/i })).not.toBeInTheDocument()
   })
 })

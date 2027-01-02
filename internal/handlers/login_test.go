@@ -140,9 +140,10 @@ func TestLoginLimitAndTwoFactor(t *testing.T) {
 	l.want(200, "", "/login", "198.51.100.5", nil, right)
 	l.want(422, "invalid_code", "/2fa/enable", "", cookie, map[string]string{"code": "1"})
 	code := func(offset int) string {
+		now := time.Now() // fixed, so the search may cross into the next 30 seconds
 		for n := range 1_000_000 {
 			c := fmt.Sprintf("%06d", n)
-			if step, ok := totp.Verify(secret, c, time.Now()); ok && step == time.Now().Unix()/30+int64(offset) {
+			if step, ok := totp.Verify(secret, c, now); ok && step == now.Unix()/30+int64(offset) {
 				return c
 			}
 		}

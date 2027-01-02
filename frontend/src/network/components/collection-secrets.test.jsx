@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
 import { useAuth } from '../../hooks/useAuth'
-import { CollectionHistory } from './collection'
+import { MemoryRouter } from 'react-router'
+import { Versions } from './versions'
 import { ToastProvider } from './ui'
 
 vi.mock('../../hooks/useAuth', () => ({ useAuth: vi.fn() }))
@@ -21,10 +22,10 @@ async function openText(permissions) {
   const backup = vi.spyOn(api, 'backup').mockImplementation(async (id, { original }) => ({ config: original ? 'password=aberta' : 'password=[SEGREDO:senha:aa]' }))
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <ToastProvider><CollectionHistory nodeId={7} /></ToastProvider>
+      <MemoryRouter><ToastProvider><Versions nodeId={7} name="R1" /></ToastProvider></MemoryRouter>
     </QueryClientProvider>,
   )
-  await userEvent.click(await screen.findByRole('button', { name: 'Ver texto' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Ver arquivo inteiro' }))
   await screen.findByText('password=[SEGREDO:senha:aa]')
   return backup
 }

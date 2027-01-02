@@ -136,7 +136,7 @@ Mimic turns the backups it already collects into a network map that your own AI 
 - **Masked:** passwords, keys, and communities are masked before any AI reads the text. The first file of each vendor, and any suspicious one, waits until someone reviews it and releases it. IP addresses, names, and descriptions are not masked.
 - **Read only for devices:** nothing is ever changed on a device. Fixes are suggestions for a person to review.
 
-Each person connects their own Claude or ChatGPT account in **Configurações → Conexões de IA** (Settings, AI connections), signing in with their Mimic user. There is nothing to install.
+Each person connects their own Claude or ChatGPT account in **IA → Conexões** (AI, Connections), signing in with their Mimic user. There is nothing to install.
 
 ### Diagnosing a problem
 
@@ -153,12 +153,6 @@ Use a separate user on the router. The built-in `read` group usually allows more
 
 On RouterOS 6, without the `sensitive` policy, `/export` leaves the passwords out of the backup.
 
-### Built-in chat
-
-**Chat com IA** answers questions inside Mimic, such as "send me the latest backup of this POP" or "suggest two free IPs for this link". It is independent of the connections above and uses the model set in **Configurações → LLM**, on your own server or at Cloudflare. The model must support tools (function calling).
-
-The model receives the questions and the names, ports, comments, addresses, and links of released files. It never receives a configuration, and it can only read. Free addresses are calculated by the server. Mimic does not store the conversation.
-
 ### Publishing for the AI apps
 
 The AI provider's servers call Mimic, so they need HTTPS and `APP_ORIGIN`. They only use these paths. If nobody needs the screens from outside, publish only them:
@@ -171,11 +165,11 @@ The AI provider's servers call Mimic, so they need HTTPS and `APP_ORIGIN`. They 
 
 A person approves the connection once, on the Mimic screens. After that it works from anywhere, including a phone.
 
-### IP addresses and the optional LLM
+### IP addresses
 
 **Endereços IP** (IP addresses) reads the addresses in use from the latest backups and calculates what is free in the networks you register. A free block can be reserved. "Free" means that no backup mentions it.
 
-An administrator can connect a small LLM in **Configurações → LLM**: one on your own server (Ollama, LM Studio, vLLM, or anything compatible with the OpenAI chat API) or Cloudflare Workers AI. It names subnets, suggests links from port comments, and understands requests such as "quero o backup do faxinal 1". It receives only device names, port names, comments, and IP addresses from released files, plus the text of those requests.
+Mimic has no AI of its own. The AI you connect reads the port comments while it reads the backups, and can suggest links and subnet names. A name written by a person is never replaced.
 
 ## Getting started
 

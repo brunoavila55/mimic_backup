@@ -1,5 +1,5 @@
 // Package ipam finds in the backups which addresses are in use and calculates what is free.
-// The answer is always calculated here. The LLM only suggests names and links.
+// The answer is always calculated here. The AI only suggests names and links.
 package ipam
 
 import (

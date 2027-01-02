@@ -213,7 +213,7 @@ func (s *server) freeAddresses(ctx context.Context, _ call, in freeInput) (any, 
 			}
 		}
 	}
-	unread, err := s.q.AssistantUnreadable(ctx)
+	unread, err := s.q.IpamUnreadable(ctx)
 	if err != nil {
 		return nil, err
 	}

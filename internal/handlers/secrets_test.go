@@ -24,7 +24,9 @@ func TestOnlyAdministratorsSeePasswords(t *testing.T) {
 	last := models.NodeBackup{NodeID: node.ID, Version: 2, Status: "success", Config: "password=S3nh4-2\nvlan 10"}
 	db.Create(&old)
 	db.Create(&last)
-	hide := func(_ context.Context, s string) (string, error) { return strings.ReplaceAll(s, "S3nh4", "[SEGREDO]"), nil }
+	hide := func(_ context.Context, s string) (string, error) {
+		return strings.ReplaceAll(s, "S3nh4", "[SEGREDO]"), nil
+	}
 	broken := func(context.Context, string) (string, error) { return "", errors.New("no") }
 
 	get := func(role string, hide HideSecrets, path string) (int, string) {

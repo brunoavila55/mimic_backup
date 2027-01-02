@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { countAddresses, formatAddr, freeBlockAt, freeRuns, parseRange, spaceOf } from './ip-space'
 
 const src = (address, extra) => ({ device_id: 1, device: 'borda', backup_id: 1, line: 10, address, port: 'eth0', ...extra })
-const entry = (block, kind, extra) => ({ block, kind, name: '', by_llm: false, sources: [], ...extra })
+const entry = (block, kind, extra) => ({ block, kind, name: '', by_ai: false, sources: [], ...extra })
 const view = (prefix, extra) => ({ prefix, name: '', ipv4: !prefix.includes(':'), used_percent: 0, truncated: false, size: 32, blocks: [], free: [], entries: [], ...extra })
 const cellsOf = (space) => space.groups.flatMap((g) => g.cells)
 const cellAt = (space, prefix) => cellsOf(space).find((c) => c.prefix === prefix)

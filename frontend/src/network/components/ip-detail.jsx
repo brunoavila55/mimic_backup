@@ -130,7 +130,7 @@ export function IpDetail({ cell, view, canWrite, onClose, onReserve, onName, onR
               {entry.name && (
                 <p className="mt-0.5 text-xs text-ink-2">
                   {entry.name}
-                  {entry.by_llm && <span className="text-ink-3"> (sugestão da LLM)</span>}
+                  {entry.by_ai && <span className="text-ink-3"> (sugestão da IA)</span>}
                 </p>
               )}
               <p className="mt-1.5 text-xs text-ink-2">
@@ -182,7 +182,7 @@ export function IpDetail({ cell, view, canWrite, onClose, onReserve, onName, onR
                 {entry.name && (
                   <p className="font-medium text-ink wrap-anywhere">
                     {entry.name}
-                    {entry.by_llm && <span className="text-xs font-normal text-ink-3"> (sugestão da LLM)</span>}
+                    {entry.by_ai && <span className="text-xs font-normal text-ink-3"> (sugestão da IA)</span>}
                   </p>
                 )}
               </div>

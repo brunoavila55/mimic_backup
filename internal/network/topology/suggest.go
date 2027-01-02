@@ -168,46 +168,6 @@ func addPorts(ips []ipRecord, ifaces []ifaceRecord, ports []Port) ([]ipRecord, [
 	return ips, ifaces
 }
 
-// PortLink is a link read from the comment of a port, such as by the LLM.
-type PortLink struct {
-	DeviceID int64
-	Port     string
-	TargetID int64
-	Reason   string
-}
-
-// SuggestPorts records links as suggestions. When each side has a single port pointing to the
-// other, both become one link.
-func (s *Service) SuggestPorts(ctx context.Context, act audit.Actor, links []PortLink) (int, error) {
-	byDir := map[[2]int64][]PortLink{}
-	for _, l := range links {
-		k := [2]int64{l.DeviceID, l.TargetID}
-		byDir[k] = append(byDir[k], l)
-	}
-	var candidates []linkCandidate
-	for _, l := range links {
-		c := linkCandidate{deviceA: l.DeviceID, interfaceA: l.Port, deviceB: l.TargetID, reason: l.Reason}
-		back := byDir[[2]int64{l.TargetID, l.DeviceID}]
-		if len(back) == 1 && len(byDir[[2]int64{l.DeviceID, l.TargetID}]) == 1 {
-			if l.DeviceID > l.TargetID {
-				continue // the other side brings both ports
-			}
-			c.interfaceB = back[0].Port
-		}
-		candidates = append(candidates, c)
-	}
-	var created int
-	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		q := s.q.WithTx(tx)
-		var err error
-		if created, err = insertCandidates(ctx, q, candidates); err != nil {
-			return err
-		}
-		return audit.Log(ctx, q, act, "sugestoes_geradas", "", map[string]any{"criadas": created, "llm": true})
-	})
-	return created, err
-}
-
 func insertCandidates(ctx context.Context, q *store.Queries, candidates []linkCandidate) (int, error) {
 	created := 0
 	existingLinks, err := q.ListAllLinksRaw(ctx)

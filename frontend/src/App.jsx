@@ -8,7 +8,6 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { EmptyState, SkeletonRows, ToastProvider } from './network/components/ui'
 import { useSession } from './network/lib/session'
 import { UploadProvider } from './network/lib/uploads'
-import { ChatProvider } from './network/lib/chat'
 
 const AuthorizePage = lazy(() => import('./network/pages/authorize'))
 const OverviewPage = lazy(() => import('./network/pages/overview'))
@@ -22,10 +21,9 @@ const SettingsPage = lazy(() => import('./network/pages/settings'))
 const UploadPage = lazy(() => import('./network/pages/upload'))
 const ReviewPage = lazy(() => import('./network/pages/review'))
 const ConnectPage = lazy(() => import('./network/pages/connect'))
-const ChatPage = lazy(() => import('./network/pages/chat'))
 
-// Uploads and answers continue while the person visits other pages.
-const Providers = () => <ToastProvider><UploadProvider><ChatProvider><Outlet /></ChatProvider></UploadProvider></ToastProvider>
+// Uploads continue while the person visits other pages.
+const Providers = () => <ToastProvider><UploadProvider><Outlet /></UploadProvider></ToastProvider>
 const Loading = () => <Suspense fallback={<SkeletonRows />}><Outlet /></Suspense>
 
 // The server refuses these changes too. This only avoids a screen where nothing works.
@@ -49,7 +47,6 @@ export default function App() {
               <Route path="network/mapa" element={<MapPage />} />
               <Route path="network/ips" element={<IpamPage />} />
               <Route path="network/achados" element={<FindingsPage />} />
-              <Route path="network/chat" element={<ChatPage />} />
               <Route element={<WriterOnly />}>
                 <Route path="network/enviar" element={<UploadPage />} />
                 <Route path="network/conferir/:id" element={<ReviewPage />} />
@@ -59,6 +56,7 @@ export default function App() {
               <Route path="settings/:tab" element={<SettingsPage />} />
               {/* Addresses from when backups and the network were separate areas. */}
               <Route path="network" element={<Navigate to="/" replace />} />
+              <Route path="network/chat" element={<Navigate to="/network/conectar" replace />} />
               <Route path="network/configuracoes" element={<Navigate to="/settings/ia" replace />} />
               <Route path="nodes" element={<Navigate to="/network/equipamentos" replace />} />
               <Route path="nodes/:id" element={<NodeRedirect />} />

@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"mimic/internal/access"
-	"mimic/internal/network/assistant"
 	"mimic/internal/network/auth"
 	"mimic/internal/network/ipam"
 	"mimic/internal/network/store"
@@ -25,7 +24,6 @@ func newTestServer(t *testing.T) *Server {
 			EncryptionKey: make([]byte, 32), RedactionHMACKey: []byte(strings.Repeat("k", 32))},
 		DB: db, Q: store.New(db), Auth: auth.NewService(db, []byte("test-secret")),
 		Log: slog.New(slog.NewTextHandler(io.Discard, nil)), MCP: http.NotFoundHandler(),
-		Chat: assistant.New(db, []byte("test"), slog.New(slog.DiscardHandler), ipam.New(t.Context(), db).LLM),
 		IPAM: ipam.New(t.Context(), db),
 	}
 }

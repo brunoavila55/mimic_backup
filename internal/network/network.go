@@ -20,7 +20,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	httpapi "mimic/internal/network/api"
-	"mimic/internal/network/assistant"
 	"mimic/internal/network/auth"
 	"mimic/internal/network/backup"
 	"mimic/internal/network/diagnostics"
@@ -39,7 +38,6 @@ const maxUpload = 7 << 20
 type Module struct {
 	API    http.Handler // behind Mimic's login, see api.WithUser
 	Public http.Handler // /mcp, /oauth/* and /.well-known/*
-	Chat   *assistant.Service
 
 	db    *pgxpool.Pool
 	files *backup.Service
@@ -116,15 +114,13 @@ func New(ctx context.Context, dsn string, collect diagnostics.Collect) (*Module,
 		return removed, added
 	})
 	service := auth.NewService(db, tokens)
-	plan := ipam.New(ctx, db)
-	chat := assistant.New(db, redaction, log, plan.LLM)
 	backups := backup.New(db, encryption, redaction, maxUpload)
 	srv := &httpapi.Server{
 		Cfg: &httpapi.Config{AppBaseURL: base, EncryptionKey: encryption, RedactionHMACKey: redaction, MaxUploadBytes: maxUpload},
-		DB:  db, Q: store.New(db), Auth: service, Log: log, MCP: mcpserver.New(db, service, base, diagnostics.New(backups, collect).Run), Chat: chat,
-		IPAM: plan,
+		DB:  db, Q: store.New(db), Auth: service, Log: log, MCP: mcpserver.New(db, service, base, diagnostics.New(backups, collect).Run),
+		IPAM: ipam.New(ctx, db),
 	}
-	m := &Module{API: srv.API(), Public: srv.Public(), Chat: chat, db: db, files: backups, log: log, ipam: srv.IPAM}
+	m := &Module{API: srv.API(), Public: srv.Public(), db: db, files: backups, log: log, ipam: srv.IPAM}
 	m.nodes = nodes.New(db, backups, log)
 	m.done.Go(func() {
 		n, err := backups.Remask(ctx)

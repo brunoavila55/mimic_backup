@@ -23,7 +23,8 @@ const readScript = `1. Consulte situacao_da_fila e listar_caminhos para saber o 
 2. Use proximo_da_fila e leia o arquivo inteiro em faixas com ler_configuracao e leitura_id. Ao retomar, cubra as linhas que faltam. Se houver base_backup_id, use comparar_backups para revisar alterações e remoções.
 3. Use gravar_inventario a cada faixa, sem esperar o fim. Registre só o que está escrito. Separe os valores padrão em padrao_presumido.
 4. Use registrar_achado para problemas do equipamento com evidência, impacto, confiança, correção e como desfazer. Avise se houver risco de perda de acesso.
-5. Use concluir_leitura e siga para o próximo. Ao parar, informe quantos foram lidos e quantos faltam.
+5. Leia os comentários das portas. Quando um deles indicar com clareza outro equipamento, use registrar_ligacao como sugestão, com o comentário na observação. Quando as portas disserem para que serve uma sub-rede, use nomear_sub_rede. Na dúvida, não registre.
+6. Use concluir_leitura e siga para o próximo. Ao parar, informe quantos foram lidos e quantos faltam.
 ` + care
 
 const analysisScript = `1. Use iniciar_analise, listar_caminhos, mapear_vizinhanca e listar_achados. Não repita falso_positivo ou risco_aceito.

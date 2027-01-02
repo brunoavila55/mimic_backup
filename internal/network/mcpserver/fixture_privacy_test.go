@@ -107,6 +107,19 @@ func TestFixturePrivacyAcrossMCPTools(t *testing.T) {
 			call("registrar_caminho", object{"nome": "principal", "tipo": "principal", "dispositivo_ids": []int64{1, 2}})
 			call("listar_caminhos", object{})
 			call("mapear_vizinhanca", object{})
+			call("consultar_portas", object{"texto": "e"})
+			call("enderecos_livres", object{})
+			// Not every fixture has a subnet on a port. A refusal must not show a secret either.
+			exercised["nomear_sub_rede"] = true
+			named, err := json.Marshal(c.invoke("nomear_sub_rede", object{"rede": "192.0.2.0/30", "nome": "Enlace"}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for i, secret := range want.Secrets {
+				if strings.Contains(string(named), secret) {
+					t.Fatalf("nomear_sub_rede exposed fixture secret #%d", i+1)
+				}
+			}
 			// The worst answer of a device would be its own configuration.
 			f.exec(`INSERT INTO public.nodes(id,name) VALUES (71,'a')`)
 			f.exec(`UPDATE devices SET node_id=71 WHERE id=1`)

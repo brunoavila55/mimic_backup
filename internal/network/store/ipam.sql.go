@@ -12,9 +12,8 @@ import (
 )
 
 const askDevices = `-- name: AskDevices :many
-SELECT d.id, d.name, d.hostname, coalesce(b.mcp_liberado, false)::boolean AS released, coalesce(o.id, 0)::bigint AS original_id, coalesce(o.created_at, 'epoch')::timestamptz AS collected_at
+SELECT d.id, d.name, d.hostname, coalesce(o.id, 0)::bigint AS original_id, coalesce(o.created_at, 'epoch')::timestamptz AS collected_at
 FROM devices d
-LEFT JOIN LATERAL (SELECT mcp_liberado FROM backups WHERE device_id = d.id ORDER BY version DESC LIMIT 1) b ON true
 LEFT JOIN LATERAL (SELECT id, created_at FROM public.node_backups
   WHERE node_id = d.node_id AND status = 'success' AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1) o ON true
 ORDER BY d.name
@@ -24,7 +23,6 @@ type AskDevicesRow struct {
 	ID          int64     `json:"id"`
 	Name        string    `json:"name"`
 	Hostname    string    `json:"hostname"`
-	Released    bool      `json:"released"`
 	OriginalID  int64     `json:"original_id"`
 	CollectedAt time.Time `json:"collected_at"`
 }
@@ -43,7 +41,6 @@ func (q *Queries) AskDevices(ctx context.Context) ([]AskDevicesRow, error) {
 			&i.ID,
 			&i.Name,
 			&i.Hostname,
-			&i.Released,
 			&i.OriginalID,
 			&i.CollectedAt,
 		); err != nil {
@@ -55,15 +52,6 @@ func (q *Queries) AskDevices(ctx context.Context) ([]AskDevicesRow, error) {
 		return nil, err
 	}
 	return items, nil
-}
-
-const deleteLLMSettings = `-- name: DeleteLLMSettings :exec
-DELETE FROM llm_settings
-`
-
-func (q *Queries) DeleteLLMSettings(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, deleteLLMSettings)
-	return err
 }
 
 const ipamAddNetwork = `-- name: IpamAddNetwork :one
@@ -289,7 +277,7 @@ func (q *Queries) IpamSetLabel(ctx context.Context, arg IpamSetLabelParams) erro
 }
 
 const ipamSuggestLabel = `-- name: IpamSuggestLabel :execrows
-INSERT INTO ipam_labels (prefix, name, origin) VALUES ($1, $2, 'llm') ON CONFLICT DO NOTHING
+INSERT INTO ipam_labels (prefix, name, origin) VALUES ($1, $2, 'ia') ON CONFLICT (prefix) DO UPDATE SET name = excluded.name, updated_at = now() WHERE ipam_labels.origin = 'ia'
 `
 
 type IpamSuggestLabelParams struct {
@@ -297,6 +285,7 @@ type IpamSuggestLabelParams struct {
 	Name   string       `json:"name"`
 }
 
+// A name typed by a person is never replaced.
 func (q *Queries) IpamSuggestLabel(ctx context.Context, arg IpamSuggestLabelParams) (int64, error) {
 	result, err := q.db.Exec(ctx, ipamSuggestLabel, arg.Prefix, arg.Name)
 	if err != nil {
@@ -316,52 +305,15 @@ func (q *Queries) IpamText(ctx context.Context, id int64) (string, error) {
 	return masked_text, err
 }
 
-const lLMSettings = `-- name: LLMSettings :one
-SELECT provider, base_url, account_id, model, key_encrypted FROM llm_settings
+const ipamUnreadable = `-- name: IpamUnreadable :one
+SELECT count(*) FROM devices d LEFT JOIN mcp_devices m ON m.id = d.id WHERE m.backup_id IS NULL
 `
 
-type LLMSettingsRow struct {
-	Provider     string `json:"provider"`
-	BaseUrl      string `json:"base_url"`
-	AccountID    string `json:"account_id"`
-	Model        string `json:"model"`
-	KeyEncrypted string `json:"key_encrypted"`
-}
-
-func (q *Queries) LLMSettings(ctx context.Context) (LLMSettingsRow, error) {
-	row := q.db.QueryRow(ctx, lLMSettings)
-	var i LLMSettingsRow
-	err := row.Scan(
-		&i.Provider,
-		&i.BaseUrl,
-		&i.AccountID,
-		&i.Model,
-		&i.KeyEncrypted,
-	)
-	return i, err
-}
-
-const saveLLMSettings = `-- name: SaveLLMSettings :exec
-INSERT INTO llm_settings (provider, base_url, account_id, model, key_encrypted) VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (only_row) DO UPDATE SET provider = excluded.provider, base_url = excluded.base_url,
-  account_id = excluded.account_id, model = excluded.model, key_encrypted = excluded.key_encrypted, updated_at = now()
-`
-
-type SaveLLMSettingsParams struct {
-	Provider     string `json:"provider"`
-	BaseUrl      string `json:"base_url"`
-	AccountID    string `json:"account_id"`
-	Model        string `json:"model"`
-	KeyEncrypted string `json:"key_encrypted"`
-}
-
-func (q *Queries) SaveLLMSettings(ctx context.Context, arg SaveLLMSettingsParams) error {
-	_, err := q.db.Exec(ctx, saveLLMSettings,
-		arg.Provider,
-		arg.BaseUrl,
-		arg.AccountID,
-		arg.Model,
-		arg.KeyEncrypted,
-	)
-	return err
+// Devices whose configuration the AI cannot read: no backup, waiting for release
+// or hidden from it. An address may be in use there.
+func (q *Queries) IpamUnreadable(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, ipamUnreadable)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }

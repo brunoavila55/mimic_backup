@@ -43,12 +43,7 @@ import { useSession } from '../lib/session'
 function JobResult({ job }) {
   if (job.running) return <Notice title="Organizando a rede">{job.step}. Pode sair desta tela, isso continua sozinho.</Notice>
   if (!job.finished_at) return null
-  const found = [
-    job.links && plural(job.links, 'ligação sugerida', 'ligações sugeridas'),
-    job.names && plural(job.names, 'sub-rede com nome', 'sub-redes com nome'),
-  ]
-    .filter(Boolean)
-    .join(' e ')
+  const found = job.links ? plural(job.links, 'ligação sugerida', 'ligações sugeridas') : ''
   return (
     <Notice
       tone={job.error ? 'danger' : 'info'}
@@ -63,7 +58,6 @@ function JobResult({ job }) {
     >
       {job.error || `Terminou em ${fmtDate(job.finished_at)}.`}
       {job.error && found && ` Até ali: ${found}.`}
-      {job.skipped > 0 && ` A LLM não respondeu direito sobre ${plural(job.skipped, 'item', 'itens')}. Um modelo maior costuma resolver.`}
     </Notice>
   )
 }
@@ -264,15 +258,7 @@ function Networks() {
                 )}
               </Section>
               <p className="text-sm text-ink-2">
-                “Organizar” procura ligações entre os equipamentos
-                {d.llm
-                  ? ` e usa a LLM (${d.provider === 'cloudflare' ? 'Cloudflare' : 'servidor próprio'}) para ler os comentários das portas e dar nome às sub-redes. Tudo entra como sugestão.`
-                  : '. Com uma LLM, também lê os comentários das portas e dá nome às sub-redes.'}{' '}
-                {!d.llm && user.can_manage_users && (
-                  <Link to="/settings/llm" className="text-action hover:underline">
-                    Configurar LLM
-                  </Link>
-                )}
+                “Organizar” procura ligações pelos IPs em comum. A IA conectada também sugere nomes para as sub-redes ao ler os backups.
               </p>
             </>
           )}

@@ -7,9 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"mimic/internal/access"
 	"mimic/internal/network/ipam"
-	"mimic/internal/network/llm"
 )
 
 // ipamRoutes registers the address plan. Everyone reads it.
@@ -78,9 +76,8 @@ func (s *Server) ipamRoutes(r chi.Router) {
 	})
 }
 
-// llmRoutes registers the settings of the LLM, for administrators, and the request in plain
-// words, which only finds what the person could already open.
-func (s *Server) llmRoutes(r chi.Router) {
+// askRoutes finds a backup from plain words, among what the person could already open.
+func (s *Server) askRoutes(r chi.Router) {
 	r.Post("/ask", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Text string `json:"text"`
@@ -90,45 +87,11 @@ func (s *Server) llmRoutes(r chi.Router) {
 			s.ipamAnswer(w, r, v, err)
 		}
 	})
-	r.Group(func(r chi.Router) {
-		r.Use(func(next http.Handler) http.Handler {
-			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if !session(r).can(access.ManageSystem) {
-					writeError(w, http.StatusForbidden, "sem_permissao", "Só um administrador configura a LLM.")
-					return
-				}
-				next.ServeHTTP(w, r)
-			})
-		})
-		r.Get("/llm", func(w http.ResponseWriter, r *http.Request) {
-			v, err := s.IPAM.Settings(r.Context())
-			s.ipamAnswer(w, r, v, err)
-		})
-		r.Put("/llm", func(w http.ResponseWriter, r *http.Request) {
-			var in struct {
-				Provider  string `json:"provider"`
-				BaseURL   string `json:"base_url"`
-				AccountID string `json:"account_id"`
-				Model     string `json:"model"`
-				Key       string `json:"key"`
-			}
-			if decode(w, r, &in) {
-				s.ipamAnswer(w, r, nil, s.IPAM.SaveSettings(r.Context(), actor(r), llm.Settings(in)))
-			}
-		})
-		r.Post("/llm/test", func(w http.ResponseWriter, r *http.Request) {
-			s.ipamAnswer(w, r, nil, s.IPAM.Test(r.Context()))
-		})
-	})
 }
 
 func (s *Server) ipamAnswer(w http.ResponseWriter, r *http.Request, v any, err error) {
 	if e, ok := errors.AsType[*ipam.Invalid](err); ok {
 		writeError(w, http.StatusUnprocessableEntity, "invalido", e.Message)
-		return
-	}
-	if e, ok := errors.AsType[*llm.Error](err); ok {
-		writeError(w, http.StatusUnprocessableEntity, "llm", e.Message)
 		return
 	}
 	switch {

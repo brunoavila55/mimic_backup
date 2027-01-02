@@ -3,7 +3,6 @@ package ipam
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/netip"
 	"strings"
 	"sync"
@@ -14,10 +13,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"mimic/internal/network/audit"
-	"mimic/internal/network/llm"
 	"mimic/internal/network/store"
 	"mimic/internal/network/topology"
-	"mimic/pkg/crypto"
 )
 
 // Invalid is a refusal with a message for the screen.
@@ -127,8 +124,6 @@ type Network struct {
 type Overview struct {
 	Networks []Network `json:"networks"`
 	Devices  int       `json:"devices"`
-	LLM      bool      `json:"llm"`
-	Provider string    `json:"provider"`
 	Job      Job       `json:"job"`
 }
 
@@ -139,7 +134,7 @@ type EntryView struct {
 	Prefix  string   `json:"prefix,omitempty"`
 	Kind    string   `json:"kind"`
 	Name    string   `json:"name"`
-	ByLLM   bool     `json:"by_llm"`
+	ByAI    bool     `json:"by_ai"`
 	Sources []Source `json:"sources"`
 }
 
@@ -213,14 +208,6 @@ func (s *Service) Overview(ctx context.Context) (Overview, error) {
 		}
 		out.Networks = append(out.Networks, v)
 	}
-	settings, err := s.settings(ctx)
-	if err != nil {
-		return out, err
-	}
-	out.LLM, out.Provider = settings != nil, ""
-	if settings != nil {
-		out.Provider = settings.Provider
-	}
 	return out, nil
 }
 
@@ -269,7 +256,7 @@ func (s *Service) View(ctx context.Context, base netip.Prefix, size int) (View, 
 		if blocks := e.Prefixes(); len(blocks) == 1 {
 			v.Prefix = blocks[0].String()
 			if l, ok := labels[blocks[0]]; ok && v.Name == "" {
-				v.Name, v.ByLLM = l.Name, l.Origin == "llm"
+				v.Name, v.ByAI = l.Name, l.Origin == "ia"
 			}
 		}
 		out.Entries = append(out.Entries, v)
@@ -400,106 +387,11 @@ func (s *Service) SetLabel(ctx context.Context, act audit.Actor, prefix, name st
 	})
 }
 
-// --- LLM settings ---
-
-// SettingsView never has the key.
-type SettingsView struct {
-	Provider  string `json:"provider"` // empty when there is no LLM
-	BaseURL   string `json:"base_url"`
-	AccountID string `json:"account_id"`
-	Model     string `json:"model"`
-	HasKey    bool   `json:"has_key"`
-}
-
-func (s *Service) settings(ctx context.Context) (*llm.Settings, error) {
-	r, err := s.q.LLMSettings(ctx)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil //nolint:nilnil // no LLM configured
-	}
-	if err != nil {
-		return nil, err
-	}
-	out := &llm.Settings{Provider: r.Provider, BaseURL: r.BaseUrl, AccountID: r.AccountID, Model: r.Model}
-	if r.KeyEncrypted != "" {
-		if out.Key, err = crypto.Decrypt(r.KeyEncrypted); err != nil {
-			return nil, fmt.Errorf("decrypt the LLM key: %w", err)
-		}
-	}
-	return out, nil
-}
-
-// LLM returns the model chosen by the administrator, with its key, or nil. The chat uses it too.
-func (s *Service) LLM(ctx context.Context) (*llm.Settings, error) { return s.settings(ctx) }
-
-// Settings shows how the LLM is configured.
-func (s *Service) Settings(ctx context.Context) (SettingsView, error) {
-	r, err := s.settings(ctx)
-	if err != nil || r == nil {
-		return SettingsView{}, err
-	}
-	return SettingsView{r.Provider, r.BaseURL, r.AccountID, r.Model, r.Key != ""}, nil
-}
-
-// SaveSettings keeps the stored key when none is typed, as long as it still goes to the same place.
-func (s *Service) SaveSettings(ctx context.Context, act audit.Actor, in llm.Settings) error {
-	if in.Provider == "" {
-		return s.logged(ctx, act, "llm_configurada", func(q *store.Queries) (string, error) { return "desligada", q.DeleteLLMSettings(ctx) })
-	}
-	in, err := in.Clean()
-	if err != nil {
-		return err
-	}
-	if in.Key == "" {
-		old, err := s.settings(ctx)
-		if err != nil {
-			return err
-		}
-		if old != nil && old.SameTarget(in) {
-			in.Key = old.Key
-		}
-	}
-	if in.Provider == llm.Cloudflare && in.Key == "" {
-		return &Invalid{"Informe a chave da Cloudflare."}
-	}
-	p := store.SaveLLMSettingsParams{Provider: in.Provider, BaseUrl: in.BaseURL, AccountID: in.AccountID, Model: in.Model}
-	if in.Key != "" {
-		if p.KeyEncrypted, err = crypto.Encrypt(in.Key); err != nil {
-			return err
-		}
-	}
-	return s.logged(ctx, act, "llm_configurada", func(q *store.Queries) (string, error) { return in.Provider, q.SaveLLMSettings(ctx, p) })
-}
-
-// Test asks something simple with the saved settings.
-func (s *Service) Test(ctx context.Context) error {
-	set, err := s.settings(ctx)
-	if err != nil {
-		return err
-	}
-	if set == nil {
-		return &Invalid{"Salve a configuração antes de testar."}
-	}
-	var out struct {
-		OK bool `json:"ok"`
-	}
-	ok, err := llm.JSON(ctx, *set, "Responda somente com JSON.", `Responda exatamente {"ok":true}`, &out)
-	if err != nil {
-		return err
-	}
-	if !ok || !out.OK {
-		return &Invalid{"A LLM respondeu, mas não seguiu o formato pedido. Tente um modelo maior."}
-	}
-	return nil
-}
-
 // Job is the state of the last organization.
 type Job struct {
 	Running    bool       `json:"running"`
 	Step       string     `json:"step"`
 	Links      int        `json:"links"`
-	Names      int        `json:"names"`
-	Skipped    int        `json:"skipped"` // items the LLM did not answer in the format
-	UsedLLM    bool       `json:"used_llm"`
 	Error      string     `json:"error"`
 	FinishedAt *time.Time `json:"finished_at"`
 }

@@ -40,7 +40,6 @@ export function AskBackup() {
       </form>
       {answer && (
         <div role="status" className="mt-3 text-sm">
-          {answer.warning && <p className="mb-2 text-ink-2">{answer.warning}</p>}
           {answer.devices.length === 0 && <p>Não achei esse equipamento. Tente com outra parte do nome.</p>}
           {answer.devices.length > 1 && <p className="mb-1">Qual destes?</p>}
           <ul>

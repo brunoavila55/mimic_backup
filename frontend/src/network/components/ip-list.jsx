@@ -60,7 +60,7 @@ function EntryRow({ e, canWrite, onName, onRelease }) {
         {e.name && (
           <span className="block text-ink-2">
             {e.name}
-            {e.by_llm && <span className="text-xs text-ink-3"> (sugestão da LLM)</span>}
+            {e.by_ai && <span className="text-xs text-ink-3"> (sugestão da IA)</span>}
           </span>
         )}
       </span>

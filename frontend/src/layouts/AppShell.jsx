@@ -13,7 +13,6 @@ const SECTIONS = [
   ['/network/mapa', 'Mapa da rede'],
   ['/network/ips', 'Endereços IP'],
   ['/network/achados', 'Achados'],
-  ['/network/chat', 'Chat com IA'],
   ['/network/enviar', 'Equipamentos', '/network/equipamentos'],
   ['/network/conferir', 'Enviar backups', '/network/enviar'],
   ['/network/conectar', 'Conexões de IA', '/settings/ia'],
@@ -64,7 +63,6 @@ export function AppShell() {
         {nav('/network/mapa', 'Mapa da rede', 'network')}
         {nav('/network/ips', 'Endereços IP', 'ips')}
         {nav('/network/achados', 'Achados', 'alert')}
-        {nav('/network/chat', 'Chat com IA', 'chat')}
         <div className="sidebar-section">Administração</div>
         {nav('/settings', 'Configurações', 'settings')}
       </nav>

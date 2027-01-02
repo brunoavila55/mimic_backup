@@ -143,4 +143,5 @@ type AlertRule struct {
 	TelegramChatID string `json:"telegram_chat_id"`
 	AlertOnDiff    bool   `json:"alert_on_diff"`
 	AlertOnFailure bool   `json:"alert_on_failure"`
+	AlertOnDown    bool   `json:"alert_on_down"`
 }

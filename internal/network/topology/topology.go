@@ -141,7 +141,8 @@ func isUniqueViolation(err error) bool {
 	return errors.As(err, &pg) && pg.Code == "23505"
 }
 
-func checkDevicesExist(ctx context.Context, q *store.Queries, ids []int64) error {
+// CheckDevices returns ErrDeviceNotFound unless all of them exist.
+func CheckDevices(ctx context.Context, q *store.Queries, ids []int64) error {
 	unique := make([]int64, 0, len(ids))
 	seen := make(map[int64]struct{}, len(ids))
 	for _, id := range ids {
@@ -231,7 +232,7 @@ func (s *Service) CreateLink(ctx context.Context, act audit.Actor, in LinkInput)
 	var out store.Link
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
-		if err := checkDevicesExist(ctx, q, []int64{devA, devB}); err != nil {
+		if err := CheckDevices(ctx, q, []int64{devA, devB}); err != nil {
 			return err
 		}
 		existing, err := q.GetLinkByPairAndInterfaces(ctx, store.GetLinkByPairAndInterfacesParams{
@@ -447,7 +448,7 @@ func (s *Service) UpdateLink(ctx context.Context, act audit.Actor, id int64, pat
 		devA, devB, ifA, ifB = canonicalPair(devA, devB, ifA, ifB)
 
 		if devA != cur.DeviceAID || devB != cur.DeviceBID {
-			if err := checkDevicesExist(ctx, q, []int64{devA, devB}); err != nil {
+			if err := CheckDevices(ctx, q, []int64{devA, devB}); err != nil {
 				return err
 			}
 		}
@@ -698,7 +699,7 @@ func (s *Service) CreatePath(ctx context.Context, act audit.Actor, in PathInput)
 	var out store.Path
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
-		if err := checkDevicesExist(ctx, q, in.DeviceIDs); err != nil {
+		if err := CheckDevices(ctx, q, in.DeviceIDs); err != nil {
 			return err
 		}
 		pos, err := q.NextPathPosition(ctx, kind)
@@ -781,7 +782,7 @@ func (s *Service) UpdatePath(ctx context.Context, act audit.Actor, id int64, pat
 		}
 
 		if patch.DeviceIDs != nil {
-			if err := checkDevicesExist(ctx, q, patch.DeviceIDs); err != nil {
+			if err := CheckDevices(ctx, q, patch.DeviceIDs); err != nil {
 				return err
 			}
 		}

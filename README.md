@@ -138,6 +138,18 @@ Mimic turns the backups it already collects into a network map that your own AI 
 
 Each person connects their own Claude or ChatGPT account in **IA → Conexões** (AI, Connections), signing in with their Mimic user. There is nothing to install.
 
+### Drawn maps, ping and the TV
+
+**Mapa da rede** opens the maps that your team draws: any number of maps, ten shapes, and straight lines on an invisible grid. **Automático** is the map placed by Mimic, and **Lista** has every link and suggestion.
+
+Turn on **Pingar sempre** on a device and Mimic pings it every 10 seconds. It is down after three losses in a row. On a map, a device that stopped together with everything above it shows as affected, not as another outage, and an alert rule with **Equipamento que cai ou volta** sends one message for the origin. The top of the map is the highest device, or the ones marked as **É o topo**.
+
+Mimic pings as a normal user, which Linux allows through `net.ipv4.ping_group_range`. The Compose file already sets it. Outside of Docker, if the screen says that Mimic cannot ping, run `sysctl -w net.ipv4.ping_group_range="0 2147483647"`. The pings leave from the Mimic server, so a device that is only reachable through an access agent does not answer.
+
+**Abrir na TV** creates an address that shows one map without login. Anyone with the address sees the names and the situation of the devices on that map, never IPs or ports. Cancel it on the same screen.
+
+**Procurar ligações** reads the neighbors of the MikroTik devices of a map. A link that both ends see is confirmed.
+
 ### Cases
 
 When you ask the connected AI to investigate a problem, it opens a case in Mimic. The case shows what was consulted, the probable cause, the lines or the change that prove it, and a suggested fix with the way back. It stays in **IA → Casos** (AI, Cases), and the AI checks earlier cases when a similar problem appears. Only a person applies the fix and closes the case. If the cause was wrong, say what it was and the AI will not repeat it.

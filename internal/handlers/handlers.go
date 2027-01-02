@@ -679,7 +679,7 @@ func (h *SettingsHandler) GetAlertsTab(c *fiber.Ctx) error {
 		if rule.TargetGroup == "*" || strings.EqualFold(rule.TargetGroup, "global") {
 			stats.Global++
 		}
-		if !rule.AlertOnDiff && !rule.AlertOnFailure {
+		if !rule.AlertOnDiff && !rule.AlertOnFailure && !rule.AlertOnDown {
 			stats.MissingEvents++
 		}
 	}

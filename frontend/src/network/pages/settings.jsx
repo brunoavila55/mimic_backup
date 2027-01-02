@@ -90,7 +90,8 @@ const actionText = {
   equipamento_criado: 'criou um equipamento', equipamento_atualizado: 'editou um equipamento', equipamento_removido: 'apagou um equipamento',
   local_criado: 'criou um local', local_atualizado: 'editou um local', local_removido: 'apagou um local', local_definido: 'definiu o local de equipamentos',
   posicao_definida: 'moveu um equipamento no mapa', posicao_removida: 'voltou um equipamento à posição automática', mapa_reorganizado: 'organizou o mapa automaticamente',
-  ligacao_criada: 'criou uma ligação', ligacao_atualizada: 'editou uma ligação', ligacao_completada: 'completou uma ligação', ligacao_confirmada: 'confirmou uma ligação', ligacao_rejeitada: 'rejeitou uma ligação', ligacao_removida: 'apagou uma ligação', sugestoes_geradas: 'procurou ligações',
+  ligacao_criada: 'criou uma ligação', ligacao_atualizada: 'editou uma ligação', ligacao_completada: 'completou uma ligação', ligacao_confirmada: 'confirmou uma ligação', ligacao_rejeitada: 'rejeitou uma ligação', ligacao_removida: 'apagou uma ligação', sugestoes_geradas: 'procurou ligações', vizinhos_lidos: 'leu os vizinhos de',
+  mapa_criado: 'criou o mapa', mapa_renomeado: 'renomeou o mapa para', mapa_apagado: 'apagou o mapa', tv_criada: 'criou um endereço de TV para', tv_cancelada: 'cancelou o endereço de TV', ping_ligado: 'ligou o ping de', ping_desligado: 'desligou o ping de',
   caminho_criado: 'criou um caminho', caminho_atualizado: 'editou um caminho', caminho_removido: 'apagou um caminho', caminhos_reordenados: 'mudou a ordem dos caminhos',
   achado_status_alterado: 'mudou a situação de um achado', achado_status_desfeito: 'desfez a mudança de um achado',
   consulta_livre_ligada: 'ligou a consulta livre em', consulta_livre_desligada: 'desligou a consulta livre em',
@@ -226,7 +227,7 @@ const Alerts = () => (
   <Records tab="alerts" title="Regras de alerta" add="Nova regra" empty="Nenhuma regra cadastrada." warning="A equipe deixa de receber estes avisos."
     view={(a) => ({
       title: a.name,
-      text: [label(a.provider), a.target_group === '*' || a.target_group === 'Global' ? 'todos os equipamentos' : `grupo ${a.target_group}`, [a.alert_on_failure && 'falhas', a.alert_on_diff && 'mudanças'].filter(Boolean).join(' e ') || 'nenhum evento escolhido'].join(' · '),
+      text: [label(a.provider), a.target_group === '*' || a.target_group === 'Global' ? 'todos os equipamentos' : `grupo ${a.target_group}`, [a.alert_on_down && 'quedas', a.alert_on_failure && 'falhas de backup', a.alert_on_diff && 'mudanças'].filter(Boolean).join(', ') || 'nenhum evento escolhido'].join(' · '),
       tag: !a.configured ? 'Falta o destino' : a.enabled ? 'Ativa' : 'Desativada', on: a.enabled && a.configured,
     })} />
 )

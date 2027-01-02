@@ -506,7 +506,7 @@ func (h *APIHandler) Alerts(c *fiber.Ctx) error {
 		items = append(items, fiber.Map{
 			"id": rule.ID, "name": rule.Name, "target_group": rule.TargetGroup,
 			"enabled": rule.Enabled, "provider": rule.Provider,
-			"alert_on_diff": rule.AlertOnDiff, "alert_on_failure": rule.AlertOnFailure,
+			"alert_on_diff": rule.AlertOnDiff, "alert_on_failure": rule.AlertOnFailure, "alert_on_down": rule.AlertOnDown,
 			"configured": (rule.Provider == "telegram" && strings.TrimSpace(rule.TelegramToken) != "") || (rule.Provider == "webhook" && strings.TrimSpace(rule.WebhookURL) != ""),
 			"has_token":  strings.TrimSpace(rule.TelegramToken) != "", "has_webhook": strings.TrimSpace(rule.WebhookURL) != "",
 		})

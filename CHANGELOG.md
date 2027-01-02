@@ -2,6 +2,16 @@
 
 ## Não lançado
 
+### Topologia desenhada, ping e TV
+
+- O Mapa da rede agora abre em Desenho: crie quantos mapas quiser, arraste os equipamentos e escolha entre 10 formas. Uma grade invisível alinha tudo, e as linhas são retas, com cantos de 90 graus. Organizar arruma o mapa de uma vez, e dá para desfazer. O mapa anterior continua em Automático, e as ligações e sugestões, em Lista.
+- Pingar sempre, na ficha ou no mapa, mostra se o equipamento responde e em quantos ms. Ele só aparece como caído depois de 3 perdas seguidas. Quem está atrás dele e também parou aparece como afetado, e quem tem outro caminho vivo continua no ar.
+- Nas regras de alerta há o evento "Equipamento que cai ou volta", desligado nas regras que já existem. Cada queda gera um aviso só, na origem, com os nomes de quem caiu junto. O equipamento em manutenção não avisa.
+- Abrir na TV cria um endereço que mostra um mapa só, sem login, sem IP e sem porta. Dá para cancelar quando quiser.
+- Procurar ligações lê a lista de vizinhos dos MikroTik do mapa. Quando os dois lados se enxergam, a ligação fica confirmada, com a data. Quando só um lado vê, vira sugestão. Porta com mais de um vizinho não vira ligação.
+- O resumo do equipamento no MCP traz a situação do ping.
+- As linhas ainda não mostram tráfego. Isso chega com o SNMP.
+
 ### Consulta livre
 
 - Em um MikroTik com a consulta livre ligada, o Claude e o ChatGPT podem escrever comandos de consulta: `print` dos menus de estado, `monitor` com `once`, `ping` e `traceroute` com limite. O Mimic confere cada comando antes de entrar e recusa o que altera, reinicia, grava arquivo ou roda script.

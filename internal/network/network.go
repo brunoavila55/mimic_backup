@@ -25,6 +25,7 @@ import (
 	"mimic/internal/network/diagnostics"
 	"mimic/internal/network/ipam"
 	"mimic/internal/network/mcpserver"
+	"mimic/internal/network/monitor"
 	"mimic/internal/network/nodes"
 	"mimic/internal/network/queue"
 	"mimic/internal/network/store"
@@ -37,7 +38,7 @@ const maxUpload = 7 << 20
 // Module is the running network module.
 type Module struct {
 	API    http.Handler // behind Mimic's login, see api.WithUser
-	Public http.Handler // /mcp, /oauth/* and /.well-known/*
+	Public http.Handler // /mcp, /oauth/* and /.well-known/* and /tv/data
 
 	db    *pgxpool.Pool
 	files *backup.Service
@@ -80,8 +81,9 @@ func cmpOr(v, def string) string {
 }
 
 // New applies the migrations and starts the synchronization with Mimic's nodes, until ctx ends.
-// device is how Mimic enters a device to read it: this module never does it by itself.
-func New(ctx context.Context, dsn string, device diagnostics.Device) (*Module, error) {
+// device is how Mimic enters a device to read it, and host how it pings and tells people: this
+// module never does it by itself.
+func New(ctx context.Context, dsn string, device diagnostics.Device, host monitor.Host) (*Module, error) {
 	log := slog.Default().With("module", "network")
 	base, err := baseURL(log)
 	if err != nil {
@@ -116,11 +118,12 @@ func New(ctx context.Context, dsn string, device diagnostics.Device) (*Module, e
 	service := auth.NewService(db, tokens)
 	backups := backup.New(db, encryption, redaction, maxUpload)
 	diagnose := diagnostics.New(backups, device)
+	pings := monitor.New(db, host, log)
 	srv := &httpapi.Server{
 		Cfg: &httpapi.Config{AppBaseURL: base, EncryptionKey: encryption, RedactionHMACKey: redaction, MaxUploadBytes: maxUpload},
 		DB:  db, Q: store.New(db), Auth: service, Log: log, MCP: mcpserver.New(db, service, base, diagnose),
-		Confirm: diagnose.Confirm,
-		IPAM:    ipam.New(ctx, db),
+		Confirm: diagnose.Confirm, Neighbors: diagnose.Neighbors, PingProblem: pings.Problem,
+		IPAM: ipam.New(ctx, db),
 	}
 	m := &Module{API: srv.API(), Public: srv.Public(), db: db, files: backups, log: log, ipam: srv.IPAM}
 	m.nodes = nodes.New(db, backups, log)
@@ -134,6 +137,7 @@ func New(ctx context.Context, dsn string, device diagnostics.Device) (*Module, e
 		}
 	})
 	m.done.Go(func() { m.nodes.Run(ctx) })
+	m.done.Go(func() { pings.Run(ctx) })
 	m.done.Go(func() { m.sweep(ctx, service, log) })
 	return m, nil
 }

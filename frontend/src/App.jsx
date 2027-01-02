@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Lock } from 'lucide-react'
-import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
+import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from 'react-router'
 import { ProtectedRoute } from './routes/ProtectedRoute'
 import { AppShell } from './layouts/AppShell'
 import { LoginPage } from './pages/LoginPage'
@@ -24,6 +24,8 @@ const ConnectionsPage = lazy(() => import('./network/pages/connections'))
 const SearchPage = lazy(() => import('./network/pages/search'))
 const NodeRedirect = lazy(() => import('./network/pages/node-redirect'))
 const MapPage = lazy(() => import('./network/pages/map'))
+const TopologyPage = lazy(() => import('./network/pages/topology'))
+const TVPage = lazy(() => import('./network/pages/tv'))
 const SettingsPage = lazy(() => import('./network/pages/settings'))
 const UploadPage = lazy(() => import('./network/pages/upload'))
 const ReviewPage = lazy(() => import('./network/pages/review'))
@@ -45,10 +47,20 @@ function Moved({ to }) {
   return <Navigate to={to + search} replace />
 }
 
+/** The drawn maps come first. Paths, suggestions and the automatic map keep their addresses. */
+function MapRoute() {
+  const [params] = useSearchParams()
+  if (params.get('modo')) return <MapPage />
+  // The mode stays in the address after the path is closed.
+  if (params.get('caminho') || params.get('novo')) return <Navigate to={`?${params}&modo=automatico`} replace />
+  return <TopologyPage />
+}
+
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/tv" element={<Suspense><TVPage /></Suspense>} />
       <Route element={<ProtectedRoute />}>
         <Route element={<Providers />}>
           <Route path="network/autorizar" element={<div className="net" style={{ minHeight: '100dvh' }}><Suspense><AuthorizePage /></Suspense></div>} />
@@ -57,7 +69,7 @@ export default function App() {
               <Route index element={<OverviewPage />} />
               <Route path="network/equipamentos" element={<DevicesPage />} />
               <Route path="network/equipamentos/:id" element={<DevicePage />} />
-              <Route path="network/mapa" element={<MapPage />} />
+              <Route path="network/mapa" element={<MapRoute />} />
               <Route path="network/ips" element={<IpamPage />} />
               <Route path="network/busca" element={<SearchPage />} />
               <Route path="network/ia" element={<Navigate to="/network/ia/casos" replace />} />

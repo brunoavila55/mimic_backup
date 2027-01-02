@@ -17,6 +17,7 @@ import (
 	"mimic/internal/access"
 	"mimic/internal/network/audit"
 	"mimic/internal/network/auth"
+	"mimic/internal/network/diagnostics"
 	"mimic/internal/network/ipam"
 	"mimic/internal/network/store"
 )
@@ -40,6 +41,10 @@ type Server struct {
 	IPAM *ipam.Service
 	// Confirm enters a node to see that its user cannot change anything.
 	Confirm func(ctx context.Context, nodeID int64) error
+	// Neighbors enters a node and reads who is connected to it.
+	Neighbors func(ctx context.Context, nodeID int64) ([]diagnostics.Neighbor, error)
+	// PingProblem is why pings are not being sent, or nil.
+	PingProblem func() error
 }
 
 // User is the person logged in to Mimic. The host authenticates and passes it in the context.
@@ -78,6 +83,7 @@ func (s *Server) API() http.Handler {
 			s.queueRoutes(r)
 			s.deviceRoutes(r)
 			s.topologyRoutes(r)
+			s.mapRoutes(r)
 			s.ipamRoutes(r)
 			s.findingRoutes(r)
 			s.caseRoutes(r)
@@ -90,11 +96,13 @@ func (s *Server) API() http.Handler {
 	return r
 }
 
-// Public serves what AI apps call from outside, with their own credentials: /mcp and the login flow.
+// Public serves what does not use the login of Mimic, each with its own credential: /mcp and the
+// login flow of AI apps, and the map on a TV.
 func (s *Server) Public() http.Handler {
 	r := chi.NewRouter()
 	r.Use(s.recoverPanics)
 	r.Handle("/mcp", s.MCP)
+	r.With(noStore).Get("/tv/data", s.tvData)
 	s.oauthRoutes(r)
 	return r
 }

@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, ChevronRight, List, Network, Pencil, Plus, Route, Sparkles, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronRight, Pencil, Plus, Route, Sparkles, Trash2, Undo2, X } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { DataTable } from '../components/data-table'
 import { DeviceDialog } from '../components/device-form'
 import { DevicePicker } from '../components/device-picker'
 import { LinkDialog, linkRefresh } from '../components/link-form'
+import { MapModes } from '../components/map-modes'
 import { MapCanvas } from '../components/map-canvas'
 import { QuickLink } from '../components/quick-link'
 import { Button, buttonClass, Coverage, cx, Dialog, EmptyState, Field, IconButton, Input, Notice, PageHeader, QueryState, Section, Segmented, SeverityIcon, useAction, useToast } from '../components/ui'
@@ -374,7 +375,7 @@ export default function MapPage() {
   return (
     <div className="flex h-full flex-col">
       <PageHeader title="Mapa da rede">
-        <Segmented label="Modo" value={list ? 'lista' : ''} onChange={(v) => filters.set({ modo: v })} options={[{ value: '', label: 'Mapa', icon: Network }, { value: 'lista', label: 'Lista', icon: List }]} />
+        <MapModes value={list ? 'lista' : 'automatico'} />
         {user.can_write && <Button icon={Plus} onClick={() => setCreating(true)}><span>Equipamento<span className="max-sm:hidden"> sem backup</span></span></Button>}
       </PageHeader>
       <QueryState query={q}>

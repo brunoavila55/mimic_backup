@@ -1896,7 +1896,7 @@ func validateAlertRule(rule models.AlertRule, hasWebhook bool, hasTelegramToken 
 	if !supportedAlertProviders[rule.Provider] {
 		return fmt.Errorf("escolha um serviço de alerta válido")
 	}
-	if !rule.AlertOnDiff && !rule.AlertOnFailure {
+	if !rule.AlertOnDiff && !rule.AlertOnFailure && !rule.AlertOnDown {
 		return fmt.Errorf("escolha pelo menos um evento")
 	}
 	if rule.Provider == "webhook" && !hasWebhook {
@@ -1915,6 +1915,7 @@ func (h *FormHandler) NewAlertRule(c *fiber.Ctx) error {
 		Provider:       "webhook",
 		AlertOnDiff:    true,
 		AlertOnFailure: true,
+		AlertOnDown:    true,
 	}, "", 0)
 }
 
@@ -1947,6 +1948,7 @@ func (h *FormHandler) SaveAlertRule(c *fiber.Ctx) error {
 	}
 	rule.AlertOnDiff = c.FormValue("alert_on_diff") == "on"
 	rule.AlertOnFailure = c.FormValue("alert_on_failure") == "on"
+	rule.AlertOnDown = c.FormValue("alert_on_down") == "on"
 
 	whURL := strings.TrimSpace(c.FormValue("webhook_url"))
 	if whURL != "" {

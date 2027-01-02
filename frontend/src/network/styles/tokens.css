@@ -78,6 +78,13 @@
   --ip-special-bg: #111b30;
   --ip-special-line: #26334c;
 
+  /* Drawn maps and the TV */
+  --map-bg: radial-gradient(900px 500px at 50% 20%, #14213a, #0c1426);
+  --map-dot: #51627f;
+  --map-node: #1b2841;
+  --map-node-line: #3d5480;
+  --map-wire: #7184a3;
+
   --code-bg: #0b1222;
   --code-gutter: #94a3b8;
   --code-mark: #5a4710;
@@ -168,6 +175,12 @@
   --ip-special: #5f6d82;
   --ip-special-bg: #f0f3f7;
   --ip-special-line: #cfd8e4;
+
+  --map-bg: radial-gradient(900px 500px at 50% 20%, #ffffff, #eef3f9);
+  --map-dot: #9fb0c8;
+  --map-node: #ffffff;
+  --map-node-line: #8fa4c2;
+  --map-wire: #6b7e99;
 
   --code-bg: #ffffff;
   --code-gutter: #56657b;

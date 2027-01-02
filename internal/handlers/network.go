@@ -30,10 +30,10 @@ func serveNetwork(c *fiber.Ctx, h http.Handler, user *httpapi.User) error {
 	})(c)
 }
 
-// RegisterPublic adds what AI apps call from outside.
+// RegisterPublic adds what AI apps and TVs call without the login of Mimic.
 func (h *NetworkHandler) RegisterPublic(app *fiber.App) {
 	public := func(c *fiber.Ctx) error { return serveNetwork(c, h.Module.Public, nil) }
-	for _, path := range []string{"/mcp", "/oauth/register", "/oauth/token", "/oauth/revoke", "/.well-known/*"} {
+	for _, path := range []string{"/mcp", "/oauth/register", "/oauth/token", "/oauth/revoke", "/.well-known/*", "/tv/data"} {
 		app.All(path, public)
 	}
 }

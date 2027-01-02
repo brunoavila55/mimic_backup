@@ -195,6 +195,14 @@
                         <small>Avisa quando um equipamento começa a falhar e quando volta ao normal.</small>
                     </span>
                 </label>
+                <label class="alert-trigger-card">
+                    <input type="checkbox" name="alert_on_down" {{ if .Alert.AlertOnDown }}checked{{ end }} />
+                    <i class="bx bx-broadcast"></i>
+                    <span>
+                        <strong>Equipamento que cai ou volta</strong>
+                        <small>Pelo ping. Um aviso só, na origem da queda, com os nomes de quem caiu junto.</small>
+                    </span>
+                </label>
             </div>
 
             <div class="alert-preview">

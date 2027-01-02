@@ -12,7 +12,10 @@ import (
 	"mimic/internal/models"
 	"mimic/internal/network"
 	"mimic/internal/network/diagnostics"
+	"mimic/internal/network/monitor"
 	"mimic/internal/notify"
+	"mimic/internal/services/alert"
+	"mimic/internal/services/ping"
 	"mimic/internal/services/scheduler"
 	"mimic/internal/services/sftp"
 	"mimic/internal/services/ssh"
@@ -125,7 +128,7 @@ func main() {
 	// Network map, configuration analysis and AI connections
 	networkCtx, stopNetwork := context.WithCancel(context.Background())
 	defer stopNetwork()
-	networkModule, err := network.New(networkCtx, dsn, deviceReader(&ssh.SSHService{DB: db}))
+	networkModule, err := network.New(networkCtx, dsn, deviceReader(&ssh.SSHService{DB: db}), monitor.Host{Ping: ping.Sweep, Alert: outageAlert(db)})
 	if err != nil {
 		log.Fatalf("failed to start the network module: %v", err)
 	}
@@ -277,6 +280,7 @@ func main() {
 	// The network screens. The page itself is public: it asks for the login when needed.
 	app.Get("/network", networkHandler.Page)
 	app.Get("/network/*", networkHandler.Page)
+	app.Get("/tv", networkHandler.Page)
 
 	// ── Auth Routes (public) ──────────────────────────
 	// The React screens are the default. Without them compiled, or with SPA_ENABLED=false, the older pages answer.
@@ -452,6 +456,26 @@ func main() {
 	networkModule.Close()
 	if err := sqlDB.Close(); err != nil {
 		log.Printf("[Database] Failed to close connection pool: %v", err)
+	}
+}
+
+// outageAlert tells people about a device that stopped or came back, by the same rules as the backups.
+func outageAlert(db *gorm.DB) func(context.Context, *int64, string) error {
+	return func(ctx context.Context, nodeID *int64, text string) error {
+		group := ""
+		if nodeID != nil {
+			if err := db.WithContext(ctx).Model(&models.Node{}).Where("id = ?", *nodeID).Pluck("group", &group).Error; err != nil {
+				return err
+			}
+		}
+		var rules []models.AlertRule
+		if err := db.WithContext(ctx).Where("enabled AND alert_on_down AND (target_group IN ('*', 'Global') OR target_group = ?)", group).Find(&rules).Error; err != nil {
+			return err
+		}
+		for _, rule := range rules {
+			alert.Dispatch(db, rule, text)
+		}
+		return nil
 	}
 }
 

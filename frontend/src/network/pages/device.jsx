@@ -6,6 +6,7 @@ import { BackupNow, CollectionSection, nodeQuery } from '../components/collectio
 import { DeviceCases } from '../components/cases'
 import { ConfigLine, ConfigViewer } from '../components/config-viewer'
 import { LiveQuery } from '../components/live-query'
+import { PingControl } from '../components/ping'
 import { LinkDialog } from '../components/link-form'
 import { QuickLink } from '../components/quick-link'
 import { Block, Button, buttonClass, CollectionBadge, Coverage, cx, EmptyState, ErrorState, FactRow, Notice, Page, PageTitle, QueryState, Section, Select, SeverityBadge, SkeletonRows, Tabs, textLink, useAction } from '../components/ui'
@@ -322,7 +323,7 @@ export default function DevicePage() {
               {asked === 'configuracao' && <Block title="Texto que a IA lê" action={<button type="button" className={textLink} onClick={() => go('dados')}>Voltar aos dados</button>}><Configuration device={d} filters={filters} /></Block>}
               {tab === 'dados' && asked !== 'configuracao' && (
                 <>
-                  <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2"><Facts d={d} />{d.collection && <CollectionSection device={d} />}</div>
+                  <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2"><div className="space-y-4"><Facts d={d} /><Section title="Ping"><PingControl id={d.id} /></Section></div>{d.collection && <CollectionSection device={d} />}</div>
                   <Block title="Inventário" action={d.current_backup_id && <button type="button" className={textLink} onClick={() => go('configuracao')}>{d.reading === 'oculto' ? 'Ver o texto sem senhas' : 'Ver o texto que a IA lê'}</button>}>
                     {d.reading === 'oculto' ? <p className="text-sm text-ink-2">A IA não lê este equipamento, então não há inventário.</p> : <Inventory device={d} toLine={toLine} />}
                   </Block>

@@ -85,7 +85,7 @@
                  data-status="{{ if .Enabled }}enabled{{ else }}disabled{{ end }}"
                  data-provider="{{ if eq .Provider "telegram" }}telegram{{ else }}webhook{{ end }}"
                  data-scope="{{ if or (eq .TargetGroup "*") (eq .TargetGroup "Global") }}global{{ else }}group{{ end }}"
-                 data-health="{{ if and (not .AlertOnDiff) (not .AlertOnFailure) }}needs-events{{ else }}ready{{ end }}"
+                 data-health="{{ if and (not .AlertOnDiff) (not .AlertOnFailure) (not .AlertOnDown) }}needs-events{{ else }}ready{{ end }}"
                  data-search="{{ .Name }} {{ .TargetGroup }} {{ .Provider }} {{ if .AlertOnDiff }}drift {{ end }}{{ if .AlertOnFailure }}failure recovery {{ end }}"
                  x-show="matches($el)"
                  x-transition>
@@ -101,7 +101,7 @@
                         {{ else }}
                         <span class="badge badge-muted"><i class="bx bx-pause-circle"></i> Desativada</span>
                         {{ end }}
-                        {{ if and (not .AlertOnDiff) (not .AlertOnFailure) }}
+                        {{ if and (not .AlertOnDiff) (not .AlertOnFailure) (not .AlertOnDown) }}
                         <span class="badge badge-warning"><i class="bx bx-error-circle"></i> Sem eventos</span>
                         {{ end }}
                     </div>
@@ -118,7 +118,8 @@
                 <div>
                     {{ if .AlertOnDiff }}<small><i class="bx bx-git-compare"></i>Mudança</small>{{ end }}
                     {{ if .AlertOnFailure }}<small><i class="bx bx-error"></i>Falha</small>{{ end }}
-                    {{ if and (not .AlertOnDiff) (not .AlertOnFailure) }}<small class="warning"><i class="bx bx-error-circle"></i>Escolha os eventos</small>{{ end }}
+                    {{ if .AlertOnDown }}<small><i class="bx bx-broadcast"></i>Queda</small>{{ end }}
+                    {{ if and (not .AlertOnDiff) (not .AlertOnFailure) (not .AlertOnDown) }}<small class="warning"><i class="bx bx-error-circle"></i>Escolha os eventos</small>{{ end }}
                 </div>
             </div>
 

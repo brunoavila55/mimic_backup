@@ -15,7 +15,7 @@ import (
 const createDevice = `-- name: CreateDevice :one
 INSERT INTO devices (name, role, vendor, model, os_version, serial, hostname, site_id, ai_visible)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING id, name, vendor, model, os_version, serial, hostname, role, site_id, node_id, node_name, node_backup_id, created_at, updated_at, ai_visible, live_query
+RETURNING id, name, vendor, model, os_version, serial, hostname, role, site_id, node_id, node_name, node_backup_id, created_at, updated_at, ai_visible, live_query, ping, ping_address
 `
 
 type CreateDeviceParams struct {
@@ -60,6 +60,8 @@ func (q *Queries) CreateDevice(ctx context.Context, arg CreateDeviceParams) (Dev
 		&i.UpdatedAt,
 		&i.AiVisible,
 		&i.LiveQuery,
+		&i.Ping,
+		&i.PingAddress,
 	)
 	return i, err
 }
@@ -120,7 +122,7 @@ func (q *Queries) GetCurrentBackupID(ctx context.Context, deviceID *int64) (int6
 }
 
 const getDevice = `-- name: GetDevice :one
-SELECT id, name, vendor, model, os_version, serial, hostname, role, site_id, node_id, node_name, node_backup_id, created_at, updated_at, ai_visible, live_query
+SELECT id, name, vendor, model, os_version, serial, hostname, role, site_id, node_id, node_name, node_backup_id, created_at, updated_at, ai_visible, live_query, ping, ping_address
 FROM devices
 WHERE id = $1
 `
@@ -145,6 +147,8 @@ func (q *Queries) GetDevice(ctx context.Context, id int64) (Device, error) {
 		&i.UpdatedAt,
 		&i.AiVisible,
 		&i.LiveQuery,
+		&i.Ping,
+		&i.PingAddress,
 	)
 	return i, err
 }
@@ -872,7 +876,7 @@ SET
   ai_visible = $10,
   updated_at = now()
 WHERE id = $1
-RETURNING id, name, vendor, model, os_version, serial, hostname, role, site_id, node_id, node_name, node_backup_id, created_at, updated_at, ai_visible, live_query
+RETURNING id, name, vendor, model, os_version, serial, hostname, role, site_id, node_id, node_name, node_backup_id, created_at, updated_at, ai_visible, live_query, ping, ping_address
 `
 
 type UpdateDeviceParams struct {
@@ -919,6 +923,8 @@ func (q *Queries) UpdateDevice(ctx context.Context, arg UpdateDeviceParams) (Dev
 		&i.UpdatedAt,
 		&i.AiVisible,
 		&i.LiveQuery,
+		&i.Ping,
+		&i.PingAddress,
 	)
 	return i, err
 }

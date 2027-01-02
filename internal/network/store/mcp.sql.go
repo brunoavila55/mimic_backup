@@ -48,6 +48,8 @@ SELECT jsonb_build_object('dispositivo_id',d.id,'nome',d.name,'funcao',d.role,'l
  'marca',d.vendor,'modelo',d.model,'versao',d.os_version,'situacao',d.reading,
  'cobertura',d.coverage,'backup_id',d.backup_id,'versao_backup',d.version,
  'consulta_livre',(SELECT live_query FROM devices x WHERE x.id=d.id),
+ 'ping',(SELECT jsonb_build_object('situacao',p.state,'desde',p.since,'tempo_ms',p.latency_ms,'medido_em',p.checked_at)
+  FROM device_ping p WHERE p.device_id=d.id),
  'inventario',coalesce((SELECT jsonb_object_agg(i.kind,i.total) FROM (
   SELECT kind,count(*) AS total FROM inventory_items WHERE backup_id=d.backup_id GROUP BY kind
  ) i),'{}'),
@@ -266,7 +268,8 @@ const mCPLinks = `-- name: MCPLinks :many
 SELECT jsonb_build_object('ligacao_id',l.id,'dispositivo_a_id',a.id,'nome_a',a.name,
  'interface_a',l.interface_a,'dispositivo_b_id',b.id,'nome_b',b.name,'interface_b',l.interface_b,
  'tipo',l.kind,'papel',l.role,'capacidade_mbps',l.capacity_mbps,
- 'observacao',l.note,'origem',l.origin,'situacao',l.status)::jsonb AS item
+ 'observacao',l.note,'origem',l.origin,'situacao',l.status,
+ 'vista_em',(SELECT max(x.seen_at) FROM link_sightings x WHERE x.link_id=l.id))::jsonb AS item
 FROM links l JOIN mcp_devices a ON a.id=l.device_a_id JOIN mcp_devices b ON b.id=l.device_b_id
 WHERE l.status IN ('confirmada','sugerida') AND ($1::bigint=0 OR
  a.id=$1 OR b.id=$1)

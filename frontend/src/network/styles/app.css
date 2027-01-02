@@ -154,3 +154,24 @@
 @utility anim-fade {
   animation: fade-in 120ms ease-out;
 }
+
+/* A device that stopped, on the drawn maps. */
+@keyframes map-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  70%,
+  100% {
+    transform: scale(1.22, 1.5);
+    opacity: 0;
+  }
+}
+.map-pulse {
+  animation: map-pulse 2.4s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-pulse {
+    animation: none;
+  }
+}

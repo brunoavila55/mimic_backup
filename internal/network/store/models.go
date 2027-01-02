@@ -122,6 +122,8 @@ type Device struct {
 	UpdatedAt    time.Time `json:"updated_at"`
 	AiVisible    bool      `json:"ai_visible"`
 	LiveQuery    bool      `json:"live_query"`
+	Ping         bool      `json:"ping"`
+	PingAddress  string    `json:"ping_address"`
 }
 
 type DeviceAddress struct {
@@ -130,11 +132,26 @@ type DeviceAddress struct {
 	CreatedAt time.Time  `json:"created_at"`
 }
 
+type DevicePing struct {
+	DeviceID  int64     `json:"device_id"`
+	State     string    `json:"state"`
+	LatencyMs *float32  `json:"latency_ms"`
+	Since     time.Time `json:"since"`
+	CheckedAt time.Time `json:"checked_at"`
+	Alerted   bool      `json:"alerted"`
+}
+
 type DevicePosition struct {
 	DeviceID  int64     `json:"device_id"`
 	X         int32     `json:"x"`
 	Y         int32     `json:"y"`
 	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type DrawnMap struct {
+	ID        int64     `json:"id"`
+	Name      string    `json:"name"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type Finding struct {
@@ -233,6 +250,12 @@ type Link struct {
 	UpdatedAt    time.Time `json:"updated_at"`
 }
 
+type LinkSighting struct {
+	LinkID   int64     `json:"link_id"`
+	DeviceID int64     `json:"device_id"`
+	SeenAt   time.Time `json:"seen_at"`
+}
+
 type LlmSetting struct {
 	OnlyRow      bool      `json:"only_row"`
 	Provider     string    `json:"provider"`
@@ -241,6 +264,20 @@ type LlmSetting struct {
 	Model        string    `json:"model"`
 	KeyEncrypted string    `json:"key_encrypted"`
 	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+type MapLine struct {
+	MapID  int64 `json:"map_id"`
+	LinkID int64 `json:"link_id"`
+}
+
+type MapNode struct {
+	MapID    int64  `json:"map_id"`
+	DeviceID int64  `json:"device_id"`
+	X        int32  `json:"x"`
+	Y        int32  `json:"y"`
+	Shape    string `json:"shape"`
+	Root     bool   `json:"root"`
 }
 
 type McpDevice struct {
@@ -374,6 +411,15 @@ type Site struct {
 	ID        int64     `json:"id"`
 	Name      string    `json:"name"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+type TvLink struct {
+	ID         int64      `json:"id"`
+	MapID      int64      `json:"map_id"`
+	Name       string     `json:"name"`
+	TokenHash  []byte     `json:"token_hash"`
+	CreatedAt  time.Time  `json:"created_at"`
+	LastSeenAt *time.Time `json:"last_seen_at"`
 }
 
 type User struct {

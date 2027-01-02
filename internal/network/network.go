@@ -42,6 +42,7 @@ type Module struct {
 	Chat   *assistant.Service
 
 	db    *pgxpool.Pool
+	files *backup.Service
 	nodes *nodes.Sync
 	ipam  *ipam.Service
 	log   *slog.Logger
@@ -123,7 +124,7 @@ func New(ctx context.Context, dsn string, collect diagnostics.Collect) (*Module,
 		DB:  db, Q: store.New(db), Auth: service, Log: log, MCP: mcpserver.New(db, service, base, diagnostics.New(backups, collect).Run), Chat: chat,
 		IPAM: plan,
 	}
-	m := &Module{API: srv.API(), Public: srv.Public(), Chat: chat, db: db, log: log, ipam: srv.IPAM}
+	m := &Module{API: srv.API(), Public: srv.Public(), Chat: chat, db: db, files: backups, log: log, ipam: srv.IPAM}
 	m.nodes = nodes.New(db, backups, log)
 	m.done.Go(func() {
 		n, err := backups.Remask(ctx)
@@ -137,6 +138,11 @@ func New(ctx context.Context, dsn string, collect diagnostics.Collect) (*Module,
 	m.done.Go(func() { m.nodes.Run(ctx) })
 	m.done.Go(func() { m.sweep(ctx, service, log) })
 	return m, nil
+}
+
+// HideSecrets returns a configuration without its passwords, for who may not see them.
+func (m *Module) HideSecrets(ctx context.Context, config string) (string, error) {
+	return m.files.Hide(ctx, config)
 }
 
 // NodesChanged links new nodes to devices now, so what was just saved is already on the list.

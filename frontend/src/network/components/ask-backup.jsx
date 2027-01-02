@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { api as mimic } from '../../api/client'
 import { api } from '../lib/api'
 import { fmtDate } from '../lib/format'
+import { useSession } from '../lib/session'
 import { Button, Input, Section, useAction } from './ui'
 
 function save(name, text) {
@@ -17,6 +18,7 @@ function save(name, text) {
 
 /** Finds a backup from how a person would ask for it: "quero o backup do faxinal 1". */
 export function AskBackup() {
+  const { user } = useSession()
   const { run, busy } = useAction()
   const [text, setText] = useState('')
   const [answer, setAnswer] = useState(null)
@@ -25,7 +27,11 @@ export function AskBackup() {
     const r = await run(() => api('/ask', { method: 'POST', body: { text } }))
     if (r) setAnswer(r)
   }
-  const download = (d) => run(async () => save(d.name, (await mimic.backup(d.original_id)).config))
+  const download = (d) => run(async () => {
+    const { config } = await mimic.backup(d.original_id, { original: user.can_see_secrets })
+    save(user.can_see_secrets ? d.name : `${d.name}-mascarado`, config)
+    return user.can_see_secrets ? `Backup de ${d.name} baixado, com as senhas do equipamento.` : `Backup de ${d.name} baixado, com as senhas ocultas.`
+  }, { success: (m) => m })
   return (
     <Section title="Pedir um backup">
       <form onSubmit={ask} className="flex gap-2">

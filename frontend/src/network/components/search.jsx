@@ -11,7 +11,7 @@ function results(data) {
   if (!data) return []
   return [
     ...data.findings.map((f) => ({ key: 'f' + f.id, group: 'Achados', to: `/network/achados?status=todos&achado=${f.id}`, icon: <SeverityIcon severity={f.severity} />, label: f.title, detail: statusLabel[f.status] })),
-    ...data.devices.map((d) => ({ key: 'd' + d.id, group: 'Equipamentos', to: `/network/equipamentos/${d.id}`, icon: <Server size={18} aria-hidden className="text-ink-3" />, label: d.name, detail: roleLabel[d.role] })),
+    ...data.devices.map((d) => ({ key: 'd' + d.id, group: 'Equipamentos', to: `/network/equipamentos/${d.id}`, icon: <Server size={18} aria-hidden className="text-ink-3" />, label: d.name, detail: d.match && d.match !== d.name ? `${d.match} · ${roleLabel[d.role]}` : roleLabel[d.role] })),
     ...data.items.map((i, n) => ({
       key: 'i' + n,
       group: 'Na configuração',

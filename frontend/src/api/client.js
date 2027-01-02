@@ -80,7 +80,8 @@ export const api = {
   dashboard: () => apiFetch('/dashboard'),
   node: (id) => apiFetch(`/nodes/${id}`),
   resetNodeHostKey: (id) => apiFetch(`/nodes/${id}/reset-host-key`, { method: 'POST' }),
-  backup: (id) => apiFetch(`/backups/${id}`),
+  // Only with original the text has the passwords. The server checks who asks and records it.
+  backup: (id, { original = false } = {}) => apiFetch(`/backups/${id}${original ? '?original=1' : ''}`),
   backupDiff: (id) => apiFetch(`/backups/${id}/diff`),
   settings: (tab) => apiFetch(`/${tab}`),
 }

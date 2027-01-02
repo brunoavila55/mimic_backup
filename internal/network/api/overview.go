@@ -404,6 +404,8 @@ func deviceMatchField(d store.SearchDevicesRow, lowerQ string) string {
 		return d.Hostname
 	case strings.Contains(strings.ToLower(d.Serial), lowerQ):
 		return d.Serial
+	case strings.Contains(strings.ToLower(d.Ip), lowerQ):
+		return d.Ip
 	default:
 		return d.Model
 	}

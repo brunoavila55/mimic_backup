@@ -98,7 +98,7 @@ type NodeBackup struct {
 	NodeID        uint
 	Node          Node
 	Version       int
-	Config        string
+	Config        string `gorm:"type:text;serializer:sealed"` // encrypted in the database
 	Hash          string
 	Status        string
 	Error         string

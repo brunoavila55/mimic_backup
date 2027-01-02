@@ -101,7 +101,7 @@ Edit `.env` and fill in the two required values:
 | Variable | Purpose | Default |
 | --- | --- | --- |
 | `POSTGRES_PASSWORD` | A strong, unique password for PostgreSQL. | Required |
-| `SECRET_KEY` | A key containing at least 32 random characters to encrypt credentials. | Required |
+| `SECRET_KEY` | A key containing at least 32 random characters to encrypt credentials and stored configurations. | Required |
 | `EXTERNAL_PORT` | The application port exposed on the server. | `3000` |
 | `TZ` | The application and database time zone. | `America/Sao_Paulo` |
 | `COOKIE_SECURE` | Set to `true` when serving the application over HTTPS. | `false` |
@@ -110,7 +110,7 @@ Edit `.env` and fill in the two required values:
 
 To generate a random value, run `openssl rand -hex 32`. Run it again to generate the other secret, then copy each result into the corresponding field in `.env`.
 
-> Keep a secure copy of `SECRET_KEY`. Changing or losing this key prevents the application from reading SSH, SFTP, and alert credentials that are already encrypted.
+> Keep a secure copy of `SECRET_KEY`. Changing or losing this key prevents the application from reading the stored configurations and the SSH, SFTP, and alert credentials, which are encrypted with it.
 
 ### 3. Start the application
 

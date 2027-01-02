@@ -7,6 +7,7 @@ import (
 
 	"mimic/internal/network/backup"
 	"mimic/internal/network/testdb"
+	"mimic/pkg/crypto"
 )
 
 const secret = "S3nh4-Sintetica-9912"
@@ -77,10 +78,21 @@ func TestSyncBringsNodesAndBackups(t *testing.T) {
 	once()
 	expect("deleted node leaves the device and its history", `SELECT (node_id IS NULL)||' '||(SELECT count(*) FROM backups b WHERE b.device_id=d.id) FROM devices d WHERE name='Core do Centro'`, "true 2")
 
+	// Mimic stores the configuration encrypted.
+	t.Setenv("SECRET_KEY", strings.Repeat("t", 32))
+	sealed, err := crypto.SealText(config("/ip dns\nset servers=192.0.2.9\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec(`INSERT INTO public.nodes(name, vendor) VALUES ('cifrado', 'mikrotik')`)
+	exec(`INSERT INTO public.node_backups(node_id, config, status) SELECT max(id), $1, 'success' FROM public.nodes`, sealed)
+	once()
+	expect("encrypted backup is read", `SELECT (b.masked_text LIKE '%192.0.2.9%')::text FROM backups b JOIN devices d ON d.id=b.device_id WHERE d.name='cifrado'`, "true")
+
 	// A file that cannot be read is skipped once, not forever.
 	exec(`INSERT INTO public.node_backups(node_id, config, status) VALUES (2, $1, 'success')`, strings.Repeat("x\n", 1<<20))
 	once()
-	expect("bad file skipped", `SELECT node_backup_id::text FROM devices WHERE node_id=2`, "5")
+	expect("bad file skipped", `SELECT node_backup_id::text FROM devices WHERE node_id=2`, "6")
 }
 
 func TestRemaskReplacesOldMasks(t *testing.T) {

@@ -54,17 +54,19 @@ SELECT
   EXISTS(SELECT 1 FROM findings)::boolean AS has_findings;
 
 -- name: SearchDevices :many
+-- The address is the one Mimic uses to collect the device.
 SELECT
-  id, name, role, vendor, hostname, serial, model
-FROM devices
-WHERE name ILIKE sqlc.arg(pattern)::text ESCAPE '\'
-   OR hostname ILIKE sqlc.arg(pattern)::text ESCAPE '\'
-   OR serial ILIKE sqlc.arg(pattern)::text ESCAPE '\'
-   OR model ILIKE sqlc.arg(pattern)::text ESCAPE '\'
+  d.id, d.name, d.role, d.vendor, d.hostname, d.serial, d.model, COALESCE(n.ip, '')::text AS ip
+FROM devices d LEFT JOIN public.nodes n ON n.id = d.node_id AND n.deleted_at IS NULL
+WHERE d.name ILIKE sqlc.arg(pattern)::text ESCAPE '\'
+   OR d.hostname ILIKE sqlc.arg(pattern)::text ESCAPE '\'
+   OR d.serial ILIKE sqlc.arg(pattern)::text ESCAPE '\'
+   OR d.model ILIKE sqlc.arg(pattern)::text ESCAPE '\'
+   OR n.ip ILIKE sqlc.arg(pattern)::text ESCAPE '\'
 ORDER BY
-  CASE WHEN name ILIKE sqlc.arg(pattern)::text ESCAPE '\' THEN 0 ELSE 1 END,
-  lower(name),
-  id
+  CASE WHEN d.name ILIKE sqlc.arg(pattern)::text ESCAPE '\' THEN 0 ELSE 1 END,
+  lower(d.name),
+  d.id
 LIMIT 8;
 
 -- name: SearchInventory :many

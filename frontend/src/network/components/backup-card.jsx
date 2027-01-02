@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { api as mimic } from '../../api/client'
 import { api } from '../lib/api'
 import { fmtDate } from '../lib/format'
+import { useSession } from '../lib/session'
 import { Button, buttonClass, useAction } from './ui'
 
 const PAGE = 2000
@@ -19,12 +20,13 @@ async function maskedText(id) {
   return lines.join('\n')
 }
 
-/** The last version collected by SSH, as it came from the device, or the masked file when there is none. */
-export async function loadBackup({ device_id: deviceId, backup_id: backupId, name }) {
+/** The last version collected by SSH, with the passwords only for who may see them, or the masked file when there is none. */
+export async function loadBackup({ device_id: deviceId, backup_id: backupId, name }, original) {
   const { collection } = await api(`/devices/${deviceId}`)
   const last = collection && (await mimic.node(collection.node_id)).backups.find((b) => b.status === 'success')
   if (!last) return { file: `${name}-mascarado.txt`, text: await maskedText(backupId), message: `Backup de ${name} baixado, com as senhas mascaradas.` }
-  const { config } = await mimic.backup(last.id)
+  const { config } = await mimic.backup(last.id, { original })
+  if (!original) return { file: `${name}-v${last.version}-mascarado.txt`, text: config, message: `Backup de ${name} de ${fmtDate(last.created_at)} baixado, com as senhas ocultas.` }
   return { file: `${name}-v${last.version}.txt`, text: config, message: `Backup de ${name} de ${fmtDate(last.created_at)} baixado. Ele tem as senhas do equipamento.` }
 }
 
@@ -39,10 +41,11 @@ function save(file, text) {
 
 /** Backup found by the chat. The file comes from Mimic, with the session of the person: the AI never has it. */
 export function BackupCard({ backup }) {
+  const { user } = useSession()
   const { run, busy } = useAction()
   const page = `/network/equipamentos/${backup.device_id}`
   const download = () => run(async () => {
-    const { file, text, message } = await loadBackup(backup)
+    const { file, text, message } = await loadBackup(backup, user.can_see_secrets)
     save(file, text)
     return message
   }, { success: (m) => m })

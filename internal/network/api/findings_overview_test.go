@@ -368,6 +368,18 @@ func TestOverviewEmptyAndFilledAndGlobalSearch(t *testing.T) {
 		t.Fatalf("serial search failed: %+v", sr.Devices)
 	}
 
+	// Search by the address that Mimic uses to collect the device.
+	if _, err := s.DB.Exec(ctx, `WITH n AS (INSERT INTO public.nodes(name, ip) VALUES ('coleta', '198.51.100.7') RETURNING id)
+		UPDATE devices SET node_id = n.id FROM n WHERE devices.id = $1`, d1); err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{"198.51.100.7", "198.51.100"} {
+		mustDecodeJSON(t, c.do("GET", "/api/search?q="+q, "").Body.Bytes(), &sr)
+		if len(sr.Devices) != 1 || sr.Devices[0].ID != d1 || sr.Devices[0].Match != "198.51.100.7" {
+			t.Fatalf("address search %s failed: %+v", q, sr.Devices)
+		}
+	}
+
 	// Search by host IP inside a /30 subnet (192.0.2.2 is in 192.0.2.1/30) despite malformed IP row existing.
 	res = c.do("GET", "/api/search?q=192.0.2.2", "")
 	if res.Code != http.StatusOK {

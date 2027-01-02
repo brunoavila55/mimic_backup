@@ -142,6 +142,10 @@ Each person connects their own Claude or ChatGPT account in **IA → Conexões**
 
 When you ask the connected AI to investigate a problem, it opens a case in Mimic. The case shows what was consulted, the probable cause, the lines or the change that prove it, and a suggested fix with the way back. It stays in **IA → Casos** (AI, Cases), and the AI checks earlier cases when a similar problem appears. Only a person applies the fix and closes the case. If the cause was wrong, say what it was and the AI will not repeat it.
 
+### Free queries
+
+On a MikroTik where you turn it on (device page, **IA** tab), the connected AI can write its own read commands, such as `/ip route print where dst-address=0.0.0.0/0`. Mimic accepts only `print` of state menus, `monitor ... once`, and limited `ping` and `traceroute`. It refuses anything that changes, restarts, writes files or runs scripts. At each visit Mimic asks the device whether its own user can only read, and stops if it cannot confirm. Use a user of the group `read`.
+
 ### Diagnosing a problem
 
 When something is wrong, the connected AI can ask Mimic for the log and the current state of a MikroTik: resources, health, ports and their errors, optical signal, traffic, neighbors, ARP, OSPF, BGP, the route to an address, ping, and others. Mimic connects by SSH at that moment, only when asked, and does not store the answer.

@@ -123,13 +123,20 @@ func TestFixturePrivacyAcrossMCPTools(t *testing.T) {
 			// The worst answer of a device would be its own configuration.
 			f.exec(`INSERT INTO public.nodes(id,name) VALUES (71,'a')`)
 			f.exec(`UPDATE devices SET node_id=71 WHERE id=1`)
-			f.answer = diagnostics.New(svc, func(context.Context, int64, []string, string, string) ([]diagnostics.Result, error) {
+			f.answer = diagnostics.New(svc, diagnostics.Device{Collect: func(context.Context, int64, []string, string, string) ([]diagnostics.Result, error) {
 				return []diagnostics.Result{{Kind: "interfaces", Text: string(raw)}}, nil
-			}).Run
+			}}).Run
+			f.exec(`UPDATE devices SET live_query=true WHERE id=1`)
+			f.device = diagnostics.New(svc, diagnostics.Device{
+				Check: func(_ context.Context, _ int64, commands []string) ([]string, error) { return commands, nil },
+				Query: func(context.Context, int64, []string) ([]diagnostics.Result, error) {
+					return []diagnostics.Result{{Kind: "x", Text: string(raw)}, {Kind: "x", Error: string(raw)}}, nil
+				}})
 			opened := call("abrir_caso", object{"problema": "Sem internet", "dispositivo_ids": []int{1}})["caso_id"]
 			if r := call("diagnosticar_equipamento", object{"caso_id": opened, "dispositivo_id": 1, "consultas": []string{"interfaces"}}); len(r["respostas"].([]any)[0].(object)["linhas"].([]any)) == 0 {
 				t.Fatal("empty diagnosis")
 			}
+			call("consultar_equipamento", object{"caso_id": opened, "dispositivo_id": 1, "comandos": []string{"/interface print"}})
 			call("concluir_caso", object{"caso_id": opened, "causa": "x", "explicacao": "x", "confianca": "alta", "evidencias": []object{{"backup_id": id, "linha_inicio": 1}}})
 			call("ler_caso", object{"caso_id": opened})
 			call("listar_casos", object{})

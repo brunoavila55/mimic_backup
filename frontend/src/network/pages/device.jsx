@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router'
 import { BackupNow, CollectionSection, nodeQuery } from '../components/collection'
 import { DeviceCases } from '../components/cases'
 import { ConfigLine, ConfigViewer } from '../components/config-viewer'
+import { LiveQuery } from '../components/live-query'
 import { LinkDialog } from '../components/link-form'
 import { QuickLink } from '../components/quick-link'
 import { Block, Button, buttonClass, CollectionBadge, Coverage, cx, EmptyState, ErrorState, FactRow, Notice, Page, PageTitle, QueryState, Section, Select, SeverityBadge, SkeletonRows, Tabs, textLink, useAction } from '../components/ui'
@@ -317,7 +318,7 @@ export default function DevicePage() {
               <Tabs label="Partes do equipamento" items={tabs.map(([k, label, count]) => ({ label, count, on: tab === k, onClick: () => go(k) }))} />
               {tab === '' && (d.collection ? <SshBackups device={d} /> : <History device={d} />)}
               {tab === 'ligacoes' && <Links device={d} />}
-              {tab === 'achados' && <><DeviceCases id={id} /><Block title="Achados em aberto"><Findings id={id} /></Block></>}
+              {tab === 'achados' && <><DeviceCases id={id} /><Block title="Achados em aberto"><Findings id={id} /></Block><LiveQuery device={d} /></>}
               {asked === 'configuracao' && <Block title="Texto que a IA lê" action={<button type="button" className={textLink} onClick={() => go('dados')}>Voltar aos dados</button>}><Configuration device={d} filters={filters} /></Block>}
               {tab === 'dados' && asked !== 'configuracao' && (
                 <>

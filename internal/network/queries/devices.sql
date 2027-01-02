@@ -187,7 +187,8 @@ SELECT
   cb.id AS current_backup_id,
   COALESCE(pa.path_kind, '')::text AS path_kind,
   COALESCE(la.link_count, 0)::int AS link_count,
-  d.node_id
+  d.node_id,
+  d.live_query
 FROM devices d
 LEFT JOIN sites s ON s.id = d.site_id
 LEFT JOIN current_backup cb ON cb.device_id = d.id
@@ -222,6 +223,9 @@ SET
   updated_at = now()
 WHERE id = $1
 RETURNING *;
+
+-- name: SetLiveQuery :exec
+UPDATE devices SET live_query = $2, updated_at = now() WHERE id = $1;
 
 -- name: DeleteDevice :execrows
 DELETE FROM devices WHERE id = $1;

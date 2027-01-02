@@ -32,7 +32,7 @@ func TestEveryToolAndPromptWithHeldBackup(t *testing.T) {
 		"registrar_ligacao": {"dispositivo_a_id": 1, "dispositivo_b_id": 3},
 		"iniciar_analise":   {"escopo": "rede"}, "finalizar_analise": {"analise_id": 42, "resumo": "teste", "nao_verificado": "logs"},
 		"consultar_portas": {"texto": "x"}, "enderecos_livres": {}, "nomear_sub_rede": {"rede": "192.0.2.0/30", "nome": "x"},
-		"listar_casos": {}, "ler_caso": {"caso_id": 1}, "abrir_caso": {"problema": "x", "dispositivo_ids": []int64{3}},
+		"consultar_equipamento": {"dispositivo_id": 3, "comandos": []string{"/interface print"}}, "listar_casos": {}, "ler_caso": {"caso_id": 1}, "abrir_caso": {"problema": "x", "dispositivo_ids": []int64{3}},
 		"concluir_caso": {"caso_id": 1, "causa": "x", "explicacao": "x", "confianca": "alta", "evidencias": []object{{"backup_id": id, "linha_inicio": 1}}},
 	}
 	if len(tools.Tools) != len(args) {
@@ -45,7 +45,7 @@ func TestEveryToolAndPromptWithHeldBackup(t *testing.T) {
 		}
 		result := c.invoke(tool.Name, input)
 		switch tool.Name {
-		case "ler_configuracao", "comparar_backups", "registrar_achado", "diagnosticar_equipamento":
+		case "ler_configuracao", "comparar_backups", "registrar_achado", "diagnosticar_equipamento", "consultar_equipamento":
 			if !result.IsError {
 				t.Fatalf("%s accepted held backup", tool.Name)
 			}
@@ -76,7 +76,7 @@ func TestEveryToolAndPromptWithHeldBackup(t *testing.T) {
 	}
 	var count int
 	if err := f.db.QueryRow(t.Context(), `SELECT count(distinct action) FROM audit_log
- WHERE token_id=$1 AND action LIKE 'mcp.%' AND action NOT IN ('mcp.protocolo','mcp.initialize','mcp.notifications/initialized','mcp.prompts/list','mcp.tools/list')`, c.id).Scan(&count); err != nil || count != 29 {
+ WHERE token_id=$1 AND action LIKE 'mcp.%' AND action NOT IN ('mcp.protocolo','mcp.initialize','mcp.notifications/initialized','mcp.prompts/list','mcp.tools/list')`, c.id).Scan(&count); err != nil || count != 30 {
 		t.Fatal("audit entries", count, err)
 	}
 }

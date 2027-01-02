@@ -575,7 +575,11 @@ func (q *Queries) MCPCases(ctx context.Context, arg MCPCasesParams) ([]json.RawM
 
 const scrubCases = `-- name: ScrubCases :exec
 WITH k AS (
-  UPDATE case_checks SET result=replace(result,$1::text,$2::text) WHERE strpos(result,$1)>0
+  UPDATE case_checks SET result=replace(result,$1::text,$2::text),target=replace(target,$1,$2)
+  WHERE strpos(result||E'\n'||target,$1)>0
+), h AS ( -- commands written by the AI
+  UPDATE audit_log SET target=replace(target,$1,$2)
+  WHERE action IN ('mcp.comando_executado','mcp.comando_recusado') AND strpos(target,$1)>0
 ), e AS (
   UPDATE case_evidences SET note=replace(note,$1,$2) WHERE strpos(note,$1)>0
 )

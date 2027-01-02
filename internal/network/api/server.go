@@ -38,6 +38,8 @@ type Server struct {
 	Log  *slog.Logger
 	MCP  http.Handler // does its own authentication
 	IPAM *ipam.Service
+	// Confirm enters a node to see that its user cannot change anything.
+	Confirm func(ctx context.Context, nodeID int64) error
 }
 
 // User is the person logged in to Mimic. The host authenticates and passes it in the context.

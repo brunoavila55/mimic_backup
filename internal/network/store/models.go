@@ -121,6 +121,7 @@ type Device struct {
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 	AiVisible    bool      `json:"ai_visible"`
+	LiveQuery    bool      `json:"live_query"`
 }
 
 type DeviceAddress struct {

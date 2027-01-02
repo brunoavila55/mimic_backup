@@ -80,8 +80,8 @@ func cmpOr(v, def string) string {
 }
 
 // New applies the migrations and starts the synchronization with Mimic's nodes, until ctx ends.
-// collect is how Mimic enters a device for a diagnosis: this module never does it by itself.
-func New(ctx context.Context, dsn string, collect diagnostics.Collect) (*Module, error) {
+// device is how Mimic enters a device to read it: this module never does it by itself.
+func New(ctx context.Context, dsn string, device diagnostics.Device) (*Module, error) {
 	log := slog.Default().With("module", "network")
 	base, err := baseURL(log)
 	if err != nil {
@@ -115,10 +115,12 @@ func New(ctx context.Context, dsn string, collect diagnostics.Collect) (*Module,
 	})
 	service := auth.NewService(db, tokens)
 	backups := backup.New(db, encryption, redaction, maxUpload)
+	diagnose := diagnostics.New(backups, device)
 	srv := &httpapi.Server{
 		Cfg: &httpapi.Config{AppBaseURL: base, EncryptionKey: encryption, RedactionHMACKey: redaction, MaxUploadBytes: maxUpload},
-		DB:  db, Q: store.New(db), Auth: service, Log: log, MCP: mcpserver.New(db, service, base, diagnostics.New(backups, collect).Run),
-		IPAM: ipam.New(ctx, db),
+		DB:  db, Q: store.New(db), Auth: service, Log: log, MCP: mcpserver.New(db, service, base, diagnose),
+		Confirm: diagnose.Confirm,
+		IPAM:    ipam.New(ctx, db),
 	}
 	m := &Module{API: srv.API(), Public: srv.Public(), db: db, files: backups, log: log, ipam: srv.IPAM}
 	m.nodes = nodes.New(db, backups, log)

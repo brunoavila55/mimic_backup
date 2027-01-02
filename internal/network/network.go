@@ -25,6 +25,7 @@ import (
 	"mimic/internal/network/diagnostics"
 	"mimic/internal/network/ipam"
 	"mimic/internal/network/mcpserver"
+	"mimic/internal/network/metrics"
 	"mimic/internal/network/monitor"
 	"mimic/internal/network/nodes"
 	"mimic/internal/network/queue"
@@ -81,9 +82,9 @@ func cmpOr(v, def string) string {
 }
 
 // New applies the migrations and starts the synchronization with Mimic's nodes, until ctx ends.
-// device is how Mimic enters a device to read it, and host how it pings and tells people: this
-// module never does it by itself.
-func New(ctx context.Context, dsn string, device diagnostics.Device, host monitor.Host) (*Module, error) {
+// device is how Mimic enters a device to read it, host how it pings and tells people, and snmp how it
+// reads measures: this module never does it by itself.
+func New(ctx context.Context, dsn string, device diagnostics.Device, host monitor.Host, snmp metrics.Reader) (*Module, error) {
 	log := slog.Default().With("module", "network")
 	base, err := baseURL(log)
 	if err != nil {
@@ -119,11 +120,13 @@ func New(ctx context.Context, dsn string, device diagnostics.Device, host monito
 	backups := backup.New(db, encryption, redaction, maxUpload)
 	diagnose := diagnostics.New(backups, device)
 	pings := monitor.New(db, host, log)
+	measures := metrics.New(db, snmp, log)
 	srv := &httpapi.Server{
 		Cfg: &httpapi.Config{AppBaseURL: base, EncryptionKey: encryption, RedactionHMACKey: redaction, MaxUploadBytes: maxUpload},
 		DB:  db, Q: store.New(db), Auth: service, Log: log, MCP: mcpserver.New(db, service, base, diagnose),
 		Confirm: diagnose.Confirm, Neighbors: diagnose.Neighbors, PingProblem: pings.Problem,
-		IPAM: ipam.New(ctx, db),
+		ReadMetrics: func(devices []int64) error { return measures.Start(ctx, devices) },
+		IPAM:        ipam.New(ctx, db),
 	}
 	m := &Module{API: srv.API(), Public: srv.Public(), db: db, files: backups, log: log, ipam: srv.IPAM}
 	m.nodes = nodes.New(db, backups, log)
@@ -138,6 +141,7 @@ func New(ctx context.Context, dsn string, device diagnostics.Device, host monito
 	})
 	m.done.Go(func() { m.nodes.Run(ctx) })
 	m.done.Go(func() { pings.Run(ctx) })
+	m.done.Go(func() { measures.Run(ctx) })
 	m.done.Go(func() { m.sweep(ctx, service, log) })
 	return m, nil
 }

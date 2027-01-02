@@ -334,13 +334,20 @@ func (q *Queries) ListTVLinks(ctx context.Context, mapID int64) ([]ListTVLinksRo
 
 const mapLinks = `-- name: MapLinks :many
 SELECT l.id, l.device_a_id, l.interface_a, l.device_b_id, l.interface_b, l.kind, l.role, l.capacity_mbps, l.note,
-  (m.link_id IS NOT NULL)::boolean AS drawn, sa.seen_at AS seen_by_a, sb.seen_at AS seen_by_b
+  (m.link_id IS NOT NULL)::boolean AS drawn, sa.seen_at AS seen_by_a, sb.seen_at AS seen_by_b,
+  coalesce(m.traffic, true)::boolean AS traffic, coalesce(m.numbers, false)::boolean AS numbers,
+  pa.in_bps AS a_in, pa.out_bps AS a_out, coalesce(pa.speed_mbps, 0)::bigint AS a_speed,
+  pb.in_bps AS b_in, pb.out_bps AS b_out, coalesce(pb.speed_mbps, 0)::bigint AS b_speed
 FROM links l
 JOIN map_nodes a ON a.map_id = $1 AND a.device_id = l.device_a_id
 JOIN map_nodes b ON b.map_id = $1 AND b.device_id = l.device_b_id
 LEFT JOIN map_lines m ON m.map_id = $1 AND m.link_id = l.id
 LEFT JOIN link_sightings sa ON sa.link_id = l.id AND sa.device_id = l.device_a_id
 LEFT JOIN link_sightings sb ON sb.link_id = l.id AND sb.device_id = l.device_b_id
+LEFT JOIN LATERAL (SELECT device_id, name, position, alias, speed_mbps, up, in_bps, out_bps, read_at FROM device_ports p WHERE p.device_id = l.device_a_id AND lower(p.name) = lower(trim(l.interface_a))
+  AND p.read_at > now() - interval '5 minutes' ORDER BY p.name LIMIT 1) pa ON true
+LEFT JOIN LATERAL (SELECT device_id, name, position, alias, speed_mbps, up, in_bps, out_bps, read_at FROM device_ports p WHERE p.device_id = l.device_b_id AND lower(p.name) = lower(trim(l.interface_b))
+  AND p.read_at > now() - interval '5 minutes' ORDER BY p.name LIMIT 1) pb ON true
 WHERE l.status = 'confirmada'
 ORDER BY l.id
 `
@@ -358,6 +365,14 @@ type MapLinksRow struct {
 	Drawn        bool       `json:"drawn"`
 	SeenByA      *time.Time `json:"seen_by_a"`
 	SeenByB      *time.Time `json:"seen_by_b"`
+	Traffic      bool       `json:"traffic"`
+	Numbers      bool       `json:"numbers"`
+	AIn          *float32   `json:"a_in"`
+	AOut         *float32   `json:"a_out"`
+	ASpeed       int64      `json:"a_speed"`
+	BIn          *float32   `json:"b_in"`
+	BOut         *float32   `json:"b_out"`
+	BSpeed       int64      `json:"b_speed"`
 }
 
 // Every confirmed link between devices of the map, drawn or not.
@@ -383,6 +398,14 @@ func (q *Queries) MapLinks(ctx context.Context, mapID int64) ([]MapLinksRow, err
 			&i.Drawn,
 			&i.SeenByA,
 			&i.SeenByB,
+			&i.Traffic,
+			&i.Numbers,
+			&i.AIn,
+			&i.AOut,
+			&i.ASpeed,
+			&i.BIn,
+			&i.BOut,
+			&i.BSpeed,
 		); err != nil {
 			return nil, err
 		}
@@ -514,6 +537,31 @@ func (q *Queries) SeeLink(ctx context.Context, arg SeeLinkParams) (int32, error)
 	var ends int32
 	err := row.Scan(&ends)
 	return ends, err
+}
+
+const setLineOptions = `-- name: SetLineOptions :execrows
+UPDATE map_lines SET traffic = coalesce($1::boolean, traffic), numbers = coalesce($2::boolean, numbers)
+WHERE map_id = $3 AND link_id = $4
+`
+
+type SetLineOptionsParams struct {
+	Traffic *bool `json:"traffic"`
+	Numbers *bool `json:"numbers"`
+	MapID   int64 `json:"map_id"`
+	LinkID  int64 `json:"link_id"`
+}
+
+func (q *Queries) SetLineOptions(ctx context.Context, arg SetLineOptionsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setLineOptions,
+		arg.Traffic,
+		arg.Numbers,
+		arg.MapID,
+		arg.LinkID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const upsertMapNode = `-- name: UpsertMapNode :one

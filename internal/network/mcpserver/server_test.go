@@ -58,6 +58,10 @@ func (r fakeReader) Hide(ctx context.Context, text string) (string, error) {
 	return r.f.device.Hide(ctx, text)
 }
 
+func (r fakeReader) HideEach(ctx context.Context, texts []string) error {
+	return r.f.device.HideEach(ctx, texts)
+}
+
 func (f *fixture) exec(sql string, args ...any) {
 	f.t.Helper()
 	if _, err := f.db.Exec(f.t.Context(), sql, args...); err != nil {

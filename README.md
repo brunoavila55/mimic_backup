@@ -146,9 +146,17 @@ Turn on **Pingar sempre** on a device and Mimic pings it every 10 seconds. It is
 
 Mimic pings as a normal user, which Linux allows through `net.ipv4.ping_group_range`. The Compose file already sets it. Outside of Docker, if the screen says that Mimic cannot ping, run `sysctl -w net.ipv4.ping_group_range="0 2147483647"`. The pings leave from the Mimic server, so a device that is only reachable through an access agent does not answer.
 
-**Abrir na TV** creates an address that shows one map without login. Anyone with the address sees the names and the situation of the devices on that map, never IPs or ports. Cancel it on the same screen.
+**Abrir na TV** creates an address that shows one map without login. Anyone with the address sees the names, the situation of the devices and the traffic of the links on that map, never IPs or ports. Cancel it on the same screen.
 
 **Procurar ligações** reads the neighbors of the MikroTik devices of a map. A link that both ends see is confirmed.
+
+### Monitoring by SNMP
+
+Turn it on in the **Monitoramento** tab of a device, or for many devices at once in **Configurações → Monitoramento**. Every minute Mimic reads the traffic and errors of each port, CPU, memory, temperature, voltage, optical power and, on radios, signal, noise, CCQ and rates. It knows MikroTik, Ubiquiti airOS (AirGrid and Rocket M5), Huawei, Cisco and Juniper, and reads only the ports of other brands.
+
+Use a community or an SNMPv3 user that can only read, and allow only the address of the Mimic server on the device. Mimic never writes by SNMP. The readings leave from the Mimic server on UDP port 161, so a device that is only reachable through an access agent is not read.
+
+The history keeps 7 days by minute, 90 days by 5 minutes and 2 years by hour. On a drawn map, a link with the name of a port shows arrows in both directions, and the connected AI can read the numbers with `consultar_medicoes`.
 
 ### Cases
 

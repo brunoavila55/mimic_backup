@@ -3,6 +3,7 @@ import { Cable, ChevronRight, Radar } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../lib/api'
+import { fmtBits } from '../lib/chart'
 import { fmtCapacity, fmtDay, plural } from '../lib/format'
 import { linkKindLabel, linkRoleLabel, roleLabel } from '../lib/labels'
 import { useSession } from '../lib/session'
@@ -65,7 +66,26 @@ function NodePanel({ map, node, onPlace, onLink, onRemove }) {
   )
 }
 
-function LinePanel({ map, line, onErase }) {
+/** What the line shows of the traffic. It comes from the SNMP of any of the two ends. */
+function LineTraffic({ line, a, b, onOptions }) {
+  const { user } = useSession()
+  const measured = line.port_mbps > 0 || typeof line.ab_bps === 'number'
+  return (
+    <div className={part}>
+      {typeof line.ab_bps === 'number' && (
+        <dl className="mb-2 space-y-1">
+          {[[b, line.ab_bps], [a, line.ba_bps]].map(([to, bps]) => <div key={to.device_id} className="flex justify-between gap-3"><dt className="min-w-0 truncate text-ink-2">Para {to.name}</dt><dd className="tnum font-semibold whitespace-nowrap">{fmtBits(bps)}</dd></div>)}
+        </dl>
+      )}
+      <Switch label="Mostrar o tráfego" hint={measured || !line.traffic ? 'Setas indo e vindo na linha.' : undefined} on={line.traffic} disabled={!user.can_write} onChange={(traffic) => onOptions(line, { traffic })} />
+      <Switch label="Mostrar os números" hint="O tráfego escrito ao lado da linha." on={line.numbers} disabled={!user.can_write || !line.traffic} onChange={(numbers) => onOptions(line, { numbers })} />
+      {line.traffic && typeof line.ab_bps !== 'number' && <p className="text-pretty text-ink-2">{line.interface_a || line.interface_b ? 'Ainda sem medida. Ligue o monitoramento de uma das pontas e confira se a porta acima tem o mesmo nome que aparece nele.' : 'Informe a porta de pelo menos uma das pontas, em Editar portas, para o Mimic saber qual tráfego mostrar.'}</p>}
+      {[a, b].map((n) => <Link key={n.device_id} to={`/network/equipamentos/${n.device_id}?aba=monitoramento`} className="flex min-h-9 items-center text-action hover:underline">Gráficos de {n.name}</Link>)}
+    </div>
+  )
+}
+
+function LinePanel({ map, line, onErase, onOptions }) {
   const { user } = useSession()
   const [editing, setEditing] = useState(false)
   const client = useQueryClient()
@@ -78,6 +98,7 @@ function LinePanel({ map, line, onErase }) {
       <dl className={cx(part, 'space-y-3')}>
         {[[a, line.interface_a], [b, line.interface_b]].map(([n, port]) => <div key={n.device_id}><dt className="wrap-anywhere text-ink-2">Porta em {n.name}</dt><dd className={port ? 'font-mono wrap-anywhere' : 'text-ink-3'}>{port || 'Não informada'}</dd></div>)}
       </dl>
+      <LineTraffic line={line} a={a} b={b} onOptions={onOptions} />
       {line.note && <p className="wrap-anywhere text-ink-2">{line.note}</p>}
       <p className={cx(part, 'text-ink-2')}>{seen.length ? seen.map(([n, at]) => `${n.name} enxergou o vizinho ${fmtDay(at)}.`).join(' ') : 'Informada por uma pessoa ou pela configuração. Nenhuma das pontas confirmou pela lista de vizinhos.'}</p>
       {user.can_write && (
@@ -150,7 +171,7 @@ function MapPanel({ map, onSelect, onDraw, onRename, onDelete }) {
     <div className="space-y-3.5">
       <div>
         <h2 className="text-base font-semibold wrap-anywhere">{map.name}</h2>
-        <p className="text-ink-2">{[[count('no_ar'), 'no ar'], [count('caiu'), 'caídos'], [count('afetado'), 'afetados'], [count('sem_ping') + count('aguardando'), 'sem medição']].filter(([n]) => n).map(([n, t]) => `${n} ${t}`).join(' · ') || 'Nenhum equipamento'}</p>
+        <p className="text-ink-2">{[[count('no_ar'), 'no ar'], [count('caiu'), count('caiu') === 1 ? 'caído' : 'caídos'], [count('afetado'), count('afetado') === 1 ? 'afetado' : 'afetados'], [count('sem_ping') + count('aguardando'), 'sem medição']].filter(([n]) => n).map(([n, t]) => `${n} ${t}`).join(' · ') || 'Nenhum equipamento'}</p>
       </div>
       {map.ping_problem && <Notice tone="warn" title="O Mimic não está conseguindo pingar">O servidor não deixa. A correção está na parte “Ping” do README.</Notice>}
       {user.can_write && map.undrawn.length > 0 && (
@@ -180,12 +201,13 @@ export function TopologyPanel({ map, selected, onSelect, onPlace, onLink, onRena
   const line = map.lines.find((l) => `l${l.link_id}` === selected)
   const change = (fn, success) => run(fn, { refresh: mapRefresh, success })
   const erase = (l) => { onSelect(null); change(() => api(`/maps/${map.id}/lines/${l.link_id}`, { method: 'DELETE' }), 'Linha tirada do mapa. A ligação continua na lista.') }
+  const options = (l, body) => change(() => api(`/maps/${map.id}/lines/${l.link_id}`, { method: 'PATCH', body }))
   const remove = (n) => { onSelect(null); change(() => api(`/maps/${map.id}/nodes/${n.device_id}`, { method: 'DELETE' }), `${n.name} saiu do mapa. O equipamento continua no Mimic.`) }
   const draw = (list) => change(async () => { for (const l of list) await api(`/maps/${map.id}/lines/${l.link_id}`, { method: 'PUT' }) })
   return (
     <div className="p-5 text-sm">
       {(node || line) && <button type="button" onClick={() => onSelect(null)} className="mb-3 inline-flex min-h-8 items-center text-action hover:underline">Opções do mapa</button>}
-      {node ? <NodePanel map={map} node={node} onPlace={onPlace} onLink={onLink} onRemove={remove} /> : line ? <LinePanel map={map} line={line} onErase={erase} /> : <MapPanel map={map} onSelect={onSelect} onDraw={draw} onRename={onRename} onDelete={onDelete} />}
+      {node ? <NodePanel map={map} node={node} onPlace={onPlace} onLink={onLink} onRemove={remove} /> : line ? <LinePanel map={map} line={line} onErase={erase} onOptions={options} /> : <MapPanel map={map} onSelect={onSelect} onDraw={draw} onRename={onRename} onDelete={onDelete} />}
     </div>
   )
 }

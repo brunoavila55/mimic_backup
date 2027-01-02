@@ -137,6 +137,12 @@ func TestFixturePrivacyAcrossMCPTools(t *testing.T) {
 				t.Fatal("empty diagnosis")
 			}
 			call("consultar_equipamento", object{"caso_id": opened, "dispositivo_id": 1, "comandos": []string{"/interface print"}})
+			// The worst comment of a port would be a line of the configuration, when the line says by itself that it has a secret.
+			f.exec(`INSERT INTO snmp_accesses(name,secrets_encrypted) VALUES ('x','x'); INSERT INTO device_metrics(device_id,access_id) VALUES (1,1)`)
+			f.exec(`INSERT INTO device_ports(device_id,name,position,alias,up,read_at) SELECT 1,'p'||n,n,line,true,now() FROM unnest($1::text[]) WITH ORDINALITY AS t(line,n) WHERE line ~ '^[^ ]' AND line !~ 'read-access=' ORDER BY line ~* 'pass|secret|key|community' DESC LIMIT 80`, strings.Split(string(raw), "\n"))
+			if len(call("consultar_medicoes", object{"dispositivo_id": 1})["portas"].([]any)) == 0 {
+				t.Fatal("no ports")
+			}
 			call("concluir_caso", object{"caso_id": opened, "causa": "x", "explicacao": "x", "confianca": "alta", "evidencias": []object{{"backup_id": id, "linha_inicio": 1}}})
 			call("ler_caso", object{"caso_id": opened})
 			call("listar_casos", object{})

@@ -6,6 +6,7 @@ import { BackupNow, CollectionSection, nodeQuery } from '../components/collectio
 import { DeviceCases } from '../components/cases'
 import { ConfigLine, ConfigViewer } from '../components/config-viewer'
 import { LiveQuery } from '../components/live-query'
+import { Monitoring } from '../components/monitoring'
 import { PingControl } from '../components/ping'
 import { LinkDialog } from '../components/link-form'
 import { QuickLink } from '../components/quick-link'
@@ -288,7 +289,7 @@ export default function DevicePage() {
   const { run, busy } = useAction()
   useTitle(q.data?.name ?? 'Equipamento')
   const toLine = (backup, a, b) => filters.set({ aba: 'configuracao', backup, linha: a === b ? a : `${a}-${b}` }, { replace: false })
-  const go = (aba) => filters.set({ aba, linha: null, backup: null, versao: null }, { replace: false })
+  const go = (aba) => filters.set({ aba, linha: null, backup: null, versao: null, porta: null, periodo: null }, { replace: false })
   const last = node.data?.backups.find((b) => b.status === 'success')
   return (
     <Page>
@@ -296,6 +297,7 @@ export default function DevicePage() {
         {(d) => {
           const tabs = [
             ['', 'Backups', node.data?.backups.filter((b) => b.status === 'success').length],
+            ['monitoramento', 'Monitoramento'],
             ['ligacoes', 'Ligações', links.data?.items.length],
             ['dados', 'Dados'],
             ['achados', 'IA', findings.data?.items.length],
@@ -318,6 +320,7 @@ export default function DevicePage() {
               {d.reading === 'aguardando_liberacao' && <Notice tone="warn" title="A IA ainda não pode ler este arquivo" action={user.can_write && <Link to={`/network/conferir/${d.current_backup_id}`} className={buttonClass('secondary', 'sm')}>Conferir senhas</Link>}>Confira se todas as senhas foram mascaradas e libere.</Notice>}
               <Tabs label="Partes do equipamento" items={tabs.map(([k, label, count]) => ({ label, count, on: tab === k, onClick: () => go(k) }))} />
               {tab === '' && (d.collection ? <SshBackups device={d} /> : <History device={d} />)}
+              {tab === 'monitoramento' && <Monitoring id={id} name={d.name} />}
               {tab === 'ligacoes' && <Links device={d} />}
               {tab === 'achados' && <><DeviceCases id={id} /><Block title="Achados em aberto"><Findings id={id} /></Block><LiveQuery device={d} /></>}
               {asked === 'configuracao' && <Block title="Texto que a IA lê" action={<button type="button" className={textLink} onClick={() => go('dados')}>Voltar aos dados</button>}><Configuration device={d} filters={filters} /></Block>}

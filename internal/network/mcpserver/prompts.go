@@ -41,7 +41,7 @@ const analysisScript = `1. Use iniciar_analise, listar_caminhos, mapear_vizinhan
 const problemScript = `1. Se a pessoa não disse o que está acontecendo, onde e desde quando, pergunte.
 2. Use listar_casos para ver se já aconteceu. Um caso descartado traz o motivo da pessoa: não repita a mesma conclusão sem prova nova.
 3. Use abrir_caso com o problema e os equipamentos envolvidos. Use mapear_vizinhanca para achar os vizinhos.
-4. Veja primeiro o que mudou: comparar_backups entre as duas últimas versões de cada equipamento envolvido.
+4. Veja primeiro o que mudou: comparar_backups entre as duas últimas versões de cada equipamento envolvido. Use consultar_medicoes para ver quando o tráfego, o sinal ou a temperatura mudou e comparar com o horário da mudança.
 5. Use diagnosticar_equipamento com caso_id para confirmar ou descartar cada hipótese. Se faltar algo e a consulta livre estiver ligada, use consultar_equipamento. Comece pelo log no horário do problema. Se o equipamento não responde, consulte o vizinho.
 6. Procure o que contradiz a hipótese antes de concluir.
 7. Use concluir_caso. Em consultas, resuma o que cada resposta mostrou. Em evidencias, cite as linhas ou a mudança entre versões. Inclua a correção, como desfazer, o risco de perder o acesso e o que não deu para conferir. Se não encontrou a causa, diga isso e reduza a confiança.

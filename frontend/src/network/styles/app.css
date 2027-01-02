@@ -170,8 +170,22 @@
 .map-pulse {
   animation: map-pulse 2.4s ease-out infinite;
 }
+/* Traffic that goes along a line of the map. */
+@keyframes map-flow {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+.map-flow {
+  offset-rotate: auto;
+  animation: map-flow 4s linear infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  .map-pulse {
+  .map-pulse,
+  .map-flow {
     animation: none;
   }
 }

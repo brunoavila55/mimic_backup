@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -858,22 +859,25 @@ func (s *Server) listDeviceInterfaces(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	ifaces := []string{}
 	backupID, err := s.Q.GetCurrentBackupID(r.Context(), &id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		writeJSON(w, http.StatusOK, map[string]any{"items": []string{}})
+	if err == nil {
+		ifaces, err = s.Q.ListBackupInterfaces(r.Context(), backupID)
+	}
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		s.fail(w, r, err)
 		return
 	}
+	// The ones read by SNMP are the names that bring the traffic to the map.
+	ports, err := s.Q.DevicePorts(r.Context(), id)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	ifaces, err := s.Q.ListBackupInterfaces(r.Context(), backupID)
-	if err != nil {
-		s.fail(w, r, err)
-		return
-	}
-	if ifaces == nil {
-		ifaces = []string{}
+	for _, p := range ports {
+		if !slices.Contains(ifaces, p.Name) {
+			ifaces = append(ifaces, p.Name)
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": ifaces})
 }

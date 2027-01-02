@@ -49,6 +49,11 @@ type tvLineJSON struct {
 	LinkID int64 `json:"link_id"`
 	A      int64 `json:"a"`
 	B      int64 `json:"b"`
+	// Traffic in bits per second, when a person wants it on the map and there is a recent reading.
+	Forth        *float32 `json:"ab_bps"`
+	Back         *float32 `json:"ba_bps"`
+	CapacityMbps *int64   `json:"capacity_mbps"`
+	Numbers      bool     `json:"numbers"` // the map writes them beside the line
 }
 
 type mapNodeJSON struct {
@@ -61,14 +66,15 @@ type mapNodeJSON struct {
 
 type mapLineJSON struct {
 	tvLineJSON
-	InterfaceA   string     `json:"interface_a"`
-	InterfaceB   string     `json:"interface_b"`
-	Kind         string     `json:"kind"`
-	Role         string     `json:"role"`
-	CapacityMbps *int64     `json:"capacity_mbps"`
-	Note         string     `json:"note"`
-	SeenByA      *time.Time `json:"seen_by_a"`
-	SeenByB      *time.Time `json:"seen_by_b"`
+	InterfaceA string     `json:"interface_a"`
+	InterfaceB string     `json:"interface_b"`
+	Kind       string     `json:"kind"`
+	Role       string     `json:"role"`
+	Traffic    bool       `json:"traffic"`
+	PortSpeed  int64      `json:"port_mbps"` // 0 without a reading
+	Note       string     `json:"note"`
+	SeenByA    *time.Time `json:"seen_by_a"`
+	SeenByB    *time.Time `json:"seen_by_b"`
 }
 
 type drawnMapJSON struct {
@@ -90,6 +96,7 @@ func (s *Server) mapRoutes(r chi.Router) {
 	r.Put("/maps/{id}/nodes", s.placeNodes)
 	r.Delete("/maps/{id}/nodes/{device}", s.removeNode)
 	r.Put("/maps/{id}/lines/{link}", s.drawLine)
+	r.Patch("/maps/{id}/lines/{link}", s.setLineOptions)
 	r.Delete("/maps/{id}/lines/{link}", s.eraseLine)
 	r.Get("/maps/{id}/tv", s.listTVLinks)
 	r.Post("/maps/{id}/tv", s.createTVLink)
@@ -119,7 +126,8 @@ func (s *Server) loadMap(ctx context.Context, id int64) (drawnMapJSON, error) {
 	var pairs [][2]int64
 	for _, l := range links {
 		line := mapLineJSON{tvLineJSON: tvLineJSON{LinkID: l.ID, A: l.DeviceAID, B: l.DeviceBID}, InterfaceA: l.InterfaceA, InterfaceB: l.InterfaceB,
-			Kind: l.Kind, Role: l.Role, CapacityMbps: l.CapacityMbps, Note: l.Note, SeenByA: l.SeenByA, SeenByB: l.SeenByB}
+			Kind: l.Kind, Role: l.Role, Note: l.Note, SeenByA: l.SeenByA, SeenByB: l.SeenByB, Traffic: l.Traffic}
+		line.flow(l)
 		if !l.Drawn {
 			out.Undrawn = append(out.Undrawn, line)
 			continue
@@ -146,6 +154,24 @@ func (s *Server) loadMap(ctx context.Context, id int64) (drawnMapJSON, error) {
 		out.Nodes = append(out.Nodes, node)
 	}
 	return out, nil
+}
+
+// flow fills the traffic of the line from the port of any of its ends.
+func (l *mapLineJSON) flow(r store.MapLinksRow) {
+	l.Numbers, l.CapacityMbps = r.Numbers, r.CapacityMbps
+	l.PortSpeed = max(r.ASpeed, r.BSpeed)
+	if r.ASpeed > 0 && r.BSpeed > 0 {
+		l.PortSpeed = min(r.ASpeed, r.BSpeed)
+	}
+	if l.CapacityMbps == nil && l.PortSpeed > 0 {
+		l.CapacityMbps = &l.PortSpeed
+	}
+	if !r.Traffic {
+		return
+	}
+	if l.Forth, l.Back = r.AOut, r.AIn; l.Forth == nil || l.Back == nil {
+		l.Forth, l.Back = r.BIn, r.BOut
+	}
 }
 
 // fresh tells whether the last ping still says how the device is.
@@ -374,6 +400,28 @@ func (s *Server) line(w http.ResponseWriter, r *http.Request, draw bool) {
 	} else {
 		n, err = s.Q.EraseLink(r.Context(), store.EraseLinkParams{MapID: id, LinkID: link})
 	}
+	if s.changed(w, r, n, err) {
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (s *Server) setLineOptions(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	link, ok := pathID(w, r, "link")
+	if !ok {
+		return
+	}
+	var in struct {
+		Traffic *bool `json:"traffic"`
+		Numbers *bool `json:"numbers"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	n, err := s.Q.SetLineOptions(r.Context(), store.SetLineOptionsParams{MapID: id, LinkID: link, Traffic: in.Traffic, Numbers: in.Numbers})
 	if s.changed(w, r, n, err) {
 		w.WriteHeader(http.StatusNoContent)
 	}

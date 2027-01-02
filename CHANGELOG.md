@@ -2,6 +2,15 @@
 
 ## Não lançado
 
+### Monitoramento por SNMP
+
+- Na ficha do equipamento, a aba Monitoramento liga a leitura por SNMP. A cada minuto, o Mimic lê o tráfego e os erros das portas, o processador, a memória, a temperatura, a tensão, a luz das fibras e, nos rádios, o sinal, o ruído, o CCQ e as taxas. Cada marca informa o que tem.
+- Há leitura própria para MikroTik, AirGrid e Rocket M5, Huawei, Cisco e Juniper. O Mimic reconhece a marca sozinho. Nas outras marcas, lê as portas.
+- Os gráficos vão de 1 hora a 1 ano, marcam quando a configuração mudou e mostram o horário de pico. O histórico guarda 7 dias por minuto, 90 dias de 5 em 5 minutos e 2 anos por hora.
+- Em Configurações, Monitoramento, um acesso com a comunidade (SNMP 1 e 2c) ou com usuário (SNMPv3) serve para vários equipamentos, e dá para ligar todos de uma vez. As senhas ficam criptografadas.
+- No mapa desenhado, a ligação que tem a porta informada mostra setas indo e vindo, mais rápidas quanto maior o uso, e fica laranja a partir de 80% da capacidade. Em cada linha você escolhe se mostra o tráfego e os números. Vale também para a TV.
+- O Claude e o ChatGPT consultam as medidas com `consultar_medicoes`.
+
 ### Topologia desenhada, ping e TV
 
 - O Mapa da rede agora abre em Desenho: crie quantos mapas quiser, arraste os equipamentos e escolha entre 10 formas. Uma grade invisível alinha tudo, e as linhas são retas, com cantos de 90 graus. Organizar arruma o mapa de uma vez, e dá para desfazer. O mapa anterior continua em Automático, e as ligações e sugestões, em Lista.
@@ -10,7 +19,6 @@
 - Abrir na TV cria um endereço que mostra um mapa só, sem login, sem IP e sem porta. Dá para cancelar quando quiser.
 - Procurar ligações lê a lista de vizinhos dos MikroTik do mapa. Quando os dois lados se enxergam, a ligação fica confirmada, com a data. Quando só um lado vê, vira sugestão. Porta com mais de um vizinho não vira ligação.
 - O resumo do equipamento no MCP traz a situação do ping.
-- As linhas ainda não mostram tráfego. Isso chega com o SNMP.
 
 ### Consulta livre
 

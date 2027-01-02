@@ -63,6 +63,26 @@ func TestDrawnMapAndTV(t *testing.T) {
 	call("PUT", "maps/1/lines/1", "", http.StatusNoContent, nil)
 	call("PUT", "maps/1/lines/2", "", http.StatusNotFound, nil) // only a suggestion
 
+	// The port says the traffic of the line, seen from any end.
+	if _, err := s.DB.Exec(t.Context(), `INSERT INTO device_ports(device_id,name,position,speed_mbps,up,in_bps,out_bps,read_at) VALUES (2,'ETHER9',1,1000,true,70,30,now())`); err != nil {
+		t.Fatal(err)
+	}
+	call("GET", "maps/1", "", http.StatusOK, &m)
+	if l := m.Lines[0]; l.Forth == nil || *l.Forth != 70 || *l.Back != 30 || *l.CapacityMbps != 1000 || l.Numbers {
+		t.Fatalf("%+v", l)
+	}
+	call("PATCH", "maps/1/lines/1", `{"numbers":true}`, http.StatusNoContent, nil)
+	call("GET", "maps/1", "", http.StatusOK, &m)
+	if l := m.Lines[0]; l.Forth == nil || !l.Numbers {
+		t.Fatalf("%+v", l)
+	}
+	call("PATCH", "maps/1/lines/1", `{"traffic":false}`, http.StatusNoContent, nil)
+	m = drawnMapJSON{}
+	call("GET", "maps/1", "", http.StatusOK, &m)
+	if l := m.Lines[0]; l.Forth != nil || !l.Numbers {
+		t.Fatalf("%+v", l)
+	}
+
 	// An old reading says nothing.
 	if _, err := s.DB.Exec(t.Context(), `UPDATE device_ping SET checked_at = now() - interval '5 minutes'`); err != nil {
 		t.Fatal(err)

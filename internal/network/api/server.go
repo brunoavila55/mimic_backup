@@ -43,6 +43,8 @@ type Server struct {
 	Confirm func(ctx context.Context, nodeID int64) error
 	// Neighbors enters a node and reads who is connected to it.
 	Neighbors func(ctx context.Context, nodeID int64) ([]diagnostics.Neighbor, error)
+	// ReadMetrics reads devices by SNMP now, without waiting for the next minute.
+	ReadMetrics func(devices []int64) error
 	// PingProblem is why pings are not being sent, or nil.
 	PingProblem func() error
 }
@@ -84,6 +86,7 @@ func (s *Server) API() http.Handler {
 			s.deviceRoutes(r)
 			s.topologyRoutes(r)
 			s.mapRoutes(r)
+			s.metricRoutes(r)
 			s.ipamRoutes(r)
 			s.findingRoutes(r)
 			s.caseRoutes(r)

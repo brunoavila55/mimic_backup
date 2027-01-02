@@ -1,5 +1,6 @@
 import { EthernetPort, House, RadioTower, Router, Server } from 'lucide-react'
-import { useMemo } from 'react'
+import { memo, useMemo } from 'react'
+import { fmtBits } from '../lib/chart'
 import { GRID, outline, pathOf, routes, SHAPES } from '../lib/topology'
 import { cx } from './ui'
 
@@ -63,6 +64,31 @@ function NodeFace({ node, z, selected, pulse, now }) {
   )
 }
 
+/** From 0 to 4, so a small change in the traffic does not make the arrows jump. */
+const level = (bps, capacity) => {
+  if (!bps) return -1
+  const use = capacity ? bps / (capacity * 1e6) : 0.15
+  return [0.02, 0.15, 0.4, 0.75].filter((v) => use >= v).length
+}
+
+/** Arrows that go in one direction. They keep to their own side of the line, as cars do. */
+const Arrows = memo(function Arrows({ path, length, pace, z, color }) {
+  const count = Math.max(1, Math.min(6, Math.round(length / (74 * z))))
+  const time = length / (z * 62 * [0.4, 0.55, 0.75, 1, 1.25][pace])
+  return Array.from({ length: count }, (_, i) => (
+    <path key={i} className="map-flow" d={`M${-5 * z} ${1.5 * z}L${4 * z} ${5 * z}L${-5 * z} ${8.5 * z}L${-3 * z} ${5 * z}Z`} fill={color} style={{ offsetPath: `path('${path}')`, offsetDistance: `${(100 * (i + 0.5)) / count}%`, animationDuration: `${time.toFixed(2)}s`, animationDelay: `${((-time * i) / count).toFixed(2)}s` }} />
+  ))
+})
+
+/** The longest piece of a line, where the numbers fit, and the way it goes. */
+function widest(points) {
+  const pieces = points.slice(1).map((b, i) => [points[i], b])
+  const size = ([a, b]) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1])
+  const [a, b] = pieces.reduce((x, y) => (size(y) > size(x) ? y : x))
+  const flat = a[1] === b[1]
+  return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, signs: flat ? (a[0] < b[0] ? '→←' : '←→') : a[1] < b[1] ? '↓↑' : '↑↓', length: pieces.reduce((n, p) => n + size(p), 0) }
+}
+
 /**
  * Draws a map. step is the size of a grid step in pixels, [x, y], and z the scale of the devices.
  * nodeProps turns the devices into buttons, and onLine makes the lines clickable.
@@ -80,8 +106,10 @@ export function TopologyView({ nodes, lines, z = 1, step = [GRID, GRID], offset 
       const [, a, b] = SHAPES[shape] ?? SHAPES.retangulo
       return { x: x * sx + ox, y: y * sy + oy, a: a * z, b: b * z }
     })
-    return { boxes, known, paths: routes(boxes, known.map((l) => [index.get(l.a), index.get(l.b)]), z).map(pathOf), index }
+    const ways = routes(boxes, known.map((l) => [index.get(l.a), index.get(l.b)]), z)
+    return { boxes, known, paths: ways.map(pathOf), back: ways.map((w) => pathOf(w.toReversed())), middle: ways.map(widest), index }
   }, [layout, sx, sy, ox, oy, z])
+  const flows = new Map(lines.map((l) => [l.link_id, l]))
   const off = (id) => ['caiu', 'afetado'].includes(nodes[drawn.index.get(id)]?.state)
   return (
     <div className="relative" style={{ width, height }}>
@@ -89,16 +117,31 @@ export function TopologyView({ nodes, lines, z = 1, step = [GRID, GRID], offset 
         {drawn.known.map((l, i) => {
           const on = selected === `l${l.id}`
           const dead = off(l.a) || off(l.b)
+          const flow = flows.get(l.id)
+          const live = !dead && typeof flow.ab_bps === 'number'
+          const hot = live && flow.capacity_mbps && Math.max(flow.ab_bps, flow.ba_bps) >= flow.capacity_mbps * 8e5
           return (
             <g key={l.id}>
               {on && <path d={drawn.paths[i]} fill="none" stroke="var(--focus)" strokeOpacity={0.3} strokeWidth={12 * z} />}
-              <path d={drawn.paths[i]} fill="none" strokeLinejoin="round" strokeLinecap="round" stroke={on ? 'var(--focus)' : dead ? 'var(--bad)' : 'var(--map-wire)'} strokeWidth={(on ? 3 : 2) * z} strokeDasharray={dead ? `${2 * z} ${7 * z}` : undefined} />
+              <path d={drawn.paths[i]} fill="none" strokeLinejoin="round" strokeLinecap="round" stroke={on ? 'var(--focus)' : dead ? 'var(--bad)' : hot ? 'var(--map-hot)' : live ? 'var(--map-flow)' : 'var(--map-wire)'} strokeOpacity={live && !on ? 0.6 : 1} strokeWidth={(on ? 3 : 2) * z} strokeDasharray={dead ? `${2 * z} ${7 * z}` : undefined} />
+              {live && [[drawn.paths[i], flow.ab_bps], [drawn.back[i], flow.ba_bps]].map(([path, bps], way) => level(bps, flow.capacity_mbps) >= 0 && <Arrows key={way} path={path} length={drawn.middle[i].length} pace={level(bps, flow.capacity_mbps)} z={z} color={hot ? 'var(--map-hot-arrow)' : 'var(--map-arrow)'} />)}
             </g>
           )
         })}
         {/* Wider than the line, so it is easy to hit. The side panel has the same lines for the keyboard. */}
         {onLine && drawn.known.map((l, i) => <path key={l.id} d={drawn.paths[i]} fill="none" stroke="transparent" strokeWidth={22} style={{ pointerEvents: 'stroke', cursor: 'pointer' }} onClick={() => onLine(l.id)} />)}
       </svg>
+      {drawn.known.map((l, i) => {
+        const flow = flows.get(l.id)
+        if (!flow.numbers || typeof flow.ab_bps !== 'number' || off(l.a) || off(l.b)) return null
+        const { x, y, signs } = drawn.middle[i]
+        return (
+          <div key={l.id} aria-hidden className="tnum pointer-events-none absolute -translate-1/2 rounded-control border border-line bg-surface text-center font-medium whitespace-nowrap text-ink-2" style={{ left: x, top: y, fontSize: 11 * z, lineHeight: 1.35, padding: `${2 * z}px ${6 * z}px` }}>
+            <div>{signs[0]} {fmtBits(flow.ab_bps)}</div>
+            <div>{signs[1]} {fmtBits(flow.ba_bps)}</div>
+          </div>
+        )
+      })}
       {nodes.map((n, i) => {
         const { x, y, a, b } = drawn.boxes[i]
         const on = selected === `n${n.device_id}`

@@ -23,6 +23,7 @@ type Reader interface {
 	Check(ctx context.Context, nodeID int64, commands []string) ([]string, error)
 	Query(ctx context.Context, nodeID int64, commands []string) ([]diagnostics.Answer, error)
 	Hide(ctx context.Context, text string) (string, error)
+	HideEach(ctx context.Context, texts []string) error
 }
 
 var diagnosticKinds = []string{"log", "relogio", "recursos", "processador", "saude", "interfaces", "erros_portas", "enderecos", "vizinhos",

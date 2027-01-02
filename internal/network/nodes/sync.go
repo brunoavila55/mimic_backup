@@ -15,6 +15,7 @@ import (
 	"mimic/internal/network/backup"
 	"mimic/internal/network/backup/importtext"
 	"mimic/internal/network/store"
+	"mimic/pkg/crypto"
 )
 
 // Every is how soon a new node or backup shows up on the map.
@@ -129,6 +130,9 @@ func (s *Sync) importBackup(ctx context.Context, p store.PendingNodeBackupsRow) 
 	text, err := s.q.NodeBackupConfig(ctx, p.NodeBackupID)
 	if err != nil {
 		return fmt.Errorf("read: %w", err)
+	}
+	if text, err = crypto.OpenText(text); err != nil {
+		return err
 	}
 	_, err = s.backups.Import(ctx, p.DeviceID, p.Name+".txt", p.Vendor, text)
 	var bad importtext.Rejection

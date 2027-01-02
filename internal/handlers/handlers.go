@@ -28,7 +28,8 @@ import (
 // ── Nodes ──────────────────────────────────────────────
 
 type NodeHandler struct {
-	DB *gorm.DB
+	DB          *gorm.DB
+	HideSecrets HideSecrets
 }
 
 type NodeListStats struct {
@@ -174,8 +175,14 @@ func (h *NodeHandler) GetBackupContent(c *fiber.Ctx) error {
 		return c.Status(404).SendString("Backup não encontrado")
 	}
 
+	if err := protectConfigs(c, h.DB, h.HideSecrets, &backup); err != nil {
+		return c.Status(err.Code).SendString(err.Message)
+	}
+	role, _ := c.Locals("role").(string)
 	return c.Render("partials/backup_view", fiber.Map{
-		"Backup": backup,
+		"Backup":    backup,
+		"Original":  c.QueryBool("original"),
+		"CanReveal": access.Allows(role, access.ViewSecrets),
 	})
 }
 
@@ -206,6 +213,14 @@ func (h *NodeHandler) GetBackupDiff(c *fiber.Ctx) error {
 		if err == nil {
 			hasPrev = true
 		}
+	}
+
+	shown := []*models.NodeBackup{&backup}
+	if hasPrev {
+		shown = append(shown, &prevBackup)
+	}
+	if err := protectConfigs(c, h.DB, h.HideSecrets, shown...); err != nil {
+		return c.Status(err.Code).SendString(err.Message)
 	}
 
 	// Compute initial diff
@@ -243,11 +258,9 @@ func (h *NodeHandler) CompareBackups(c *fiber.Ctx) error {
 	var leftBackup models.NodeBackup
 	var rightBackup models.NodeBackup
 
-	var leftContent string
 	var leftVersion = noVersion
 	if leftID != "" && leftID != "0" {
 		if err := h.DB.Where("id = ?", leftID).First(&leftBackup).Error; err == nil {
-			leftContent = leftBackup.Config
 			leftVersion = fmt.Sprintf("v%d", leftBackup.Version)
 		}
 	}
@@ -260,7 +273,10 @@ func (h *NodeHandler) CompareBackups(c *fiber.Ctx) error {
 		return c.Status(404).SendString("O backup escolhido não foi encontrado")
 	}
 
-	diffRes := diff.GenerateDiff(leftContent, rightBackup.Config)
+	if err := protectConfigs(c, h.DB, h.HideSecrets, &leftBackup, &rightBackup); err != nil {
+		return c.Status(err.Code).SendString(err.Message)
+	}
+	diffRes := diff.GenerateDiff(leftBackup.Config, rightBackup.Config)
 
 	return c.Render("partials/diff_body", fiber.Map{
 		"LeftVersion":  leftVersion,

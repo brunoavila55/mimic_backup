@@ -183,16 +183,17 @@ func (q *Queries) ListOverviewAttention(ctx context.Context) ([]ListOverviewAtte
 
 const searchDevices = `-- name: SearchDevices :many
 SELECT
-  id, name, role, vendor, hostname, serial, model
-FROM devices
-WHERE name ILIKE $1::text ESCAPE '\'
-   OR hostname ILIKE $1::text ESCAPE '\'
-   OR serial ILIKE $1::text ESCAPE '\'
-   OR model ILIKE $1::text ESCAPE '\'
+  d.id, d.name, d.role, d.vendor, d.hostname, d.serial, d.model, COALESCE(n.ip, '')::text AS ip
+FROM devices d LEFT JOIN public.nodes n ON n.id = d.node_id AND n.deleted_at IS NULL
+WHERE d.name ILIKE $1::text ESCAPE '\'
+   OR d.hostname ILIKE $1::text ESCAPE '\'
+   OR d.serial ILIKE $1::text ESCAPE '\'
+   OR d.model ILIKE $1::text ESCAPE '\'
+   OR n.ip ILIKE $1::text ESCAPE '\'
 ORDER BY
-  CASE WHEN name ILIKE $1::text ESCAPE '\' THEN 0 ELSE 1 END,
-  lower(name),
-  id
+  CASE WHEN d.name ILIKE $1::text ESCAPE '\' THEN 0 ELSE 1 END,
+  lower(d.name),
+  d.id
 LIMIT 8
 `
 
@@ -204,8 +205,10 @@ type SearchDevicesRow struct {
 	Hostname string `json:"hostname"`
 	Serial   string `json:"serial"`
 	Model    string `json:"model"`
+	Ip       string `json:"ip"`
 }
 
+// The address is the one Mimic uses to collect the device.
 func (q *Queries) SearchDevices(ctx context.Context, pattern string) ([]SearchDevicesRow, error) {
 	rows, err := q.db.Query(ctx, searchDevices, pattern)
 	if err != nil {
@@ -223,6 +226,7 @@ func (q *Queries) SearchDevices(ctx context.Context, pattern string) ([]SearchDe
 			&i.Hostname,
 			&i.Serial,
 			&i.Model,
+			&i.Ip,
 		); err != nil {
 			return nil, err
 		}

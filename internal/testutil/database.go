@@ -17,6 +17,9 @@ func Database(t *testing.T, models ...any) *gorm.DB {
 	if dsn == "" {
 		t.Skip("set MIMIC_TEST_DATABASE_URL to run PostgreSQL integration tests")
 	}
+	if os.Getenv("SECRET_KEY") == "" {
+		t.Setenv("SECRET_KEY", "only-for-tests-only-for-tests-32")
+	}
 	admin, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
 	if err != nil {
 		t.Fatal(err)

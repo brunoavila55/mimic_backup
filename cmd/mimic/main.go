@@ -97,6 +97,12 @@ func main() {
 		}
 	}
 
+	if n, err := models.SealStoredConfigs(db); err != nil {
+		log.Printf("[Backup] Stored configurations were not all encrypted: %v", err)
+	} else if n > 0 {
+		log.Printf("[Backup] %d stored configurations are now encrypted. Keep SECRET_KEY safe: without it they cannot be read.", n)
+	}
+
 	sqlDB, err := db.DB()
 	if err != nil {
 		log.Fatalf("failed to initialize database pool: %v", err)
@@ -218,10 +224,10 @@ func main() {
 	setupHandler := &handlers.SetupHandler{DB: db, Store: store}
 	authHandler := &handlers.AuthHandler{DB: db, Store: store, Guard: loginGuard}
 	dashboardHandler := &handlers.DashboardHandler{DB: db}
-	nodeHandler := &handlers.NodeHandler{DB: db}
+	nodeHandler := &handlers.NodeHandler{DB: db, HideSecrets: networkModule.HideSecrets}
 	settingsHandler := &handlers.SettingsHandler{DB: db, Store: store, Sftp: sftpService}
 	formHandler := &handlers.FormHandler{DB: db, Store: store, Sftp: sftpService, NodesChanged: networkModule.NodesChanged}
-	apiHandler := &handlers.APIHandler{DB: db, Store: store, Guard: loginGuard}
+	apiHandler := &handlers.APIHandler{DB: db, Store: store, Guard: loginGuard, HideSecrets: networkModule.HideSecrets}
 
 	// ── Setup Middleware ───────────────────────────────
 	app.Use(middleware.RequireSetup(db))

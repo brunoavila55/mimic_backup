@@ -25,9 +25,10 @@ const (
 )
 
 type APIHandler struct {
-	DB    *gorm.DB
-	Store *session.Store
-	Guard *LoginGuard
+	DB          *gorm.DB
+	Store       *session.Store
+	Guard       *LoginGuard
+	HideSecrets HideSecrets
 }
 
 type apiUserDTO struct {
@@ -330,6 +331,9 @@ func (h *APIHandler) Backup(c *fiber.Ctx) error {
 	if err := h.DB.Preload("Node").Where("id = ?", c.Params("id")).First(&backup).Error; err != nil {
 		return writeAPIError(c, fiber.StatusNotFound, "not_found", "Backup não encontrado.", nil)
 	}
+	if err := protectConfigs(c, h.DB, h.HideSecrets, &backup); err != nil {
+		return secretsError(c, err)
+	}
 	return c.JSON(fiber.Map{"data": backupDTO(backup, true)})
 }
 
@@ -370,13 +374,16 @@ func (h *APIHandler) BackupDiff(c *fiber.Ctx) error {
 	}
 	var previous models.NodeBackup
 	err := h.DB.Where("node_id = ? AND version < ? AND status = ?", current.NodeID, current.Version, "success").Order("version desc").First(&previous).Error
-	left, label := "", noVersion
+	label, shown := noVersion, []*models.NodeBackup{&current}
 	if err == nil {
-		left, label = previous.Config, fmt.Sprintf("v%d", previous.Version)
+		label, shown = fmt.Sprintf("v%d", previous.Version), append(shown, &previous)
 	} else if err != gorm.ErrRecordNotFound {
 		return writeAPIError(c, fiber.StatusInternalServerError, "diff_unavailable", "Não foi possível comparar.", nil)
 	}
-	return c.JSON(fiber.Map{"data": diffPayload(diff.GenerateDiff(left, current.Config), label, fmt.Sprintf("v%d", current.Version))})
+	if err := protectConfigs(c, h.DB, h.HideSecrets, shown...); err != nil {
+		return secretsError(c, err)
+	}
+	return c.JSON(fiber.Map{"data": diffPayload(diff.GenerateDiff(previous.Config, current.Config), label, fmt.Sprintf("v%d", current.Version))})
 }
 
 func (h *APIHandler) CompareBackups(c *fiber.Ctx) error {
@@ -388,15 +395,18 @@ func (h *APIHandler) CompareBackups(c *fiber.Ctx) error {
 	if err := h.DB.Where("id = ?", rightID).First(&right).Error; err != nil {
 		return writeAPIError(c, fiber.StatusNotFound, "not_found", "O backup escolhido não foi encontrado.", nil)
 	}
-	leftContent, leftLabel := "", noVersion
+	var left models.NodeBackup
+	leftLabel, shown := noVersion, []*models.NodeBackup{&right}
 	if leftID := c.Query("left_id"); leftID != "" && leftID != "0" {
-		var left models.NodeBackup
 		if err := h.DB.Where("id = ? AND node_id = ?", leftID, right.NodeID).First(&left).Error; err != nil {
 			return writeAPIError(c, fiber.StatusNotFound, "not_found", "O backup base não foi encontrado neste equipamento.", nil)
 		}
-		leftContent, leftLabel = left.Config, fmt.Sprintf("v%d", left.Version)
+		leftLabel, shown = fmt.Sprintf("v%d", left.Version), append(shown, &left)
 	}
-	return c.JSON(fiber.Map{"data": diffPayload(diff.GenerateDiff(leftContent, right.Config), leftLabel, fmt.Sprintf("v%d", right.Version))})
+	if err := protectConfigs(c, h.DB, h.HideSecrets, shown...); err != nil {
+		return secretsError(c, err)
+	}
+	return c.JSON(fiber.Map{"data": diffPayload(diff.GenerateDiff(left.Config, right.Config), leftLabel, fmt.Sprintf("v%d", right.Version))})
 }
 
 func (h *APIHandler) Profile(c *fiber.Ctx) error {

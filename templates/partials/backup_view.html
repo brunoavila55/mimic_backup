@@ -12,6 +12,14 @@
             <button @click="modalOpen = false" class="modal-close" aria-label="Fechar"></button>
         </div>
     </div>
+    {{ if .Original }}
+    <p class="text-secondary" style="font-size: 12px; margin-bottom: 8px;">Com as senhas do equipamento. Este acesso ficou nos registros.</p>
+    {{ else }}
+    <div class="flex items-center justify-between" style="margin-bottom: 8px;">
+        <p class="text-secondary" style="font-size: 12px;">Senhas ocultas.</p>
+        {{ if .CanReveal }}<button type="button" class="btn btn-secondary btn-sm" hx-get="/backups/{{ .Backup.ID }}/content?original=1" hx-target="#modal-content-area">Mostrar senhas</button>{{ end }}
+    </div>
+    {{ end }}
     {{ if .Backup.Config }}
     <div class="code-block">{{ .Backup.Config }}</div>
     {{ else }}

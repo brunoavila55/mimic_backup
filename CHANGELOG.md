@@ -2,6 +2,17 @@
 
 ## Não lançado
 
+### Senhas dos backups
+
+- O texto e as diferenças dos backups aparecem com as senhas ocultas para todos. Só Administrador tem "Mostrar senhas", e cada vez fica nos registros. Antes, até Visualizador via as senhas. Quem não é Administrador baixa o arquivo sem as senhas. O envio por SFTP continua completo.
+- As configurações ficam criptografadas no banco com a `SECRET_KEY`. As antigas são criptografadas na primeira vez que esta versão inicia. **Antes de atualizar, guarde uma cópia do banco e da `SECRET_KEY`:** sem a chave os backups não abrem, e uma versão anterior do Mimic não lê o que já foi criptografado. Cópias antigas do banco continuam com o texto aberto.
+
+### Busca e menu
+
+- A busca encontra o equipamento pelo IP de coleta, inteiro ou em parte.
+- As telas de cadastro têm Endereços IP no menu, como as outras.
+- As instruções para a IA conectada dizem que é proibido reiniciar, desligar ou alterar equipamento.
+
 ### Diagnóstico pela IA
 
 - Quando houver um problema, a IA conectada pode pedir com `diagnosticar_equipamento` o log e o estado de um MikroTik: recursos, saúde, portas e erros, sinal óptico, tráfego, vizinhos, ARP, OSPF, BGP, rota para um IP, ping e outros. O Mimic entra na hora, só quando pedido, e nada é guardado.

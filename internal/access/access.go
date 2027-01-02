@@ -17,6 +17,7 @@ const (
 	ManageSystem     Permission = "manage_system"
 	ExportBackups    Permission = "export_backups"
 	ViewAudit        Permission = "view_audit"
+	ViewSecrets      Permission = "view_secrets" // passwords inside a backup
 )
 
 func ValidRole(role string) bool {
@@ -57,6 +58,7 @@ func PermissionsForRole(role string) []Permission {
 		ManageSystem,
 		ExportBackups,
 		ViewAudit,
+		ViewSecrets,
 	}
 	allowed := make([]Permission, 0, len(permissions))
 	for _, permission := range permissions {

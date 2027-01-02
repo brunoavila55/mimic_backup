@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound, Pencil, Play, Send } from 'lucide-react'
+import { Eye, KeyRound, Pencil, Play, Send } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { action, api } from '../../api/client'
 import { fmtAgo, fmtDate, plural } from '../lib/format'
@@ -191,10 +191,19 @@ function Diff({ id }) {
 }
 
 function OriginalDialog({ backup, onClose }) {
-  const q = useQuery({ queryKey: ['original', backup.id], queryFn: () => api.backup(backup.id), gcTime: 0 })
+  const { user } = useSession()
+  const [original, setOriginal] = useState(false)
+  const q = useQuery({ queryKey: ['original', backup.id, original], queryFn: () => api.backup(backup.id, { original }), gcTime: 0, staleTime: Infinity })
   return (
-    <Dialog title={`Configuração original, versão ${backup.version}`} wide="full" onClose={onClose}>
-      <Notice tone="warn" className="mb-3">Este é o texto como veio do equipamento, com as senhas. A IA nunca recebe este texto.</Notice>
+    <Dialog title={`Configuração, versão ${backup.version}`} wide="full" onClose={onClose}>
+      {original ? (
+        <Notice tone="warn" className="mb-3">Este é o texto como veio do equipamento, com as senhas. Este acesso ficou nos registros. A IA nunca recebe este texto.</Notice>
+      ) : (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-ink-2">
+          <p>Senhas ocultas.{!user.can_see_secrets && ' Só administradores podem mostrar.'}</p>
+          {user.can_see_secrets && <Button size="sm" icon={Eye} onClick={() => setOriginal(true)}>Mostrar senhas</Button>}
+        </div>
+      )}
       <QueryState query={q}>
         {(d) => (
           // Scrollable region needs keyboard access.
@@ -239,7 +248,7 @@ export function CollectionHistory({ nodeId }) {
                         {b.exported && ' · enviada por SFTP'}
                       </span>
                     </span>
-                    <Button size="sm" look="quiet" onClick={() => setViewing(b)}>Ver original</Button>
+                    <Button size="sm" look="quiet" onClick={() => setViewing(b)}>Ver texto</Button>
                     {user.can_export && <Button size="sm" look="quiet" icon={Send} disabled={busy} onClick={() => run(() => action(`/backups/${b.id}/export`), { refresh: ['node'], success: (m) => m })}>Enviar por SFTP</Button>}
                     {b.id !== oldest && <Button size="sm" aria-expanded={open === b.id} onClick={() => setOpen(open === b.id ? null : b.id)}>{open === b.id ? 'Fechar' : 'O que mudou'}</Button>}
                   </div>

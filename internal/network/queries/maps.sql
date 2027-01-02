@@ -29,13 +29,20 @@ ORDER BY m.device_id;
 -- name: MapLinks :many
 -- Every confirmed link between devices of the map, drawn or not.
 SELECT l.id, l.device_a_id, l.interface_a, l.device_b_id, l.interface_b, l.kind, l.role, l.capacity_mbps, l.note,
-  (m.link_id IS NOT NULL)::boolean AS drawn, sa.seen_at AS seen_by_a, sb.seen_at AS seen_by_b
+  (m.link_id IS NOT NULL)::boolean AS drawn, sa.seen_at AS seen_by_a, sb.seen_at AS seen_by_b,
+  coalesce(m.traffic, true)::boolean AS traffic, coalesce(m.numbers, false)::boolean AS numbers,
+  pa.in_bps AS a_in, pa.out_bps AS a_out, coalesce(pa.speed_mbps, 0)::bigint AS a_speed,
+  pb.in_bps AS b_in, pb.out_bps AS b_out, coalesce(pb.speed_mbps, 0)::bigint AS b_speed
 FROM links l
 JOIN map_nodes a ON a.map_id = sqlc.arg(map_id) AND a.device_id = l.device_a_id
 JOIN map_nodes b ON b.map_id = sqlc.arg(map_id) AND b.device_id = l.device_b_id
 LEFT JOIN map_lines m ON m.map_id = sqlc.arg(map_id) AND m.link_id = l.id
 LEFT JOIN link_sightings sa ON sa.link_id = l.id AND sa.device_id = l.device_a_id
 LEFT JOIN link_sightings sb ON sb.link_id = l.id AND sb.device_id = l.device_b_id
+LEFT JOIN LATERAL (SELECT * FROM device_ports p WHERE p.device_id = l.device_a_id AND lower(p.name) = lower(trim(l.interface_a))
+  AND p.read_at > now() - interval '5 minutes' ORDER BY p.name LIMIT 1) pa ON true
+LEFT JOIN LATERAL (SELECT * FROM device_ports p WHERE p.device_id = l.device_b_id AND lower(p.name) = lower(trim(l.interface_b))
+  AND p.read_at > now() - interval '5 minutes' ORDER BY p.name LIMIT 1) pb ON true
 WHERE l.status = 'confirmada'
 ORDER BY l.id;
 
@@ -72,6 +79,10 @@ JOIN map_nodes a ON a.map_id = sqlc.arg(map_id) AND a.device_id = l.device_a_id
 JOIN map_nodes b ON b.map_id = sqlc.arg(map_id) AND b.device_id = l.device_b_id
 WHERE l.id = sqlc.arg(link_id) AND l.status = 'confirmada'
 ON CONFLICT (map_id, link_id) DO UPDATE SET link_id = EXCLUDED.link_id;
+
+-- name: SetLineOptions :execrows
+UPDATE map_lines SET traffic = coalesce(sqlc.narg(traffic)::boolean, traffic), numbers = coalesce(sqlc.narg(numbers)::boolean, numbers)
+WHERE map_id = sqlc.arg(map_id) AND link_id = sqlc.arg(link_id);
 
 -- name: EraseLink :execrows
 DELETE FROM map_lines WHERE map_id = $1 AND link_id = $2;

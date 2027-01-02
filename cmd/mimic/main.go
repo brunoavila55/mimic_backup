@@ -18,6 +18,7 @@ import (
 	"mimic/internal/services/ping"
 	"mimic/internal/services/scheduler"
 	"mimic/internal/services/sftp"
+	"mimic/internal/services/snmp"
 	"mimic/internal/services/ssh"
 	appcrypto "mimic/pkg/crypto"
 	"os"
@@ -128,7 +129,7 @@ func main() {
 	// Network map, configuration analysis and AI connections
 	networkCtx, stopNetwork := context.WithCancel(context.Background())
 	defer stopNetwork()
-	networkModule, err := network.New(networkCtx, dsn, deviceReader(&ssh.SSHService{DB: db}), monitor.Host{Ping: ping.Sweep, Alert: outageAlert(db)})
+	networkModule, err := network.New(networkCtx, dsn, deviceReader(&ssh.SSHService{DB: db}), monitor.Host{Ping: ping.Sweep, Alert: outageAlert(db)}, snmp.Reader{})
 	if err != nil {
 		log.Fatalf("failed to start the network module: %v", err)
 	}
@@ -364,7 +365,7 @@ func main() {
 	app.Get("/settings/profile", spaOrLegacy(settingsHandler.GetProfileTab))
 	if spaEnabled {
 		// These exist only in React.
-		for _, tab := range []string{"ia", "mascaras", "locais", "historico"} {
+		for _, tab := range []string{"ia", "monitoramento", "mascaras", "locais", "historico"} {
 			app.Get("/settings/"+tab, serveSPA)
 		}
 	}

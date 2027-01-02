@@ -154,6 +154,20 @@ func (s *Service) Hide(ctx context.Context, text string) (string, error) {
 	return strings.Join(maskLines(strings.Split(text, "\n"), mask), " "), nil
 }
 
+// HideEach masks each text in its place, as the comments that people write in a device.
+func (s *Service) HideEach(ctx context.Context, texts []string) error {
+	mask, err := s.backups.Masker(ctx)
+	if err != nil {
+		return err
+	}
+	for i, t := range texts {
+		if t != "" {
+			texts[i] = strings.TrimPrefix(strings.Join(maskLines([]string{"comment: " + t}, mask), " "), "comment: ")
+		}
+	}
+	return nil
+}
+
 // People sometimes type the password in the field of the user.
 var failedLogin = regexp.MustCompile(`(?i)(login failure for user )(.*?)( from \S+(?: via \S+)?| via \S+)?$`)
 

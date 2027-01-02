@@ -4,10 +4,11 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { action, api as settingsApi } from '../../api/client'
 import { label } from '../../lib/labels'
-import { Button, buttonClass, cx, Dialog, Input, PageHeader, QueryState, Section, Select, SkeletonRows, useAction } from '../components/ui'
+import { Button, buttonClass, checkboxClass, cx, Dialog, Input, PageHeader, QueryState, Section, Select, SkeletonRows, useAction } from '../components/ui'
 import { api } from '../lib/api'
+import { AccessDialog, accessesQuery, canManageAccess, snmpRefresh } from '../components/snmp'
 import { TwoFactor } from '../components/two-factor'
-import { fmtDate, plural } from '../lib/format'
+import { fmtAgo, fmtDate, fold, plural } from '../lib/format'
 import { useTitle } from '../lib/hooks'
 import { useSession } from '../lib/session'
 
@@ -78,6 +79,89 @@ function Rules() {
   )
 }
 
+/** Chooses several devices for an access. */
+function AccessDevices({ access, onClose }) {
+  const q = useQuery({ queryKey: ['snmp', 'devices'], queryFn: () => api('/snmp/devices') })
+  const { run, busy } = useAction()
+  const [chosen, setChosen] = useState(new Set())
+  const [words, setWords] = useState('')
+  const list = (q.data?.items ?? []).filter((d) => d.access_id !== access.id && d.address && fold(`${d.name} ${d.site} ${d.address}`).includes(fold(words.trim())))
+  const all = list.length > 0 && list.every((d) => chosen.has(d.id))
+  const toggle = (ids, on) => setChosen((old) => { const s = new Set(old); ids.forEach((i) => (on ? s.add(i) : s.delete(i))); return s })
+  const save = async () => {
+    if (await run(() => api(`/snmp/${access.id}/devices`, { method: 'POST', body: { device_ids: [...chosen] } }), { refresh: snmpRefresh, success: (r) => `Monitoramento ligado em ${plural(r.devices, 'equipamento', 'equipamentos')}.` })) onClose()
+  }
+  return (
+    <Dialog title={`Ligar equipamentos em ${access.name}`} onClose={onClose} footer={<><Button onClick={onClose}>Cancelar</Button><Button look="primary" disabled={!chosen.size} busy={busy} onClick={save}>{chosen.size ? `Ligar ${chosen.size}` : 'Ligar'}</Button></>}>
+      <Input aria-label="Procurar equipamento" placeholder="Nome, local ou IP" value={words} onChange={(e) => setWords(e.target.value)} />
+      <QueryState query={q} skeleton={<SkeletonRows rows={4} />}>
+        {() => list.length ? (
+          <>
+            <label className="mt-2 flex min-h-11 items-center gap-3 border-b border-line text-sm font-medium"><input type="checkbox" className={checkboxClass} checked={all} onChange={(e) => toggle(list.map((d) => d.id), e.target.checked)} />Todos da lista</label>
+            <ul className="max-h-80 overflow-y-auto">
+              {list.map((d) => <li key={d.id}><label className="flex min-h-11 items-center gap-3 border-b border-line py-1.5 text-sm"><input type="checkbox" aria-label={d.name} className={checkboxClass} checked={chosen.has(d.id)} onChange={(e) => toggle([d.id], e.target.checked)} /><span className="min-w-0 flex-1"><span className="block truncate font-mono font-medium">{d.name}</span><span className="block truncate text-xs text-ink-2">{[d.site, d.address, d.access_id && 'usa outro acesso'].filter(Boolean).join(' · ')}</span></span></label></li>)}
+            </ul>
+          </>
+        ) : <p className="py-4 text-sm text-ink-2">Nenhum outro equipamento com IP.</p>}
+      </QueryState>
+    </Dialog>
+  )
+}
+
+function MonitoringSettings() {
+  const { user } = useSession()
+  const q = useQuery(accessesQuery)
+  const devices = useQuery({ queryKey: ['snmp', 'devices'], queryFn: () => api('/snmp/devices'), refetchInterval: 30_000 })
+  const { run, busy } = useAction()
+  const [open, setOpen] = useState(null) // [what, access]
+  const close = () => setOpen(null)
+  const manage = canManageAccess(user)
+  const remove = async () => {
+    if (await run(() => api(`/snmp/${open[1].id}`, { method: 'DELETE' }), { refresh: snmpRefresh, success: 'Acesso apagado.' })) close()
+  }
+  const read = (devices.data?.items ?? []).filter((d) => d.access_id)
+  return (
+    <div className="space-y-4">
+      <Section title="Acessos SNMP" flush action={manage && <Button size="sm" look="primary" icon={Plus} onClick={() => setOpen(['edit'])}>Novo acesso</Button>}>
+        <QueryState query={q} skeleton={<SkeletonRows rows={2} />}>
+          {(d) => (
+            <ul>
+              {!d.items.length && <li className={row}>Nenhum. Crie um com a comunidade da rede e ligue os equipamentos de uma vez.</li>}
+              {d.items.map((a) => (
+                <li key={a.id} className={row}>
+                  <span className="min-w-0 flex-1 basis-52"><span className="font-medium wrap-anywhere">{a.name}</span><span className="block text-xs text-ink-2">{a.v3 ? `SNMPv3, usuário ${a.username}` : 'SNMP 1 e 2c'} · {usedBy(a.devices)}</span></span>
+                  {user.can_write && (
+                    <span className="flex flex-wrap gap-1">
+                      <Button size="sm" onClick={() => setOpen(['devices', a])}>Ligar equipamentos</Button>
+                      {manage && <Button size="sm" look="quiet" onClick={() => setOpen(['edit', a])}>Editar</Button>}
+                      {manage && a.devices === 0 && <Button size="sm" look="quiet" onClick={() => setOpen(['remove', a])}>Apagar</Button>}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </QueryState>
+      </Section>
+      {read.length > 0 && (
+        <Section title={`Equipamentos monitorados (${read.length})`} flush>
+          <ul>
+            {read.toSorted((a, b) => Boolean(b.problem) - Boolean(a.problem)).map((d) => (
+              <li key={d.id} className={row}>
+                <span className="min-w-0 flex-1 basis-52"><Link to={`/network/equipamentos/${d.id}?aba=monitoramento`} className="font-mono font-medium wrap-anywhere text-action hover:underline">{d.name}</Link><span className="block text-xs text-ink-2">{d.problem || [d.address, d.read_at ? `lido ${fmtAgo(d.read_at)}` : 'esperando a primeira leitura'].join(' · ')}</span></span>
+                <Tag on={!d.problem && d.read_at}>{d.problem ? 'Sem resposta' : d.read_at ? 'Lendo' : 'Começando'}</Tag>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+      {open?.[0] === 'edit' && <AccessDialog access={open[1]} onClose={close} />}
+      {open?.[0] === 'devices' && <AccessDevices access={open[1]} onClose={close} />}
+      {open?.[0] === 'remove' && <Dialog title={`Apagar ${open[1].name}?`} onClose={close} footer={<><Button onClick={close}>Cancelar</Button><Button look="danger" busy={busy} onClick={remove}>Apagar</Button></>}><p>Nenhum equipamento usa este acesso. A senha guardada é apagada junto.</p></Dialog>}
+    </div>
+  )
+}
+
 // Actions of the removed chat stay here because old entries are still listed.
 const actionText = {
   chat_pergunta: 'perguntou no chat',
@@ -92,6 +176,7 @@ const actionText = {
   posicao_definida: 'moveu um equipamento no mapa', posicao_removida: 'voltou um equipamento à posição automática', mapa_reorganizado: 'organizou o mapa automaticamente',
   ligacao_criada: 'criou uma ligação', ligacao_atualizada: 'editou uma ligação', ligacao_completada: 'completou uma ligação', ligacao_confirmada: 'confirmou uma ligação', ligacao_rejeitada: 'rejeitou uma ligação', ligacao_removida: 'apagou uma ligação', sugestoes_geradas: 'procurou ligações', vizinhos_lidos: 'leu os vizinhos de',
   mapa_criado: 'criou o mapa', mapa_renomeado: 'renomeou o mapa para', mapa_apagado: 'apagou o mapa', tv_criada: 'criou um endereço de TV para', tv_cancelada: 'cancelou o endereço de TV', ping_ligado: 'ligou o ping de', ping_desligado: 'desligou o ping de',
+  snmp_criado: 'criou o acesso SNMP', snmp_atualizado: 'editou o acesso SNMP', snmp_apagado: 'apagou o acesso SNMP', snmp_ligado: 'ligou o monitoramento de', snmp_desligado: 'desligou o monitoramento de', snmp_em_varios: 'ligou equipamentos no acesso SNMP', 'mcp.consultar_medicoes': 'consultou as medidas',
   caminho_criado: 'criou um caminho', caminho_atualizado: 'editou um caminho', caminho_removido: 'apagou um caminho', caminhos_reordenados: 'mudou a ordem dos caminhos',
   achado_status_alterado: 'mudou a situação de um achado', achado_status_desfeito: 'desfez a mudança de um achado',
   consulta_livre_ligada: 'ligou a consulta livre em', consulta_livre_desligada: 'desligou a consulta livre em',
@@ -337,6 +422,7 @@ const GROUPS = [
     { id: 'export', label: 'Envio dos backups', Page: Export, can: 'export_backups', unless: 'manage_system' },
   ]],
   ['Rede', [
+    { id: 'monitoramento', label: 'Monitoramento', Page: MonitoringSettings },
     { id: 'mascaras', label: 'Máscaras de senha', Page: Rules },
     { id: 'locais', label: 'Locais', Page: Sites },
   ]],

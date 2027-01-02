@@ -132,6 +132,20 @@ type DeviceAddress struct {
 	CreatedAt time.Time  `json:"created_at"`
 }
 
+type DeviceMetric struct {
+	DeviceID  int64      `json:"device_id"`
+	AccessID  int64      `json:"access_id"`
+	Address   string     `json:"address"`
+	Port      int32      `json:"port"`
+	OnlyV1    bool       `json:"only_v1"`
+	Brand     string     `json:"brand"`
+	About     string     `json:"about"`
+	UptimeS   *int64     `json:"uptime_s"`
+	Problem   string     `json:"problem"`
+	ReadAt    *time.Time `json:"read_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
+}
+
 type DevicePing struct {
 	DeviceID  int64     `json:"device_id"`
 	State     string    `json:"state"`
@@ -139,6 +153,18 @@ type DevicePing struct {
 	Since     time.Time `json:"since"`
 	CheckedAt time.Time `json:"checked_at"`
 	Alerted   bool      `json:"alerted"`
+}
+
+type DevicePort struct {
+	DeviceID  int64     `json:"device_id"`
+	Name      string    `json:"name"`
+	Position  int32     `json:"position"`
+	Alias     string    `json:"alias"`
+	SpeedMbps int64     `json:"speed_mbps"`
+	Up        bool      `json:"up"`
+	InBps     *float32  `json:"in_bps"`
+	OutBps    *float32  `json:"out_bps"`
+	ReadAt    time.Time `json:"read_at"`
 }
 
 type DevicePosition struct {
@@ -267,8 +293,10 @@ type LlmSetting struct {
 }
 
 type MapLine struct {
-	MapID  int64 `json:"map_id"`
-	LinkID int64 `json:"link_id"`
+	MapID   int64 `json:"map_id"`
+	LinkID  int64 `json:"link_id"`
+	Traffic bool  `json:"traffic"`
+	Numbers bool  `json:"numbers"`
 }
 
 type MapNode struct {
@@ -304,6 +332,15 @@ type McpToken struct {
 	LastUsedAt *time.Time `json:"last_used_at"`
 	RevokedAt  *time.Time `json:"revoked_at"`
 	ClientID   *string    `json:"client_id"`
+}
+
+type MetricSeries struct {
+	ID       int64     `json:"id"`
+	DeviceID int64     `json:"device_id"`
+	Kind     string    `json:"kind"`
+	Instance string    `json:"instance"`
+	Value    float32   `json:"value"`
+	ReadAt   time.Time `json:"read_at"`
 }
 
 type Node struct {
@@ -407,10 +444,49 @@ type RedactionRule struct {
 	AppliesThrough   *int64    `json:"applies_through"`
 }
 
+type Samples5min struct {
+	SeriesID int64     `json:"series_id"`
+	At       time.Time `json:"at"`
+	Low      float32   `json:"low"`
+	Mean     float32   `json:"mean"`
+	High     float32   `json:"high"`
+}
+
+type SamplesHour struct {
+	SeriesID int64     `json:"series_id"`
+	At       time.Time `json:"at"`
+	Low      float32   `json:"low"`
+	Mean     float32   `json:"mean"`
+	High     float32   `json:"high"`
+}
+
+type SamplesMinute struct {
+	SeriesID int64     `json:"series_id"`
+	At       time.Time `json:"at"`
+	Value    float32   `json:"value"`
+}
+
+type SamplesProgress struct {
+	OnlyRow     bool      `json:"only_row"`
+	FiveMinutes time.Time `json:"five_minutes"`
+	Hour        time.Time `json:"hour"`
+}
+
 type Site struct {
 	ID        int64     `json:"id"`
 	Name      string    `json:"name"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+type SnmpAccess struct {
+	ID               int64     `json:"id"`
+	Name             string    `json:"name"`
+	V3               bool      `json:"v3"`
+	Username         string    `json:"username"`
+	Auth             string    `json:"auth"`
+	Privacy          string    `json:"privacy"`
+	SecretsEncrypted string    `json:"secrets_encrypted"`
+	UpdatedAt        time.Time `json:"updated_at"`
 }
 
 type TvLink struct {

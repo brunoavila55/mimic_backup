@@ -49,6 +49,9 @@ DETAILED_CONTEXT.md
 
 # Local build output
 /mimic_bin
+
+# Files received from UNM2000
+/data/
 node_modules/
 
 # Generated reports and caches

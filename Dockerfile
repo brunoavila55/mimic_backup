@@ -41,7 +41,7 @@ COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 ENV SPA_ENABLED=true
 
 # Executar como usuário não-privilegiado
-RUN addgroup -S mimic && adduser -S mimic -G mimic && chown -R mimic:mimic /app
+RUN mkdir -p /app/data && addgroup -S mimic && adduser -S mimic -G mimic && chown -R mimic:mimic /app
 USER mimic
 
 # Expor a porta

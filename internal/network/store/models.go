@@ -504,6 +504,27 @@ type TvLink struct {
 	LastSeenAt *time.Time `json:"last_seen_at"`
 }
 
+type UnmFile struct {
+	ID         int64     `json:"id"`
+	Path       string    `json:"path"`
+	Size       int64     `json:"size"`
+	Sha256     []byte    `json:"sha256"`
+	Blob       string    `json:"blob"`
+	Kind       string    `json:"kind"`
+	FromIp     string    `json:"from_ip"`
+	ReceivedAt time.Time `json:"received_at"`
+}
+
+type UnmSetting struct {
+	ID           bool     `json:"id"`
+	Enabled      bool     `json:"enabled"`
+	Allowed      []string `json:"allowed"`
+	PublicIp     string   `json:"public_ip"`
+	PasswordHash string   `json:"password_hash"`
+	KeepDays     int32    `json:"keep_days"`
+	MaxGb        int32    `json:"max_gb"`
+}
+
 type User struct {
 	ID         int64      `json:"id"`
 	Username   string     `json:"username"`

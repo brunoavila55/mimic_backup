@@ -1,0 +1,10 @@
+# Opens the FTP server that receives the backups of UNM2000. Only add it if you use that:
+#   docker compose -f docker-compose.yml -f docker-compose.ftp.yml up -d
+# FTP_BIND limits it to one address of this server, which should be the one in the management network.
+services:
+  app:
+    environment:
+      - FTP_PORT=${FTP_PORT:-21}
+    ports:
+      - "${FTP_BIND:-0.0.0.0}:${FTP_PORT:-21}:2121"
+      - "${FTP_BIND:-0.0.0.0}:30000-30009:30000-30009"

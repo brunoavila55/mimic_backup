@@ -26,3 +26,4 @@ coverage/
 .vscode/
 .DS_Store
 backups/
+data/

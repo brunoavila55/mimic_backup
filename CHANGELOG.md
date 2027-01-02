@@ -2,6 +2,14 @@
 
 ## Não lançado
 
+### Backups do UNM2000
+
+- Em Configurações, UNM2000, ligue o servidor FTP que recebe os backups das OLTs FiberHome. Ele começa desligado, aceita só o IP do UNM2000, e quem entra só envia: não lista, não baixa e não apaga.
+- Os arquivos ficam cifrados no servidor do Mimic. A tela mostra o que chegou, o que veio vazio, o que não mudou e o que parou no meio. Só administradores veem e baixam.
+- Os antigos saem depois de 90 dias, contados do último recebido, e o total para em 20 GB. Os dois números podem ser mudados.
+- A IA ainda não lê esses arquivos.
+- No Docker, a porta do FTP só abre com o arquivo `docker-compose.ftp.yml`. O passo a passo está no README.
+
 ### Dados do Zabbix
 
 - Em Configurações, Monitoramento, conecte um ou mais servidores Zabbix 6, 7 ou 8 com um token da API. O Mimic descobre a versão, só lê, e guarda o token criptografado.

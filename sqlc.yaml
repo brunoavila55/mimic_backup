@@ -1,7 +1,7 @@
 version: "2"
 sql:
   - engine: postgresql
-    schema: [internal/network/sqlc_schema.sql, internal/network/migrations/00001_network.sql, internal/network/migrations/00003_ipam.sql, internal/network/migrations/00006_ai_visible.sql, internal/network/migrations/00008_cases.sql, internal/network/migrations/00009_live_query.sql, internal/network/migrations/00010_maps_ping.sql, internal/network/migrations/00011_metrics.sql, internal/network/migrations/00012_zabbix.sql]
+    schema: [internal/network/sqlc_schema.sql, internal/network/migrations/00001_network.sql, internal/network/migrations/00003_ipam.sql, internal/network/migrations/00006_ai_visible.sql, internal/network/migrations/00008_cases.sql, internal/network/migrations/00009_live_query.sql, internal/network/migrations/00010_maps_ping.sql, internal/network/migrations/00011_metrics.sql, internal/network/migrations/00012_zabbix.sql, internal/network/migrations/00013_unm.sql]
     queries: internal/network/queries
     gen:
       go:

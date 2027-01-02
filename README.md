@@ -158,6 +158,25 @@ Use a community or an SNMPv3 user that can only read, and allow only the address
 
 The history keeps 7 days by minute, 90 days by 5 minutes and 2 years by hour. On a drawn map, a link with the name of a port shows arrows in both directions, and the connected AI can read the numbers with `consultar_medicoes`.
 
+### Backups from UNM2000 (FiberHome OLTs)
+
+UNM2000 can only send its backups by FTP, so Mimic has an FTP server just for that. It starts off. An administrator turns it on in **Configurações → UNM2000** with the IP of UNM2000, and gets the address, user and password to type there.
+
+- **It only receives.** Any other address is dropped before a word, and who enters can only send: nothing stored can be listed, read or deleted by FTP.
+- **FTP encrypts nothing.** The password and the files cross the network in the clear. Use it only inside your network or through a VPN, never through the internet.
+- **Files are stored encrypted**, in the `mimic_data` volume (`DATA_DIR` outside Docker). Equal files take the space once. Old ones go after 90 days, counted from the last file received, and the total stops at 20 GB. Both are settings.
+- **AI apps do not see these files yet**, because their format still has to be checked for passwords and customer data.
+
+With Docker, the FTP ports are closed until you add the second file:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.ftp.yml up -d
+```
+
+It opens port 21 and ports 30000 to 30009, used by passive mode. Set `FTP_BIND` in `.env` to open them only in the management network; `.env.example` also shows how to avoid repeating the two files. Docker Desktop and some networks hide the real address of UNM2000 behind the one of Docker. Mimic then refuses it and shows the address, and you can allow it, but from there on only the password protects the door. Limit port 21 to UNM2000 in the firewall of the server too.
+
+Without Docker, Mimic waits on port 2121. `FTP_ADDR` changes it, like `192.0.2.5:2121`, and `FTP_PORT` is the number shown on the screen when something forwards another port to it.
+
 ### Monitoring from Zabbix
 
 Devices that a Zabbix already watches can be read from there. Connect one or more servers, version 6, 7 or 8, in **Configurações → Monitoramento**, with the address and an API token. Then **Encontrar equipamentos** matches the devices by IP or name, or choose the host in the **Monitoramento** tab of a device. Each device has one source, SNMP or Zabbix.
@@ -227,7 +246,7 @@ Mimic has no AI of its own. The AI you connect reads the port comments while it 
 
 - **HTTPS:** when publishing the interface, configure HTTPS on the reverse proxy, set `COOKIE_SECURE=true`, set `APP_ORIGIN` to the access URL, and set `TRUSTED_PROXIES` to the network of the proxy.
 - **Sign-in:** 5 wrong passwords block that account for 15 minutes, only for the address they came from. Each person can turn on two-step verification in **Configurações → Meu perfil** (Settings, My profile), with any authenticator app. If someone loses the phone and the recovery codes, an administrator turns it off in the user list. If the only administrator loses both, run `UPDATE users SET totp_enabled = false, totp_secret = '', recovery_codes = '' WHERE username = '...'` in the database.
-- **Data:** preserve the `mimic_pgdata19` and `mimic_uploads` volumes. The first contains the database; the second contains application uploads.
+- **Data:** preserve the `mimic_pgdata19`, `mimic_uploads` and `mimic_data` volumes: the database, application uploads, and the files received from UNM2000. The last one only opens with the same `SECRET_KEY`.
 - **Backups:** keep backups of PostgreSQL, uploads, and the encryption key. Exporting device configurations over SFTP does not replace a backup of the application database.
 - **Updates:** back up your data before updating. Mimic applies schema migrations at startup.
 - **Coming from v0.8 or older:** the database moved from PostgreSQL 15 to 19. After `git pull`, run `sh scripts/upgrade-postgres.sh`. It copies the data, compares the number of rows, and leaves the old volume untouched.
